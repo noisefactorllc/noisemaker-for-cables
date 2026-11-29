@@ -3,8 +3,8 @@
  * Includes: CanvasRenderer + UIController + EffectSelect
  * Copyright (c) 2017-2026 Noise Factor LLC. https://noisefactor.io/
  * SPDX-License-Identifier: MIT
- * Build: f4a1382a (stable subset from 478f94ea)
- * Date: 2026-11-27T18:25:55.827Z
+ * Build: 96f336c6 (stable subset from 478f94ea)
+ * Date: 2026-11-29T07:20:00.460Z
  */
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -6606,9 +6606,10 @@ function expand(compilationResult, options = {}) {
           // copied verbatim. `name`/`type` stay queryable metadata
           // (backend shader-kind dispatch remains source-derived);
           // `viewport` is resolved to backend x/y/w/h numbers by
-          // Pipeline.resolvePassViewport(); `clear` drives the
-          // WebGPU render-pass loadOp; `samplerTypes` selects
-          // per-binding samplers in the WebGPU backend.
+          // Pipeline.resolvePassViewport(); `clear` clears render-pass
+          // colour output attachments to transparent black on both
+          // WebGL2 and WebGPU; `samplerTypes` selects per-binding
+          // samplers in the WebGPU backend.
           name: passDef.name,
           type: passDef.type,
           clear: passDef.clear,
@@ -9013,15 +9014,17 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
       }
       gl.drawBuffers(drawBuffers);
     }
-    if (viewportTex) {
+    const viewport = effectivePass.viewportResolved || effectivePass.viewport;
+    if (viewport) {
+      gl.viewport(viewport.x, viewport.y, viewport.w, viewport.h);
+    } else if (viewportTex) {
       gl.viewport(0, 0, viewportTex.width, viewportTex.height);
     } else {
-      const viewport = effectivePass.viewportResolved || effectivePass.viewport;
-      if (viewport) {
-        gl.viewport(viewport.x, viewport.y, viewport.w, viewport.h);
-      } else {
-        gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-      }
+      gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+    }
+    if (effectivePass.clear) {
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
     }
     this.bindTextures(effectivePass, program, state);
     this.bindUniforms(effectivePass, program, state);
@@ -11849,8 +11852,9 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
     const passEncoder = this.commandEncoder.beginRenderPass({
       colorAttachments
     });
-    if (viewportTex) {
-      passEncoder.setViewport(0, 0, viewportTex.width, viewportTex.height, 0, 1);
+    const viewport = this.resolveViewport(pass, viewportTex);
+    if (viewport) {
+      passEncoder.setViewport(viewport.x, viewport.y, viewport.w, viewport.h, 0, 1);
     }
     const bindGroup = this.createBindGroup(pass, program, state, pipeline);
     passEncoder.setPipeline(pipeline);
@@ -12029,12 +12033,12 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
     return defaultBlend;
   }
   resolveViewport(pass, tex) {
-    if (tex?.width && tex?.height) {
-      return { x: 0, y: 0, w: tex.width, h: tex.height };
-    }
     const viewport = pass.viewportResolved || pass.viewport;
     if (viewport) {
       return { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h };
+    }
+    if (tex?.width && tex?.height) {
+      return { x: 0, y: 0, w: tex.width, h: tex.height };
     }
     if (this.context?.canvas) {
       return { x: 0, y: 0, w: this.context.canvas.width, h: this.context.canvas.height };
@@ -15734,16 +15738,16 @@ var Pipeline = class {
    * @param {number} screenSize - Screen dimension for relative specs
    * @param {object} [uniforms] - Current uniform values for param references
    */
-  resolveDimension(spec, screenSize, uniforms = {}) {
+  resolveDimension(spec, screenSize, uniforms = {}, { min = 1 } = {}) {
     if (typeof spec === "number") {
-      return Math.max(1, Math.floor(spec));
+      return Math.max(min, Math.floor(spec));
     }
     if (spec === "screen" || spec === "auto" || spec === "input" || spec === "resolution") {
       return screenSize;
     }
     if (typeof spec === "string" && spec.endsWith("%")) {
       const percent = parseFloat(spec);
-      return Math.max(1, Math.floor(screenSize * percent / 100));
+      return Math.max(min, Math.floor(screenSize * percent / 100));
     }
     if (typeof spec === "object") {
       if (spec.param !== void 0) {
@@ -15768,12 +15772,12 @@ var Pipeline = class {
             if (spec.power !== void 0) value = Math.pow(value, spec.power);
           }
         }
-        return Math.max(1, Math.floor(value));
+        return Math.max(min, Math.floor(value));
       }
       if (spec.screenDivide !== void 0) {
         let divisor = uniforms[spec.screenDivide] ?? spec.default ?? 1;
         if (!Number.isFinite(Number(divisor))) divisor = spec.default ?? 1;
-        return Math.max(1, Math.round(screenSize / divisor));
+        return Math.max(min, Math.round(screenSize / divisor));
       }
       if (spec.scale !== void 0) {
         let computed = Math.floor(screenSize * spec.scale);
@@ -15785,7 +15789,7 @@ var Pipeline = class {
             computed = Math.min(spec.clamp.max, computed);
           }
         }
-        return Math.max(1, computed);
+        return Math.max(min, computed);
       }
     }
     if (spec !== void 0 && spec !== null) {
@@ -16112,8 +16116,8 @@ var Pipeline = class {
     }
     const box = cacheHolder._viewportBox;
     const uniforms = pass.uniforms || {};
-    box.x = this.resolveDimension(spec.x ?? 0, this.width, uniforms);
-    box.y = this.resolveDimension(spec.y ?? 0, this.height, uniforms);
+    box.x = this.resolveDimension(spec.x ?? 0, this.width, uniforms, { min: 0 });
+    box.y = this.resolveDimension(spec.y ?? 0, this.height, uniforms, { min: 0 });
     const widthSpec = spec.w ?? spec.width;
     const heightSpec = spec.h ?? spec.height;
     box.w = widthSpec !== void 0 ? this.resolveDimension(widthSpec, this.width, uniforms) : this.width;

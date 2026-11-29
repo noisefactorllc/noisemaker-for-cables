@@ -2,7 +2,7 @@
   {
     "module": "/**",
     "before": " * Build: 084176b7 (stable subset from 478f94ea)\n * Date: 2026-11-23T23:34:55.045Z\n",
-    "after": " * Build: f4a1382a (stable subset from 478f94ea)\n * Date: 2026-11-27T18:25:55.827Z\n",
+    "after": " * Build: 96f336c6 (stable subset from 478f94ea)\n * Date: 2026-11-29T07:20:00.460Z\n",
     "count": 1
   },
   {
@@ -285,6 +285,42 @@
     "module": "src/lang/lexer.js",
     "before": "if (keywords[lexeme]) {",
     "after": "if (Object.hasOwn(keywords, lexeme)) {",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgl2.js",
+    "before": "    if (viewportTex) {\n      gl.viewport(0, 0, viewportTex.width, viewportTex.height);\n    } else {\n      const viewport = effectivePass.viewportResolved || effectivePass.viewport;\n      if (viewport) {\n        gl.viewport(viewport.x, viewport.y, viewport.w, viewport.h);\n      } else {\n        gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);\n      }\n    }\n    this.bindTextures(effectivePass, program, state);",
+    "after": "    const viewport = effectivePass.viewportResolved || effectivePass.viewport;\n    if (viewport) {\n      gl.viewport(viewport.x, viewport.y, viewport.w, viewport.h);\n    } else if (viewportTex) {\n      gl.viewport(0, 0, viewportTex.width, viewportTex.height);\n    } else {\n      gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);\n    }\n    if (effectivePass.clear) {\n      gl.clearColor(0, 0, 0, 0);\n      gl.clear(gl.COLOR_BUFFER_BIT);\n    }\n    this.bindTextures(effectivePass, program, state);",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgpu.js",
+    "before": "    if (viewportTex) {\n      passEncoder.setViewport(0, 0, viewportTex.width, viewportTex.height, 0, 1);\n    }\n",
+    "after": "    const viewport = this.resolveViewport(pass, viewportTex);\n    if (viewport) {\n      passEncoder.setViewport(viewport.x, viewport.y, viewport.w, viewport.h, 0, 1);\n    }\n",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgpu.js",
+    "before": "  resolveViewport(pass, tex) {\n    if (tex?.width && tex?.height) {\n      return { x: 0, y: 0, w: tex.width, h: tex.height };\n    }\n    const viewport = pass.viewportResolved || pass.viewport;\n    if (viewport) {\n      return { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h };\n    }\n    ",
+    "after": "  resolveViewport(pass, tex) {\n    const viewport = pass.viewportResolved || pass.viewport;\n    if (viewport) {\n      return { x: viewport.x, y: viewport.y, w: viewport.w, h: viewport.h };\n    }\n    if (tex?.width && tex?.height) {\n      return { x: 0, y: 0, w: tex.width, h: tex.height };\n    }\n    ",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/pipeline.js",
+    "before": "  resolveDimension(spec, screenSize, uniforms = {}) {\n    if (typeof spec === \"number\") {\n      return Math.max(1, Math.floor(spec));\n    }\n    if (spec === \"screen\" || spec === \"auto\" || spec === \"input\" || spec === \"resolution\") {\n      return screenSize;\n    }\n    if (typeof spec === \"string\" && spec.endsWith(\"%\")) {\n      const percent = parseFloat(spec);\n      return Math.max(1, Math.floor(screenSize * percent / 100));\n    }\n    if (typeof spec === \"object\") {\n      if (spec.param !== void 0) {\n        const hasTransform = spec.power !== void 0 || spec.multiply !== void 0;\n        const paramDefault = spec.paramDefault ?? 64;\n        let value = uniforms[spec.param] ?? paramDefault;\n        if (spec.multiply !== void 0) {\n          value *= spec.multiply;\n        }\n        if (spec.power !== void 0) {\n          value = Math.pow(value, spec.power);\n        }\n        if (hasTransform && uniforms[spec.param] === void 0 && spec.default !== void 0) {\n          value = spec.default;\n        }\n        if (!Number.isFinite(Number(value))) {\n          if (spec.default !== void 0) {\n            value = spec.default;\n          } else {\n            value = paramDefault;\n            if (spec.multiply !== void 0) value *= spec.multiply;\n            if (spec.power !== void 0) value = Math.pow(value, spec.power);\n          }\n        }\n        return Math.max(1, Math.floor(value));\n      }\n      if (spec.screenDivide !== void 0) {\n        let divisor = uniforms[spec.screenDivide] ?? spec.default ?? 1;\n        if (!Number.isFinite(Number(divisor))) divisor = spec.default ?? 1;\n        return Math.max(1, Math.round(screenSize / divisor));\n      }\n      if (spec.scale !== void 0) {\n        let computed = Math.floor(screenSize * spec.scale);\n        if (spec.clamp) {\n          if (spec.clamp.min !== void 0) {\n            computed = Math.max(spec.clamp.min, computed);\n          }\n          if (spec.clamp.max !== void 0) {\n            computed = Math.min(spec.clamp.max, computed);\n          }\n        }\n        return Math.max(1, computed);\n      }\n",
+    "after": "  resolveDimension(spec, screenSize, uniforms = {}, { min = 1 } = {}) {\n    if (typeof spec === \"number\") {\n      return Math.max(min, Math.floor(spec));\n    }\n    if (spec === \"screen\" || spec === \"auto\" || spec === \"input\" || spec === \"resolution\") {\n      return screenSize;\n    }\n    if (typeof spec === \"string\" && spec.endsWith(\"%\")) {\n      const percent = parseFloat(spec);\n      return Math.max(min, Math.floor(screenSize * percent / 100));\n    }\n    if (typeof spec === \"object\") {\n      if (spec.param !== void 0) {\n        const hasTransform = spec.power !== void 0 || spec.multiply !== void 0;\n        const paramDefault = spec.paramDefault ?? 64;\n        let value = uniforms[spec.param] ?? paramDefault;\n        if (spec.multiply !== void 0) {\n          value *= spec.multiply;\n        }\n        if (spec.power !== void 0) {\n          value = Math.pow(value, spec.power);\n        }\n        if (hasTransform && uniforms[spec.param] === void 0 && spec.default !== void 0) {\n          value = spec.default;\n        }\n        if (!Number.isFinite(Number(value))) {\n          if (spec.default !== void 0) {\n            value = spec.default;\n          } else {\n            value = paramDefault;\n            if (spec.multiply !== void 0) value *= spec.multiply;\n            if (spec.power !== void 0) value = Math.pow(value, spec.power);\n          }\n        }\n        return Math.max(min, Math.floor(value));\n      }\n      if (spec.screenDivide !== void 0) {\n        let divisor = uniforms[spec.screenDivide] ?? spec.default ?? 1;\n        if (!Number.isFinite(Number(divisor))) divisor = spec.default ?? 1;\n        return Math.max(min, Math.round(screenSize / divisor));\n      }\n      if (spec.scale !== void 0) {\n        let computed = Math.floor(screenSize * spec.scale);\n        if (spec.clamp) {\n          if (spec.clamp.min !== void 0) {\n            computed = Math.max(spec.clamp.min, computed);\n          }\n          if (spec.clamp.max !== void 0) {\n            computed = Math.min(spec.clamp.max, computed);\n          }\n        }\n        return Math.max(min, computed);\n      }\n",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/pipeline.js",
+    "before": "    box.x = this.resolveDimension(spec.x ?? 0, this.width, uniforms);\n    box.y = this.resolveDimension(spec.y ?? 0, this.height, uniforms);",
+    "after": "    box.x = this.resolveDimension(spec.x ?? 0, this.width, uniforms, { min: 0 });\n    box.y = this.resolveDimension(spec.y ?? 0, this.height, uniforms, { min: 0 });",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/expander.js",
+    "before": "          // Pipeline.resolvePassViewport(); `clear` drives the\n          // WebGPU render-pass loadOp; `samplerTypes` selects\n          // per-binding samplers in the WebGPU backend.\n",
+    "after": "          // Pipeline.resolvePassViewport(); `clear` clears render-pass\n          // colour output attachments to transparent black on both\n          // WebGL2 and WebGPU; `samplerTypes` selects per-binding\n          // samplers in the WebGPU backend.\n",
     "count": 1
   }
 ]
