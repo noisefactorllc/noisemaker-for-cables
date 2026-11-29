@@ -5,18 +5,6 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test } from '@playwright/test'
 
-// Ported from upstream noisemaker's shaders/tests/test_pass_clear_render.mjs and
-// test_pass_viewport_render.mjs (vendored at Build 96f336c6): an effect pass with
-// `clear: true` clears the bound colour attachment to transparent black before it
-// draws (matching WebGPU's render-pass loadOp), and an effect pass with an authored
-// `viewport` box renders only inside that box, with omitted origins resolving to 0
-// and authored y=0 addressing the bottom row of the presented image.
-//
-// Both legs run on the port's Cables WebGL2 adapter through the shared parity
-// harness, so the assertions bind the behaviour to the exact vendored core bytes:
-// each test first checks the vendored core digest against the coverage matrix
-// authority pin and fails on any unbound core change.
-
 const SIZE = 64
 const BLUE = [0, 0, 1, 1]
 const RED = [1, 0, 0, 1]
