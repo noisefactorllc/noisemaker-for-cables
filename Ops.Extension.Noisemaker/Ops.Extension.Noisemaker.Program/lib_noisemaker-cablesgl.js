@@ -76070,37 +76070,65 @@ void renderPerspective(vec2 uv) {
     }
 }
 
+#else
+// Prevent FMA contraction and algebraic reassociation across backends.
+float pin(float x) {
+    float bound = 1e30 * resolution.x;
+    return min(max(x, -bound), bound);
+}
+
+vec3 pin3(vec3 v) {
+    vec3 bound = vec3(1e30 * resolution.x);
+    return min(max(v, -bound), bound);
+}
+
+// Error of the product a * b against its rounded value p (Dekker).
+float productError(float a, float b, float p) {
+    float sa = pin(4097.0 * a);
+    float ah = pin(sa - pin(sa - a));
+    float al = a - ah;
+    float sb = pin(4097.0 * b);
+    float bh = pin(sb - pin(sb - b));
+    float bl = b - bh;
+    return pin(pin(pin(pin(ah * bh) - p) + pin(ah * bl)) + pin(al * bh)) + pin(al * bl);
+}
+
+// Correctly rounded binary32 division, matching across GLSL and WGSL backends.
+float divRound(float a, float b) {
+    float q = pin(a / b);
+    float p = pin(q * b);
+    float r = pin(pin(a - p) - productError(q, b, p));
+    return pin(q + pin(r / b));
+}
 #endif
 
 void main() {
     fragColor = vec4(bgColor * bgAlpha, bgAlpha);
     geoOut = vec4(0.5, 0.5, 1.0, 1.0);
     vec2 fullRes = fullResolution.x > 0.0 ? fullResolution : resolution;
-    vec2 uv = (gl_FragCoord.xy + tileOffset - fullRes * 0.5) / fullRes.y;
 #if VIEW_MODE == 2
+    vec2 uv = (gl_FragCoord.xy + tileOffset - fullRes * 0.5) / fullRes.y;
     renderPerspective(uv);
 #else
     float size = float(volumeSize);
-    float aspect = fullRes.x / fullRes.y;
-    // Fit the projected cube in either viewport orientation, with a small margin.
-    float span = max(1.6329931619, 1.4142135624 / aspect) * size * 1.08 / max(zoom, 0.001);
-    vec3 right = vec3(0.7071067812, 0.0, -0.7071067812);
-    vec3 up = vec3(-0.4082482905, 0.8164965809, -0.4082482905);
-    vec3 origin = vec3(size * 2.5) + right * (uv.x + panX) * span + up * (uv.y + panY) * span;
-
-    // The fixed isometric ray is (-1,-1,-1). Keeping it unnormalized gives unit DDA steps.
-    vec3 nearT = origin - size;
-    float enter = max(max(nearT.x, nearT.y), nearT.z);
-    float leave = min(min(origin.x, origin.y), origin.z);
-    if (enter >= leave) return;
-    float distance = max(enter, 0.0);
-    ivec3 cell = clamp(ivec3(floor(origin - (distance + 0.0001))), ivec3(0), ivec3(volumeSize - 1));
-    vec3 nextT = origin - vec3(cell);
-    vec3 normal = vec3(0.0, 0.0, 1.0);
-    if (nearT.y >= nearT.x && nearT.y >= nearT.z) normal = vec3(0.0, 1.0, 0.0);
-    else if (nearT.x >= nearT.z) normal = vec3(1.0, 0.0, 0.0);
-
     if (FILTERING == 0) {
+        vec2 uv = (gl_FragCoord.xy + tileOffset - fullRes * 0.5) / fullRes.y;
+        float aspect = fullRes.x / fullRes.y;
+        // Fit the projected cube in either viewport orientation, with a small margin.
+        float span = max(1.6329931619, 1.4142135624 / aspect) * size * 1.08 / max(zoom, 0.001);
+        vec3 right = vec3(0.7071067812, 0.0, -0.7071067812);
+        vec3 up = vec3(-0.4082482905, 0.8164965809, -0.4082482905);
+        vec3 origin = vec3(size * 2.5) + right * (uv.x + panX) * span + up * (uv.y + panY) * span;
+
+        // The fixed isometric ray is (-1,-1,-1). Keeping it unnormalized gives unit DDA steps.
+        vec3 nearT = origin - size;
+        float enter = max(max(nearT.x, nearT.y), nearT.z);
+        float leave = min(min(origin.x, origin.y), origin.z);
+        if (enter >= leave) return;
+        float distance = max(enter, 0.0);
+        vec3 normal = vec3(0.0, 0.0, 1.0);
+        if (nearT.y >= nearT.x && nearT.y >= nearT.z) normal = vec3(0.0, 1.0, 0.0);
+        else if (nearT.x >= nearT.z) normal = vec3(1.0, 0.0, 0.0);
         IsoHit hit = traceIsosurface(origin, vec3(-1.0), distance, leave);
         if (hit.distance < 0.0) return;
         vec3 p = hit.position;
@@ -76109,6 +76137,46 @@ void main() {
         geoOut = vec4(normal * 0.5 + 0.5, clamp(hit.distance / (size * 4.0), 0.0, 1.0));
         return;
     }
+
+    // Pin isometric voxel ray setup and constants to exact binary32 values so
+    // edge-grazing DDA rays evaluate identically across shader compilers and
+    // GPU backends.
+    float fitHeight = uintBitsToFloat(0x3fd105ecu);
+    float fitWidth = uintBitsToFloat(0x3fb504f3u);
+    float margin = uintBitsToFloat(0x3f8a3d71u);
+    float minZoom = uintBitsToFloat(0x3a83126fu);
+    float rightAxis = uintBitsToFloat(0x3f3504f3u);
+    float upXZ = uintBitsToFloat(0xbed105ecu);
+    float upY = uintBitsToFloat(0x3f5105ecu);
+    float eps = uintBitsToFloat(0x38d1b717u);
+    vec3 isoRight = vec3(rightAxis, 0.0, -rightAxis);
+    vec3 isoUp = vec3(upXZ, upY, upXZ);
+    vec2 coord = gl_FragCoord.xy;
+    float ux = divRound(pin(pin(coord.x + tileOffset.x) - pin(fullRes.x * 0.5)), fullRes.y);
+    float uy = divRound(pin(pin(coord.y + tileOffset.y) - pin(fullRes.y * 0.5)), fullRes.y);
+    float aspect = divRound(fullRes.x, fullRes.y);
+    // Fit the projected cube in either viewport orientation, with a small margin.
+    float baseFit = max(fitHeight, divRound(fitWidth, aspect));
+    float span = divRound(pin(pin(baseFit * size) * margin), max(zoom, minZoom));
+    float px = pin(ux + panX);
+    float py = pin(uy + panY);
+    vec3 baseOrigin = vec3(pin(size * 2.5));
+    vec3 rightOffset = pin3(pin3(isoRight * px) * span);
+    vec3 upOffset = pin3(pin3(isoUp * py) * span);
+    vec3 origin = pin3(pin3(baseOrigin + rightOffset) + upOffset);
+
+    // The fixed isometric ray is (-1,-1,-1). Keeping it unnormalized gives unit DDA steps.
+    vec3 nearT = pin3(origin - vec3(size));
+    float enter = max(max(nearT.x, nearT.y), nearT.z);
+    float leave = min(min(origin.x, origin.y), origin.z);
+    if (enter >= leave) return;
+    float distance = max(enter, 0.0);
+    ivec3 cell = clamp(ivec3(floor(pin3(origin - vec3(pin(distance + eps))))), ivec3(0), ivec3(volumeSize - 1));
+    vec3 nextT = pin3(origin - vec3(cell));
+    vec3 normal = vec3(0.0, 0.0, 1.0);
+    if (nearT.y >= nearT.x && nearT.y >= nearT.z) normal = vec3(0.0, 1.0, 0.0);
+    else if (nearT.x >= nearT.z) normal = vec3(1.0, 0.0, 0.0);
+
     // A ray crosses at most 3*N cells, including tied boundaries.
     bvec3 crossed = bvec3(false);
     for (int step = 0; step < volumeSize * 3; step++) {
@@ -76129,7 +76197,7 @@ void main() {
         else if (crossed.x) normal = vec3(1.0, 0.0, 0.0);
         else normal = vec3(0.0, 0.0, 1.0);
         cell -= ivec3(crossed);
-        nextT += vec3(crossed);
+        nextT = pin3(nextT + vec3(crossed));
     }
 #endif
 }
@@ -76399,34 +76467,64 @@ fn renderPerspective(uv: vec2f) -> FragmentOutput {
     return out;
 }
 
+// Prevent FMA contraction and algebraic reassociation across backends.
+fn pin(x: f32) -> f32 {
+    let bound = 1e30 * u.resolution.x;
+    return min(max(x, -bound), bound);
+}
+
+fn pin3(v: vec3f) -> vec3f {
+    let bound = vec3f(1e30 * u.resolution.x);
+    return min(max(v, -bound), bound);
+}
+
+// Error of the product a * b against its rounded value p (Dekker).
+fn productError(a: f32, b: f32, p: f32) -> f32 {
+    let sa = pin(4097.0 * a);
+    let ah = pin(sa - pin(sa - a));
+    let al = a - ah;
+    let sb = pin(4097.0 * b);
+    let bh = pin(sb - pin(sb - b));
+    let bl = b - bh;
+    return pin(pin(pin(pin(ah * bh) - p) + pin(ah * bl)) + pin(al * bh)) + pin(al * bl);
+}
+
+// Correctly rounded binary32 division, matching across GLSL and WGSL backends.
+fn divRound(a: f32, b: f32) -> f32 {
+    let q = pin(a / b);
+    let p = pin(q * b);
+    let r = pin(pin(a - p) - productError(q, b, p));
+    return pin(q + pin(r / b));
+}
+
 @fragment
 fn main(@builtin(position) position: vec4f) -> FragmentOutput {
     var out: FragmentOutput;
     out.fragColor = vec4f(u.bgColor * u.bgAlpha, u.bgAlpha);
     out.geoOut = vec4f(0.5, 0.5, 1.0, 1.0);
     let fullRes = select(u.resolution, u.fullResolution, u.fullResolution.x > 0.0);
-    let uv = (position.xy + u.tileOffset - fullRes * 0.5) / fullRes.y;
     // VIEW_MODE is a module constant; the compiler removes the inactive path.
-    if (VIEW_MODE == 2) { return renderPerspective(uv); }
+    if (VIEW_MODE == 2) {
+        let uv = (position.xy + u.tileOffset - fullRes * 0.5) / fullRes.y;
+        return renderPerspective(uv);
+    }
     let size = f32(u.volumeSize);
-    let aspect = fullRes.x / fullRes.y;
-    let span = max(1.6329931619, 1.4142135624 / aspect) * size * 1.08 / max(u.zoom, 0.001);
-    let right = vec3f(0.7071067812, 0.0, -0.7071067812);
-    let up = vec3f(-0.4082482905, 0.8164965809, -0.4082482905);
-    let origin = vec3f(size * 2.5) + right * (uv.x + u.panX) * span + up * (uv.y + u.panY) * span;
-
-    let nearT = origin - size;
-    let enter = max(max(nearT.x, nearT.y), nearT.z);
-    let leave = min(min(origin.x, origin.y), origin.z);
-    if (enter >= leave) { return out; }
-    var distance = max(enter, 0.0);
-    var cell = clamp(vec3i(floor(origin - (distance + 0.0001))), vec3i(0), vec3i(u.volumeSize - 1));
-    var nextT = origin - vec3f(cell);
-    var normal = vec3f(0.0, 0.0, 1.0);
-    if (nearT.y >= nearT.x && nearT.y >= nearT.z) { normal = vec3f(0.0, 1.0, 0.0); }
-    else if (nearT.x >= nearT.z) { normal = vec3f(1.0, 0.0, 0.0); }
-
     if (FILTERING == 0) {
+        let uv = (position.xy + u.tileOffset - fullRes * 0.5) / fullRes.y;
+        let aspect = fullRes.x / fullRes.y;
+        let span = max(1.6329931619, 1.4142135624 / aspect) * size * 1.08 / max(u.zoom, 0.001);
+        let right = vec3f(0.7071067812, 0.0, -0.7071067812);
+        let up = vec3f(-0.4082482905, 0.8164965809, -0.4082482905);
+        let origin = vec3f(size * 2.5) + right * (uv.x + u.panX) * span + up * (uv.y + u.panY) * span;
+
+        let nearT = origin - size;
+        let enter = max(max(nearT.x, nearT.y), nearT.z);
+        let leave = min(min(origin.x, origin.y), origin.z);
+        if (enter >= leave) { return out; }
+        let distance = max(enter, 0.0);
+        var normal = vec3f(0.0, 0.0, 1.0);
+        if (nearT.y >= nearT.x && nearT.y >= nearT.z) { normal = vec3f(0.0, 1.0, 0.0); }
+        else if (nearT.x >= nearT.z) { normal = vec3f(1.0, 0.0, 0.0); }
         let hit = traceIsosurface(origin, vec3f(-1.0), distance, leave);
         if (hit.distance < 0.0) { return out; }
         let p = hit.position;
@@ -76435,6 +76533,44 @@ fn main(@builtin(position) position: vec4f) -> FragmentOutput {
         out.geoOut = vec4f(normal * 0.5 + 0.5, clamp(hit.distance / (size * 4.0), 0.0, 1.0));
         return out;
     }
+
+    // Pin isometric voxel ray setup and constants to exact binary32 values so
+    // edge-grazing DDA rays evaluate identically across shader compilers and
+    // GPU backends.
+    let fitHeight = bitcast<f32>(0x3fd105ecu);
+    let fitWidth = bitcast<f32>(0x3fb504f3u);
+    let margin = bitcast<f32>(0x3f8a3d71u);
+    let minZoom = bitcast<f32>(0x3a83126fu);
+    let rightAxis = bitcast<f32>(0x3f3504f3u);
+    let upXZ = bitcast<f32>(0xbed105ecu);
+    let upY = bitcast<f32>(0x3f5105ecu);
+    let eps = bitcast<f32>(0x38d1b717u);
+    let isoRight = vec3f(rightAxis, 0.0, -rightAxis);
+    let isoUp = vec3f(upXZ, upY, upXZ);
+    let coord = position.xy;
+    let ux = divRound(pin(pin(coord.x + u.tileOffset.x) - pin(fullRes.x * 0.5)), fullRes.y);
+    let uy = divRound(pin(pin(coord.y + u.tileOffset.y) - pin(fullRes.y * 0.5)), fullRes.y);
+    let aspect = divRound(fullRes.x, fullRes.y);
+    let baseFit = max(fitHeight, divRound(fitWidth, aspect));
+    let span = divRound(pin(pin(baseFit * size) * margin), max(u.zoom, minZoom));
+    let px = pin(ux + u.panX);
+    let py = pin(uy + u.panY);
+    let baseOrigin = vec3f(pin(size * 2.5));
+    let rightOffset = pin3(pin3(isoRight * px) * span);
+    let upOffset = pin3(pin3(isoUp * py) * span);
+    let origin = pin3(pin3(baseOrigin + rightOffset) + upOffset);
+
+    let nearT = pin3(origin - vec3f(size));
+    let enter = max(max(nearT.x, nearT.y), nearT.z);
+    let leave = min(min(origin.x, origin.y), origin.z);
+    if (enter >= leave) { return out; }
+    var distance = max(enter, 0.0);
+    var cell = clamp(vec3i(floor(pin3(origin - vec3f(pin(distance + eps))))), vec3i(0), vec3i(u.volumeSize - 1));
+    var nextT = pin3(origin - vec3f(cell));
+    var normal = vec3f(0.0, 0.0, 1.0);
+    if (nearT.y >= nearT.x && nearT.y >= nearT.z) { normal = vec3f(0.0, 1.0, 0.0); }
+    else if (nearT.x >= nearT.z) { normal = vec3f(1.0, 0.0, 0.0); }
+
     var crossed = vec3<bool>(false);
     for (var step = 0; step < u.volumeSize * 3; step++) {
         if (any(cell < vec3i(0)) || distance >= leave) { break; }
@@ -76453,7 +76589,7 @@ fn main(@builtin(position) position: vec4f) -> FragmentOutput {
         else if (crossed.x) { normal = vec3f(1.0, 0.0, 0.0); }
         else { normal = vec3f(0.0, 0.0, 1.0); }
         cell -= select(vec3i(0), vec3i(1), crossed);
-        nextT += select(vec3f(0.0), vec3f(1.0), crossed);
+        nextT = pin3(nextT + select(vec3f(0.0), vec3f(1.0), crossed));
     }
     return out;
 }
