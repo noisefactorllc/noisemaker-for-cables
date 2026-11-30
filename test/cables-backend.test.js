@@ -796,6 +796,88 @@ test('compileProgram keeps a successful reference-shaped program and releases on
   assert.equal(calls.filter((call) => call[0] === 'deleteProgram').length, 0)
 })
 
+test('compileProgram releases the previous program and uniform blocks when replacing an ID', async () => {
+  const { calls, gl } = createCompilerGL({ uniformBlockCount: 2 })
+  let nextProgram = 0
+  gl.createProgram = () => `compiled-program-${++nextProgram}`
+  const backend = new CablesWebGL2Backend({ gl })
+  const spec = {
+    source: 'void main() {}',
+    uniformLayout: { time: { components: 'x', slot: 0 } },
+  }
+
+  const first = await backend.compileProgram('working-ubo', spec)
+  const second = await backend.compileProgram('working-ubo', spec)
+
+  assert.notEqual(first, second)
+  assert.equal(backend.programs.get('working-ubo'), second)
+  assert.deepEqual(calls.filter((call) => call[0] === 'deleteProgram'), [
+    ['deleteProgram', first.handle],
+  ])
+  assert.deepEqual(
+    calls.filter((call) => call[0] === 'deleteBuffer').map((call) => call[1]).sort(),
+    first.uniformBlocks.map((block) => block.buffer).sort(),
+  )
+  assert.deepEqual(
+    [...backend._uniformBlockBuffers].sort(),
+    second.uniformBlocks.map((block) => block.buffer).sort(),
+  )
+})
+
+test('releaseProgram deletes the program and untracks all its uniform-block buffers', async () => {
+  const { calls, gl } = createCompilerGL({ uniformBlockCount: 2 })
+  const backend = new CablesWebGL2Backend({ gl })
+  const program = await backend.compileProgram('working-ubo', {
+    source: 'void main() {}',
+    uniformLayout: { time: { components: 'x', slot: 0 } },
+  })
+
+  backend.releaseProgram(program)
+
+  assert.deepEqual(calls.filter((call) => call[0] === 'deleteProgram'), [
+    ['deleteProgram', program.handle],
+  ])
+  assert.deepEqual(
+    calls.filter((call) => call[0] === 'deleteBuffer').map((call) => call[1]).sort(),
+    program.uniformBlocks.map((block) => block.buffer).sort(),
+  )
+  assert.equal(backend._uniformBlockBuffers.size, 0)
+})
+
+test('replacement retains the new program when old uniform-block cleanup fails', async () => {
+  const { calls, gl } = createCompilerGL({ uniformBlockCount: 2 })
+  let nextProgram = 0
+  gl.createProgram = () => `compiled-program-${++nextProgram}`
+  const backend = new CablesWebGL2Backend({ gl })
+  const spec = {
+    source: 'void main() {}',
+    uniformLayout: { time: { components: 'x', slot: 0 } },
+  }
+  const first = await backend.compileProgram('working-ubo', spec)
+  const failedBuffer = first.uniformBlocks[0].buffer
+  const originalDeleteBuffer = gl.deleteBuffer
+  gl.deleteBuffer = (buffer) => {
+    if (buffer === failedBuffer) throw new Error('old uniform block deletion failed')
+    originalDeleteBuffer(buffer)
+  }
+
+  await assert.rejects(
+    backend.compileProgram('working-ubo', spec),
+    (error) => error instanceof AggregateError &&
+      error.errors.some((failure) => failure.message === 'old uniform block deletion failed'),
+  )
+
+  const current = backend.programs.get('working-ubo')
+  assert.equal(current.handle, 'compiled-program-2')
+  assert.deepEqual(calls.filter((call) => call[0] === 'deleteProgram'), [
+    ['deleteProgram', first.handle],
+  ])
+  assert.deepEqual(
+    [...backend._uniformBlockBuffers].sort(),
+    [failedBuffer, ...current.uniformBlocks.map((block) => block.buffer)].sort(),
+  )
+})
+
 test('compileProgram releases every partial uniform-block buffer when later compilation fails', async () => {
   for (const options of [
     { attributeFailure: new Error('attribute lookup failed'), uniformBlockCount: 2 },

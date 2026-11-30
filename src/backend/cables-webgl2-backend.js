@@ -253,6 +253,21 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       }
     }
 
+    releaseProgram(program) {
+      const cleanupErrors = []
+      try {
+        super.releaseProgram(program)
+      } catch (error) {
+        cleanupErrors.push(error)
+      }
+      cleanupErrors.push(...this._releaseUniformBlockBuffers(
+        (program?.uniformBlocks || []).map((block) => block.buffer),
+      ))
+      if (cleanupErrors.length > 0) {
+        throw new AggregateError(cleanupErrors, 'Program cleanup failed')
+      }
+    }
+
     async compileProgram(id, spec) {
       const gl = this.gl
       const rawSource = spec.source || spec.glsl || spec.fragment
@@ -276,7 +291,7 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       let fragmentShader = null
       let program = null
       let uniformBlocks = []
-      let keepProgram = false
+      let compiledProgram
 
       try {
         vertexShader = this.compileShader(gl.VERTEX_SHADER, vertexSource)
@@ -295,7 +310,7 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
         }
 
         uniformBlocks = this.extractUniformBlocks(program, spec)
-        const compiledProgram = {
+        compiledProgram = {
           handle: program,
           uniforms: this.extractUniforms(program),
           uniformBlocks,
@@ -304,12 +319,9 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
             aPosition: gl.getAttribLocation(program, 'aPosition'),
           },
         }
-        this.programs.set(id, compiledProgram)
-        keepProgram = true
-        return compiledProgram
       } catch (error) {
         const cleanupErrors = []
-        if (program && !keepProgram) {
+        if (program) {
           try {
             gl.deleteProgram(program)
           } catch (cleanupError) {
@@ -328,6 +340,13 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
         if (vertexShader) gl.deleteShader(vertexShader)
         if (fragmentShader) gl.deleteShader(fragmentShader)
       }
+
+      const previousProgram = this.programs.get(id)
+      this.programs.set(id, compiledProgram)
+      if (previousProgram && previousProgram !== compiledProgram) {
+        this.releaseProgram(previousProgram)
+      }
+      return compiledProgram
     }
 
     present(textureId) {
