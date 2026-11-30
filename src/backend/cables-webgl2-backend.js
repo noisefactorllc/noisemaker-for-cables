@@ -153,15 +153,43 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
     createFullscreenVAO() {
       const gl = this.gl
       const buffer = gl.createBuffer()
-      this._fullscreenBuffer = buffer
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-      gl.bufferData(gl.ARRAY_BUFFER, FULLSCREEN_TRIANGLE_POSITIONS, gl.STATIC_DRAW)
-      const vao = gl.createVertexArray()
-      gl.bindVertexArray(vao)
-      gl.enableVertexAttribArray(0)
-      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
-      gl.bindVertexArray(null)
-      gl.bindBuffer(gl.ARRAY_BUFFER, null)
+      let vao = null
+      const previousBuffer = this._fullscreenBuffer
+      try {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+        gl.bufferData(gl.ARRAY_BUFFER, FULLSCREEN_TRIANGLE_POSITIONS, gl.STATIC_DRAW)
+        vao = gl.createVertexArray()
+        gl.bindVertexArray(vao)
+        gl.enableVertexAttribArray(0)
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+        gl.bindVertexArray(null)
+        gl.bindBuffer(gl.ARRAY_BUFFER, null)
+        if (previousBuffer && previousBuffer !== buffer) {
+          gl.deleteBuffer(previousBuffer)
+        }
+        this._fullscreenBuffer = buffer
+      } catch (error) {
+        const cleanupErrors = []
+        if (vao) {
+          try {
+            gl.deleteVertexArray(vao)
+          } catch (cleanupError) {
+            cleanupErrors.push(cleanupError)
+          }
+        }
+        if (buffer) {
+          try {
+            gl.deleteBuffer(buffer)
+          } catch (cleanupError) {
+            cleanupErrors.push(cleanupError)
+          }
+        }
+        throwWithCleanupFailures(
+          error,
+          cleanupErrors,
+          'Fullscreen VAO cleanup failed after initialization failure',
+        )
+      }
       return vao
     }
 

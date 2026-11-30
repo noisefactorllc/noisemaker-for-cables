@@ -1507,3 +1507,77 @@ test('production fallback deletes partial program when createVertexArray throws 
   )
   assert.equal(calls.filter((call) => call[0] === 'deleteVertexArray').length, 1)
 })
+
+test('CablesWebGL2Backend createFullscreenVAO deletes replaced buffers and cleans up on VAO failure', () => {
+  const { deletedBuffers, gl } = createTrackingGL()
+  let nextVao = 0
+  let failNextVao = false
+  gl.bindBuffer = () => {}
+  gl.bufferData = () => {}
+  gl.bindVertexArray = () => {}
+  gl.enableVertexAttribArray = () => {}
+  gl.vertexAttribPointer = () => {}
+  gl.deleteVertexArray = () => {}
+  gl.createVertexArray = () => {
+    if (failNextVao) {
+      failNextVao = false
+      throw new Error('createVertexArray failed')
+    }
+    return `vao-${++nextVao}`
+  }
+
+  const backend = new CablesWebGL2Backend({ gl }, {})
+  backend.createFullscreenVAO()
+  const firstBuf = backend._fullscreenBuffer
+  assert.equal(firstBuf, 'buffer-1')
+  assert.deepEqual(deletedBuffers, [])
+
+  backend.createFullscreenVAO()
+  assert.equal(backend._fullscreenBuffer, 'buffer-2')
+  assert.deepEqual(deletedBuffers, ['buffer-1'], 'repeat createFullscreenVAO must delete replaced buffer')
+
+  failNextVao = true
+  assert.throws(() => backend.createFullscreenVAO(), /createVertexArray failed/)
+  assert.equal(backend._fullscreenBuffer, 'buffer-2', 'failed createFullscreenVAO must keep previous buffer intact')
+  assert.deepEqual(deletedBuffers, ['buffer-1', 'buffer-3'], 'failed createFullscreenVAO must delete newly allocated buffer')
+
+  backend.destroy()
+  assert.deepEqual(deletedBuffers, ['buffer-1', 'buffer-3', 'buffer-2'])
+})
+
+test('CablesWebGL2Backend createFullscreenVAO keeps previous buffer owned and deletes replacement VAO/buffer when retirement throws', () => {
+  const { deletedBuffers, gl } = createTrackingGL()
+  const deletedVaos = []
+  let nextVao = 0
+  let failDeleteTarget = null
+  const origDeleteBuffer = gl.deleteBuffer
+  gl.bindBuffer = () => {}
+  gl.bufferData = () => {}
+  gl.bindVertexArray = () => {}
+  gl.enableVertexAttribArray = () => {}
+  gl.vertexAttribPointer = () => {}
+  gl.createVertexArray = () => `vao-${++nextVao}`
+  gl.deleteVertexArray = (vao) => {
+    deletedVaos.push(vao)
+  }
+  gl.deleteBuffer = (buf) => {
+    if (buf === failDeleteTarget) {
+      throw new Error(`deleteBuffer failed for ${buf}`)
+    }
+    return origDeleteBuffer(buf)
+  }
+
+  const backend = new CablesWebGL2Backend({ gl }, {})
+  assert.equal(backend.createFullscreenVAO(), 'vao-1')
+  assert.equal(backend._fullscreenBuffer, 'buffer-1')
+
+  failDeleteTarget = 'buffer-1'
+  assert.throws(() => backend.createFullscreenVAO(), /deleteBuffer failed for buffer-1/)
+  assert.equal(backend._fullscreenBuffer, 'buffer-1', 'previous buffer must remain owned when its retirement throws')
+  assert.deepEqual(deletedVaos, ['vao-2'], 'unreturned replacement VAO must be deleted on retirement failure')
+  assert.deepEqual(deletedBuffers, ['buffer-2'], 'replacement buffer must be deleted on retirement failure')
+
+  failDeleteTarget = null
+  backend.destroy()
+  assert.deepEqual(deletedBuffers, ['buffer-2', 'buffer-1'], 'subsequent destroy must delete the preserved previous buffer')
+})
