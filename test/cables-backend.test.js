@@ -1581,3 +1581,69 @@ test('CablesWebGL2Backend createFullscreenVAO keeps previous buffer owned and de
   backend.destroy()
   assert.deepEqual(deletedBuffers, ['buffer-2', 'buffer-1'], 'subsequent destroy must delete the preserved previous buffer')
 })
+
+test('CablesWebGL2Backend _removeNonOwningRecord matches exact MRT attachment ids and releases depth buffers', () => {
+  const { calls, deletedFramebuffers, gl } = createTrackingGL()
+  const backend = new CablesWebGL2Backend({ gl }, {})
+  const releasedDepthFbos = []
+  backend.releaseDepthBuffer = (fbo) => {
+    calls.push(['releaseDepthBuffer', fbo])
+    releasedDepthFbos.push(fbo)
+  }
+
+  backend.registerExternalTexture('img_step_1', { handle: 'ext-1', width: 16, height: 16 })
+  backend.registerExternalTexture('img_step_10', { handle: 'ext-10', width: 16, height: 16 })
+
+  backend.fbos.set('img_step_1', 'fbo-direct-1')
+  backend.fbos.set('mrt_pass0_img_step_1_out', 'fbo-mrt-exact')
+  backend.fbos.set('mrt_pass0_img_step_10_out', 'fbo-mrt-unrelated')
+
+  backend.destroyTexture('img_step_1')
+
+  assert.equal(backend.fbos.has('img_step_1'), false)
+  assert.equal(backend.fbos.has('mrt_pass0_img_step_1_out'), false)
+  assert.equal(backend.fbos.has('mrt_pass0_img_step_10_out'), true, 'prefix-colliding MRT FBO must remain intact')
+  assert.deepEqual(deletedFramebuffers, ['fbo-direct-1', 'fbo-mrt-exact'])
+  assert.deepEqual(releasedDepthFbos, ['fbo-direct-1', 'fbo-mrt-exact'])
+
+  const directReleaseIdx = calls.findIndex((c) => c[0] === 'releaseDepthBuffer' && c[1] === 'fbo-direct-1')
+  const directDeleteIdx = calls.findIndex((c) => c[0] === 'deleteFramebuffer' && c[1] === 'fbo-direct-1')
+  const mrtReleaseIdx = calls.findIndex((c) => c[0] === 'releaseDepthBuffer' && c[1] === 'fbo-mrt-exact')
+  const mrtDeleteIdx = calls.findIndex((c) => c[0] === 'deleteFramebuffer' && c[1] === 'fbo-mrt-exact')
+  assert.ok(directReleaseIdx >= 0 && directReleaseIdx < directDeleteIdx, 'releaseDepthBuffer must precede deleteFramebuffer for direct FBO')
+  assert.ok(mrtReleaseIdx >= 0 && mrtReleaseIdx < mrtDeleteIdx, 'releaseDepthBuffer must precede deleteFramebuffer for MRT FBO')
+})
+
+test('CablesWebGL2Backend _removeNonOwningRecord retains texture record until tracked MRT FBO deletion succeeds on retry', () => {
+  const { deletedFramebuffers, gl } = createTrackingGL()
+  let failDeleteOnce = true
+  const origDeleteFbo = gl.deleteFramebuffer
+  gl.bindFramebuffer = () => {}
+  gl.framebufferTexture2D = () => {}
+  gl.drawBuffers = () => {}
+  gl.checkFramebufferStatus = () => gl.FRAMEBUFFER_COMPLETE
+  gl.deleteFramebuffer = (fbo) => {
+    if (failDeleteOnce) {
+      failDeleteOnce = false
+      throw new Error('deleteFramebuffer transient failure')
+    }
+    return origDeleteFbo(fbo)
+  }
+
+  const backend = new CablesWebGL2Backend({ gl }, {})
+  const handle = backend.registerExternalTexture('img_step_1', { handle: 'ext-retry-1', width: 16, height: 16 })
+  const mrtFbo = backend.createMRTFBO('mrt_pass_img_step_1_out', [handle])
+  assert.ok(mrtFbo)
+
+  assert.throws(() => backend.destroyTexture('img_step_1'), /deleteFramebuffer transient failure/)
+  assert.equal(backend.textures.has('img_step_1'), true, 'texture record must remain until MRT FBO cleanup succeeds')
+  assert.equal(backend.fbos.has('mrt_pass_img_step_1_out'), true)
+  assert.equal(backend._pendingTextureCleanup.has('img_step_1'), true)
+
+  backend.destroyTexture('img_step_1')
+  assert.equal(backend.textures.has('img_step_1'), false, 'retry must remove texture record after MRT FBO cleanup succeeds')
+  assert.equal(backend.fbos.has('mrt_pass_img_step_1_out'), false, 'retry must delete tracked MRT FBO')
+  assert.equal(backend._mrtAttachments.has('mrt_pass_img_step_1_out'), false)
+  assert.equal(backend._pendingTextureCleanup.has('img_step_1'), false)
+  assert.deepEqual(deletedFramebuffers, [mrtFbo])
+})

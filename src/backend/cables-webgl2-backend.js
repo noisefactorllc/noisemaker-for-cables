@@ -81,6 +81,22 @@ function throwWithCleanupFailures(primaryError, cleanupErrors, message) {
   throw new AggregateError(cleanupErrors, message, { cause: primaryError })
 }
 
+function mrtKeyReferencesTextureId(fboId, textureId) {
+  if (typeof fboId !== 'string' || !fboId.startsWith('mrt_') || !textureId) return false
+  const body = fboId.slice(4)
+  let fromIndex = 0
+  while (fromIndex <= body.length) {
+    const idx = body.indexOf(textureId, fromIndex)
+    if (idx === -1) return false
+    const startOk = idx === 0 || body[idx - 1] === '_'
+    const endIdx = idx + textureId.length
+    const endOk = endIdx === body.length || body[endIdx] === '_'
+    if (startOk && endOk) return true
+    fromIndex = idx + 1
+  }
+  return false
+}
+
 export function createCablesWebGL2BackendClass(BaseBackend) {
   assertBackendBase(BaseBackend)
 
@@ -94,6 +110,7 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       this.textureKinds = new Map()
       this._fullscreenBuffer = null
       this._uniformBlockBuffers = new Set()
+      this._mrtAttachments = new Map()
       this._pendingTextureCleanup = new Set()
       this._defaultTextureReleased = false
       this._destroyed = false
@@ -496,20 +513,40 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       this.textureKinds.delete(id)
     }
 
+    createMRTFBO(id, textures) {
+      const fbo = super.createMRTFBO(id, textures)
+      if (fbo && Array.isArray(textures)) {
+        this._mrtAttachments.set(id, new Set(textures))
+      }
+      return fbo
+    }
+
     _removeNonOwningRecord(id) {
-      this.textures.delete(id)
+      const record = this.textures.get(id)
+      const texHandle = record?.handle
       const directFbo = this.fbos.get(id)
-      if (directFbo && this.gl) this.gl.deleteFramebuffer(directFbo)
+      if (directFbo && this.gl) {
+        this.releaseDepthBuffer?.(directFbo)
+        this.gl.deleteFramebuffer(directFbo)
+      }
       this.fbos.delete(id)
 
       for (const fboId of [...this.fbos.keys()]) {
-        if (typeof fboId !== 'string' || !fboId.startsWith('mrt_') || !fboId.includes(id)) {
-          continue
-        }
+        if (typeof fboId !== 'string' || !fboId.startsWith('mrt_')) continue
+        const tracked = this._mrtAttachments.get(fboId)
+        const matches = tracked
+          ? (texHandle !== undefined && tracked.has(texHandle))
+          : mrtKeyReferencesTextureId(fboId, id)
+        if (!matches) continue
         const fbo = this.fbos.get(fboId)
-        if (fbo && this.gl) this.gl.deleteFramebuffer(fbo)
+        if (fbo && this.gl) {
+          this.releaseDepthBuffer?.(fbo)
+          this.gl.deleteFramebuffer(fbo)
+        }
         this.fbos.delete(fboId)
+        this._mrtAttachments.delete(fboId)
       }
+      this.textures.delete(id)
     }
 
     destroy(options = {}) {
@@ -551,6 +588,7 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       }
 
       super.destroy(options)
+      this._mrtAttachments.clear()
       this._pendingTextureCleanup.clear()
       this.textureOwnership.clear()
       this.textureKinds.clear()
