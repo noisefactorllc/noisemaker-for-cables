@@ -193,10 +193,6 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
         try {
           this.gl.deleteBuffer(buffer)
           this._uniformBlockBuffers.delete(buffer)
-          // The vendored core releases a program's uniform-block buffers
-          // through releaseProgram(); once this adapter has released a
-          // tracked buffer, clear the program's reference so the core's
-          // idempotent release sees nothing left to delete.
           for (const program of this.programs.values()) {
             if (!Array.isArray(program.uniformBlocks)) continue
             for (const block of program.uniformBlocks) {

@@ -1,9 +1,15 @@
-// Ported from upstream noisemaker's shaders/tests/test_webgl2_resource_lifecycle.js
-// (GAP-096, vendored at Build 015fd5e2): the WebGL2Backend must release every GL
-// handle it creates — program handles, uniform block buffers, the fullscreen VBO,
-// and the default texture — across init/destroy, program replacement, compile
-// failure cleanup, present-program failure cleanup, pipeline rollback versus
-// commit, and destroy during an active program retention window.
+/**
+ * WebGL2Backend Resource Lifecycle Tests
+ *
+ * Verifies balanced WebGL2 resource creation and deletion across:
+ * - init() + destroy() (fullscreen VBO, defaultTexture, VAOs, programs, UBOs)
+ * - releaseProgram() deleting both program handles and uniform block buffers
+ * - compileProgram() overwriting an existing program ID
+ * - compileProgram() failure cleanup (fragment compile, link, extractUniformBlocks)
+ * - createPresentProgram() failure cleanup (fragment compile, link)
+ * - Pipeline.compilePrograms() rollback vs commit program/UBO retention
+ * - destroy() during retained program replacement
+ */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
