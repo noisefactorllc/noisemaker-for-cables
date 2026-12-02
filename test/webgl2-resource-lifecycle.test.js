@@ -1,15 +1,3 @@
-/**
- * WebGL2Backend Resource Lifecycle Tests
- *
- * Verifies balanced WebGL2 resource creation and deletion across:
- * - init() + destroy() (fullscreen VBO, defaultTexture, VAOs, programs, UBOs)
- * - releaseProgram() deleting both program handles and uniform block buffers
- * - compileProgram() overwriting an existing program ID
- * - compileProgram() failure cleanup (fragment compile, link, extractUniformBlocks)
- * - createPresentProgram() failure cleanup (fragment compile, link)
- * - Pipeline.compilePrograms() rollback vs commit program/UBO retention
- * - destroy() during retained program replacement
- */
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
