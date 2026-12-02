@@ -2,7 +2,7 @@
   {
     "module": "/**",
     "before": " * Build: 084176b7 (stable subset from 478f94ea)\n * Date: 2026-11-23T23:34:55.045Z\n",
-    "after": " * Build: 96f336c6 (stable subset from 478f94ea)\n * Date: 2026-11-29T07:20:00.460Z\n",
+    "after": " * Build: 015fd5e2 (stable subset from 478f94ea)\n * Date: 2026-12-02T01:01:56.963Z\n",
     "count": 1
   },
   {
@@ -321,6 +321,78 @@
     "module": "src/runtime/expander.js",
     "before": "          // Pipeline.resolvePassViewport(); `clear` drives the\n          // WebGPU render-pass loadOp; `samplerTypes` selects\n          // per-binding samplers in the WebGPU backend.\n",
     "after": "          // Pipeline.resolvePassViewport(); `clear` clears render-pass\n          // colour output attachments to transparent black on both\n          // WebGL2 and WebGPU; `samplerTypes` selects per-binding\n          // samplers in the WebGPU backend.\n",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgl2.js",
+    "before": "    this.fullscreenVAO = this.createFullscreenVAO();\n    this.emptyVAO = gl.createVertexArray();\n    this.presentProgram = this.createPresentProgram();\n    this.defaultTexture = this.createDefaultTexture();\n    return Promise.resolve();",
+    "after": "    this.fullscreenVBO = null;\n    this._retainedPrograms = null;\n    this.fullscreenVAO = this.createFullscreenVAO();\n    this.emptyVAO = gl.createVertexArray();\n    this.presentProgram = this.createPresentProgram();\n    this.defaultTexture = this.createDefaultTexture();\n    return Promise.resolve();",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgl2.js",
+    "before": "    const vertShader = this.compileShader(gl.VERTEX_SHADER, vs);\n    const fragShader = this.compileShader(gl.FRAGMENT_SHADER, fs);\n    const program = gl.createProgram();\n    gl.attachShader(program, vertShader);\n    gl.attachShader(program, fragShader);\n    gl.bindAttribLocation(program, 0, \"a_position\");\n    gl.linkProgram(program);\n    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {\n      console.error(\"Failed to link present program\");\n      return null;\n    }\n    gl.deleteShader(vertShader);\n    gl.deleteShader(fragShader);\n    return {\n      handle: program,\n      uniforms: {\n        texture: gl.getUniformLocation(program, \"u_texture\")\n      }\n    };",
+    "after": "    let vertShader = null;\n    let fragShader = null;\n    let program = null;\n    try {\n      vertShader = this.compileShader(gl.VERTEX_SHADER, vs);\n      fragShader = this.compileShader(gl.FRAGMENT_SHADER, fs);\n      program = gl.createProgram();\n      gl.attachShader(program, vertShader);\n      gl.attachShader(program, fragShader);\n      gl.bindAttribLocation(program, 0, \"a_position\");\n      gl.linkProgram(program);\n      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {\n        console.error(\"Failed to link present program\");\n        gl.deleteProgram(program);\n        program = null;\n        gl.deleteShader(vertShader);\n        vertShader = null;\n        gl.deleteShader(fragShader);\n        fragShader = null;\n        return null;\n      }\n      gl.deleteShader(vertShader);\n      vertShader = null;\n      gl.deleteShader(fragShader);\n      fragShader = null;\n      const linked = program;\n      program = null;\n      return {\n        handle: linked,\n        uniforms: {\n          texture: gl.getUniformLocation(linked, \"u_texture\")\n        }\n      };\n    } catch (error) {\n      if (fragShader) gl.deleteShader(fragShader);\n      if (vertShader) gl.deleteShader(vertShader);\n      if (program) gl.deleteProgram(program);\n      throw error;\n    }",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgl2.js",
+    "before": "    gl.bindVertexArray(null);\n    gl.bindBuffer(gl.ARRAY_BUFFER, null);\n    return vao;",
+    "after": "    gl.bindVertexArray(null);\n    gl.bindBuffer(gl.ARRAY_BUFFER, null);\n    if (this.fullscreenVBO) {\n      gl.deleteBuffer(this.fullscreenVBO);\n    }\n    this.fullscreenVBO = buffer;\n    return vao;",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgl2.js",
+    "before": "  releaseProgram(program) {\n    if (program?.handle) this.gl.deleteProgram(program.handle);\n  }",
+    "after": "  releaseProgram(program) {\n    const gl = this.gl;\n    if (!gl || !program) return;\n    if (Array.isArray(program.uniformBlocks)) {\n      for (const block of program.uniformBlocks) {\n        if (block?.buffer) {\n          gl.deleteBuffer(block.buffer);\n          block.buffer = null;\n        }\n      }\n    }\n    if (program.handle) {\n      gl.deleteProgram(program.handle);\n      program.handle = null;\n    }\n  }",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgl2.js",
+    "before": "    const usingDefaultVertex = !spec.vertex;\n    const vertShader = this.compileShader(gl.VERTEX_SHADER, vsSource);\n    const fragShader = this.compileShader(gl.FRAGMENT_SHADER, source);\n    const program = gl.createProgram();\n    gl.attachShader(program, vertShader);\n    gl.attachShader(program, fragShader);\n    if (usingDefaultVertex) {\n      gl.bindAttribLocation(program, 0, \"a_position\");\n    }\n    gl.linkProgram(program);\n    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {\n      const log = gl.getProgramInfoLog(program);\n      throw new ShaderDiagnostic({\n        code: \"ERR_SHADER_LINK\",\n        backend: \"webgl2\",\n        stage: \"link\",\n        program: id,\n        detail: log,\n        messages: parseGLSLInfoLog(log)\n      });\n    }\n    gl.deleteShader(vertShader);\n    gl.deleteShader(fragShader);\n    const uniforms = this.extractUniforms(program);\n    const uniformBlocks = this.extractUniformBlocks(program, spec);\n    const attributes = {\n      a_position: gl.getAttribLocation(program, \"a_position\"),\n      aPosition: gl.getAttribLocation(program, \"aPosition\")\n    };\n    const compiledProgram = {\n      handle: program,\n      uniforms,\n      uniformBlocks,\n      attributes\n    };\n    this.programs.set(id, compiledProgram);\n    this.glErrorCheckFrames = GL_ERROR_CHECK_FRAMES;\n    this._glCheckThisFrame = true;\n    return compiledProgram;",
+    "after": "    const usingDefaultVertex = !spec.vertex;\n    let vertShader = null;\n    let fragShader = null;\n    let program = null;\n    let uniformBlocks = null;\n    try {\n      vertShader = this.compileShader(gl.VERTEX_SHADER, vsSource);\n      fragShader = this.compileShader(gl.FRAGMENT_SHADER, source);\n      program = gl.createProgram();\n      gl.attachShader(program, vertShader);\n      gl.attachShader(program, fragShader);\n      if (usingDefaultVertex) {\n        gl.bindAttribLocation(program, 0, \"a_position\");\n      }\n      gl.linkProgram(program);\n      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {\n        const log = gl.getProgramInfoLog(program);\n        throw new ShaderDiagnostic({\n          code: \"ERR_SHADER_LINK\",\n          backend: \"webgl2\",\n          stage: \"link\",\n          program: id,\n          detail: log,\n          messages: parseGLSLInfoLog(log)\n        });\n      }\n      gl.deleteShader(vertShader);\n      vertShader = null;\n      gl.deleteShader(fragShader);\n      fragShader = null;\n      const uniforms = this.extractUniforms(program);\n      uniformBlocks = this.extractUniformBlocks(program, spec);\n      const attributes = {\n        a_position: gl.getAttribLocation(program, \"a_position\"),\n        aPosition: gl.getAttribLocation(program, \"aPosition\")\n      };\n      const compiledProgram = {\n        handle: program,\n        uniforms,\n        uniformBlocks,\n        attributes\n      };\n      program = null;\n      uniformBlocks = null;\n      const previous = this.programs.get(id);\n      this.programs.set(id, compiledProgram);\n      if (previous && previous !== compiledProgram && !this._retainedPrograms?.has(previous)) {\n        this.releaseProgram(previous);\n      }\n      this.glErrorCheckFrames = GL_ERROR_CHECK_FRAMES;\n      this._glCheckThisFrame = true;\n      return compiledProgram;\n    } catch (error) {\n      if (fragShader) gl.deleteShader(fragShader);\n      if (vertShader) gl.deleteShader(vertShader);\n      if (Array.isArray(uniformBlocks)) {\n        for (const block of uniformBlocks) {\n          if (block?.buffer) gl.deleteBuffer(block.buffer);\n        }\n      }\n      if (program) gl.deleteProgram(program);\n      throw error;\n    }",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgl2.js",
+    "before": "    const maxBlockSize = gl.getParameter(gl.MAX_UNIFORM_BLOCK_SIZE);\n    for (let i = 0; i < count; i++) {\n      const name = gl.getActiveUniformBlockName(program, i);\n      if (!name) continue;\n      const declaredSize = gl.getActiveUniformBlockParameter(program, i, gl.UNIFORM_BLOCK_DATA_SIZE);\n      const layoutSize = this.getPackedUniformLayoutSize(spec.uniformLayout);\n      const size = Math.max(declaredSize, layoutSize);\n      if (size > maxBlockSize) {\n        throw new ShaderDiagnostic({\n          code: DIAGNOSTIC_CODES.UNIFORM_BLOCK,\n          backend: \"webgl2\",\n          stage: \"uniform-block\",\n          detail: `Uniform block ${name} requires ${size} bytes; device limit is ${maxBlockSize}`,\n          messages: parseGLSLInfoLog(`Uniform block ${name} requires ${size} bytes; device limit is ${maxBlockSize}`),\n          program\n        });\n      }\n      const bindingPoint = blocks.length;\n      const buffer = gl.createBuffer();\n      gl.bindBuffer(gl.UNIFORM_BUFFER, buffer);\n      gl.bufferData(gl.UNIFORM_BUFFER, size, gl.DYNAMIC_DRAW);\n      gl.bindBuffer(gl.UNIFORM_BUFFER, null);\n      gl.uniformBlockBinding(program, i, bindingPoint);\n      blocks.push({\n        name,\n        index: i,\n        bindingPoint,\n        buffer,\n        size,\n        layout: spec.uniformLayout\n      });\n    }\n    return blocks;",
+    "after": "    const maxBlockSize = gl.getParameter(gl.MAX_UNIFORM_BLOCK_SIZE);\n    try {\n      for (let i = 0; i < count; i++) {\n        const name = gl.getActiveUniformBlockName(program, i);\n        if (!name) continue;\n        const declaredSize = gl.getActiveUniformBlockParameter(program, i, gl.UNIFORM_BLOCK_DATA_SIZE);\n        const layoutSize = this.getPackedUniformLayoutSize(spec.uniformLayout);\n        const size = Math.max(declaredSize, layoutSize);\n        if (size > maxBlockSize) {\n          throw new ShaderDiagnostic({\n            code: DIAGNOSTIC_CODES.UNIFORM_BLOCK,\n            backend: \"webgl2\",\n            stage: \"uniform-block\",\n            detail: `Uniform block ${name} requires ${size} bytes; device limit is ${maxBlockSize}`,\n            messages: parseGLSLInfoLog(`Uniform block ${name} requires ${size} bytes; device limit is ${maxBlockSize}`),\n            program\n          });\n        }\n        const bindingPoint = blocks.length;\n        const buffer = gl.createBuffer();\n        try {\n          gl.bindBuffer(gl.UNIFORM_BUFFER, buffer);\n          gl.bufferData(gl.UNIFORM_BUFFER, size, gl.DYNAMIC_DRAW);\n          gl.bindBuffer(gl.UNIFORM_BUFFER, null);\n          gl.uniformBlockBinding(program, i, bindingPoint);\n        } catch (error) {\n          gl.bindBuffer(gl.UNIFORM_BUFFER, null);\n          gl.deleteBuffer(buffer);\n          throw error;\n        }\n        blocks.push({\n          name,\n          index: i,\n          bindingPoint,\n          buffer,\n          size,\n          layout: spec.uniformLayout\n        });\n      }\n    } catch (error) {\n      for (const block of blocks) {\n        if (block?.buffer) gl.deleteBuffer(block.buffer);\n      }\n      throw error;\n    }\n    return blocks;",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgl2.js",
+    "before": "    for (const program of this.programs.values()) {\n      if (program?.handle) {\n        gl.deleteProgram(program.handle);\n      }\n    }\n    this.programs.clear();",
+    "after": "    for (const program of this.programs.values()) {\n      this.releaseProgram(program);\n    }\n    this.programs.clear();\n    if (this._retainedPrograms) {\n      for (const program of this._retainedPrograms) {\n        this.releaseProgram(program);\n      }\n      this._retainedPrograms = null;\n    }",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgl2.js",
+    "before": "    if (this.fullscreenVAO) {\n      gl.deleteVertexArray(this.fullscreenVAO);\n      this.fullscreenVAO = null;\n    }\n    if (this.emptyVAO) {\n      gl.deleteVertexArray(this.emptyVAO);\n      this.emptyVAO = null;\n    }\n    for (const entry of this.depthBuffers.values()) {",
+    "after": "    if (this.fullscreenVAO) {\n      gl.deleteVertexArray(this.fullscreenVAO);\n      this.fullscreenVAO = null;\n    }\n    if (this.fullscreenVBO) {\n      gl.deleteBuffer(this.fullscreenVBO);\n      this.fullscreenVBO = null;\n    }\n    if (this.emptyVAO) {\n      gl.deleteVertexArray(this.emptyVAO);\n      this.emptyVAO = null;\n    }\n    if (this.defaultTexture) {\n      gl.deleteTexture(this.defaultTexture);\n      this.defaultTexture = null;\n    }\n    for (const entry of this.depthBuffers.values()) {",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/pipeline.js",
+    "before": "    this.isCompiling = true;\n    const programs = this.backend?.programs;\n    const accepted = programs instanceof Map ? new Map(programs) : null;\n    try {",
+    "after": "    this.isCompiling = true;\n    const backend = this.backend;\n    const programs = backend?.programs;\n    const accepted = programs instanceof Map ? new Map(programs) : null;\n    const ownsRetention = Boolean(accepted && backend && !backend._retainedPrograms);\n    if (ownsRetention) {\n      backend._retainedPrograms = new Set(accepted.values());\n    }\n    try {",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/pipeline.js",
+    "before": "        await this.backend.compileProgram(pass.program, spec);\n        compiled.add(pass.program);\n      }\n    } catch (error) {",
+    "after": "        await backend.compileProgram(pass.program, spec);\n        compiled.add(pass.program);\n      }\n      if (ownsRetention) {\n        for (const [id, program] of accepted) {\n          if (programs.get(id) !== program) backend.releaseProgram?.(program);\n        }\n      }\n    } catch (error) {",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/pipeline.js",
+    "before": "    } finally {\n      this.isCompiling = false;\n    }",
+    "after": "    } finally {\n      if (ownsRetention && backend._retainedPrograms) {\n        backend._retainedPrograms = null;\n      }\n      this.isCompiling = false;\n    }",
+    "count": 1
+  },
+  {
+    "module": "src/renderer/canvas.js",
+    "before": "        const newGraph = compileGraphFor(compilationPipeline, dsl, { shaderOverrides });\n        if (newGraph) {\n          await compilationPipeline.compilePrograms(newGraph);\n          if (!this._isLifecycleCurrent(lifecycleGeneration) || this._pipeline !== compilationPipeline) {\n            return null;\n          }\n        }\n        if (!newGraph || !swapGraph(compilationPipeline, newGraph)) {",
+    "after": "        const newGraph = compileGraphFor(compilationPipeline, dsl, { shaderOverrides });\n        const backend = compilationPipeline.backend;\n        const backendPrograms = backend?.programs;\n        const acceptedPrograms = backendPrograms instanceof Map ? new Map(backendPrograms) : null;\n        const retainedPrograms = acceptedPrograms && backend ? new Set(acceptedPrograms.values()) : null;\n        const releaseReplacedAccepted = () => {\n          if (!acceptedPrograms || !backendPrograms) return;\n          for (const [id, program] of acceptedPrograms) {\n            if (backendPrograms.get(id) !== program) {\n              backend.releaseProgram?.(program);\n            }\n          }\n        };\n        if (retainedPrograms) backend._retainedPrograms = retainedPrograms;\n        let swapped = false;\n        try {\n          if (newGraph) {\n            await compilationPipeline.compilePrograms(newGraph);\n            if (!this._isLifecycleCurrent(lifecycleGeneration) || this._pipeline !== compilationPipeline) {\n              releaseReplacedAccepted();\n              return null;\n            }\n          }\n          swapped = Boolean(newGraph) && swapGraph(compilationPipeline, newGraph);\n          if (!swapped && newGraph) {\n            if (acceptedPrograms) compilationPipeline.restorePrograms(acceptedPrograms);\n          } else if (newGraph) {\n            releaseReplacedAccepted();\n          }\n        } finally {\n          if (retainedPrograms && backend._retainedPrograms === retainedPrograms) {\n            backend._retainedPrograms = null;\n          }\n        }\n        if (!newGraph || !swapped) {",
     "count": 1
   }
 ]

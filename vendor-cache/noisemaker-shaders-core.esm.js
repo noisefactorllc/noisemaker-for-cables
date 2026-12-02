@@ -3,8 +3,8 @@
  * Includes: CanvasRenderer + UIController + EffectSelect
  * Copyright (c) 2017-2026 Noise Factor LLC. https://noisefactor.io/
  * SPDX-License-Identifier: MIT
- * Build: 96f336c6 (stable subset from 478f94ea)
- * Date: 2026-11-29T07:20:00.460Z
+ * Build: 015fd5e2 (stable subset from 478f94ea)
+ * Date: 2026-12-02T01:01:56.963Z
  */
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -8076,6 +8076,8 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
       // 512x512 = 262k particles, uses ~48MB for state textures
       maxStateSize: isMobile ? 512 : 2048
     };
+    this.fullscreenVBO = null;
+    this._retainedPrograms = null;
     this.fullscreenVAO = this.createFullscreenVAO();
     this.emptyVAO = gl.createVertexArray();
     this.presentProgram = this.createPresentProgram();
@@ -8153,25 +8155,45 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
         void main() {
             fragColor = texture(u_texture, v_texCoord);
         }`;
-    const vertShader = this.compileShader(gl.VERTEX_SHADER, vs);
-    const fragShader = this.compileShader(gl.FRAGMENT_SHADER, fs);
-    const program = gl.createProgram();
-    gl.attachShader(program, vertShader);
-    gl.attachShader(program, fragShader);
-    gl.bindAttribLocation(program, 0, "a_position");
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      console.error("Failed to link present program");
-      return null;
-    }
-    gl.deleteShader(vertShader);
-    gl.deleteShader(fragShader);
-    return {
-      handle: program,
-      uniforms: {
-        texture: gl.getUniformLocation(program, "u_texture")
+    let vertShader = null;
+    let fragShader = null;
+    let program = null;
+    try {
+      vertShader = this.compileShader(gl.VERTEX_SHADER, vs);
+      fragShader = this.compileShader(gl.FRAGMENT_SHADER, fs);
+      program = gl.createProgram();
+      gl.attachShader(program, vertShader);
+      gl.attachShader(program, fragShader);
+      gl.bindAttribLocation(program, 0, "a_position");
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        console.error("Failed to link present program");
+        gl.deleteProgram(program);
+        program = null;
+        gl.deleteShader(vertShader);
+        vertShader = null;
+        gl.deleteShader(fragShader);
+        fragShader = null;
+        return null;
       }
-    };
+      gl.deleteShader(vertShader);
+      vertShader = null;
+      gl.deleteShader(fragShader);
+      fragShader = null;
+      const linked = program;
+      program = null;
+      return {
+        handle: linked,
+        uniforms: {
+          texture: gl.getUniformLocation(linked, "u_texture")
+        }
+      };
+    } catch (error) {
+      if (fragShader) gl.deleteShader(fragShader);
+      if (vertShader) gl.deleteShader(vertShader);
+      if (program) gl.deleteProgram(program);
+      throw error;
+    }
   }
   createFullscreenVAO() {
     const gl = this.gl;
@@ -8185,6 +8207,10 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    if (this.fullscreenVBO) {
+      gl.deleteBuffer(this.fullscreenVBO);
+    }
+    this.fullscreenVBO = buffer;
     return vao;
   }
   createTexture(id, spec) {
@@ -8750,7 +8776,20 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
    * @param {object} program - An entry of this.programs
    */
   releaseProgram(program) {
-    if (program?.handle) this.gl.deleteProgram(program.handle);
+    const gl = this.gl;
+    if (!gl || !program) return;
+    if (Array.isArray(program.uniformBlocks)) {
+      for (const block of program.uniformBlocks) {
+        if (block?.buffer) {
+          gl.deleteBuffer(block.buffer);
+          block.buffer = null;
+        }
+      }
+    }
+    if (program.handle) {
+      gl.deleteProgram(program.handle);
+      program.handle = null;
+    }
   }
   async compileProgram(id, spec) {
     const gl = this.gl;
@@ -8767,44 +8806,68 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
     const source = this.injectDefines(rawSource, spec.defines || {});
     const vsSource = spec.vertex && Object.keys(spec.defines || {}).length ? this.injectDefines(spec.vertex, spec.defines) : spec.vertex || DEFAULT_VERTEX_SHADER;
     const usingDefaultVertex = !spec.vertex;
-    const vertShader = this.compileShader(gl.VERTEX_SHADER, vsSource);
-    const fragShader = this.compileShader(gl.FRAGMENT_SHADER, source);
-    const program = gl.createProgram();
-    gl.attachShader(program, vertShader);
-    gl.attachShader(program, fragShader);
-    if (usingDefaultVertex) {
-      gl.bindAttribLocation(program, 0, "a_position");
+    let vertShader = null;
+    let fragShader = null;
+    let program = null;
+    let uniformBlocks = null;
+    try {
+      vertShader = this.compileShader(gl.VERTEX_SHADER, vsSource);
+      fragShader = this.compileShader(gl.FRAGMENT_SHADER, source);
+      program = gl.createProgram();
+      gl.attachShader(program, vertShader);
+      gl.attachShader(program, fragShader);
+      if (usingDefaultVertex) {
+        gl.bindAttribLocation(program, 0, "a_position");
+      }
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        const log = gl.getProgramInfoLog(program);
+        throw new ShaderDiagnostic({
+          code: "ERR_SHADER_LINK",
+          backend: "webgl2",
+          stage: "link",
+          program: id,
+          detail: log,
+          messages: parseGLSLInfoLog(log)
+        });
+      }
+      gl.deleteShader(vertShader);
+      vertShader = null;
+      gl.deleteShader(fragShader);
+      fragShader = null;
+      const uniforms = this.extractUniforms(program);
+      uniformBlocks = this.extractUniformBlocks(program, spec);
+      const attributes = {
+        a_position: gl.getAttribLocation(program, "a_position"),
+        aPosition: gl.getAttribLocation(program, "aPosition")
+      };
+      const compiledProgram = {
+        handle: program,
+        uniforms,
+        uniformBlocks,
+        attributes
+      };
+      program = null;
+      uniformBlocks = null;
+      const previous = this.programs.get(id);
+      this.programs.set(id, compiledProgram);
+      if (previous && previous !== compiledProgram && !this._retainedPrograms?.has(previous)) {
+        this.releaseProgram(previous);
+      }
+      this.glErrorCheckFrames = GL_ERROR_CHECK_FRAMES;
+      this._glCheckThisFrame = true;
+      return compiledProgram;
+    } catch (error) {
+      if (fragShader) gl.deleteShader(fragShader);
+      if (vertShader) gl.deleteShader(vertShader);
+      if (Array.isArray(uniformBlocks)) {
+        for (const block of uniformBlocks) {
+          if (block?.buffer) gl.deleteBuffer(block.buffer);
+        }
+      }
+      if (program) gl.deleteProgram(program);
+      throw error;
     }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      const log = gl.getProgramInfoLog(program);
-      throw new ShaderDiagnostic({
-        code: "ERR_SHADER_LINK",
-        backend: "webgl2",
-        stage: "link",
-        program: id,
-        detail: log,
-        messages: parseGLSLInfoLog(log)
-      });
-    }
-    gl.deleteShader(vertShader);
-    gl.deleteShader(fragShader);
-    const uniforms = this.extractUniforms(program);
-    const uniformBlocks = this.extractUniformBlocks(program, spec);
-    const attributes = {
-      a_position: gl.getAttribLocation(program, "a_position"),
-      aPosition: gl.getAttribLocation(program, "aPosition")
-    };
-    const compiledProgram = {
-      handle: program,
-      uniforms,
-      uniformBlocks,
-      attributes
-    };
-    this.programs.set(id, compiledProgram);
-    this.glErrorCheckFrames = GL_ERROR_CHECK_FRAMES;
-    this._glCheckThisFrame = true;
-    return compiledProgram;
   }
   compileShader(type, source) {
     const gl = this.gl;
@@ -8889,36 +8952,49 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
     const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORM_BLOCKS);
     if (!count || !spec.uniformLayout) return blocks;
     const maxBlockSize = gl.getParameter(gl.MAX_UNIFORM_BLOCK_SIZE);
-    for (let i = 0; i < count; i++) {
-      const name = gl.getActiveUniformBlockName(program, i);
-      if (!name) continue;
-      const declaredSize = gl.getActiveUniformBlockParameter(program, i, gl.UNIFORM_BLOCK_DATA_SIZE);
-      const layoutSize = this.getPackedUniformLayoutSize(spec.uniformLayout);
-      const size = Math.max(declaredSize, layoutSize);
-      if (size > maxBlockSize) {
-        throw new ShaderDiagnostic({
-          code: DIAGNOSTIC_CODES.UNIFORM_BLOCK,
-          backend: "webgl2",
-          stage: "uniform-block",
-          detail: `Uniform block ${name} requires ${size} bytes; device limit is ${maxBlockSize}`,
-          messages: parseGLSLInfoLog(`Uniform block ${name} requires ${size} bytes; device limit is ${maxBlockSize}`),
-          program
+    try {
+      for (let i = 0; i < count; i++) {
+        const name = gl.getActiveUniformBlockName(program, i);
+        if (!name) continue;
+        const declaredSize = gl.getActiveUniformBlockParameter(program, i, gl.UNIFORM_BLOCK_DATA_SIZE);
+        const layoutSize = this.getPackedUniformLayoutSize(spec.uniformLayout);
+        const size = Math.max(declaredSize, layoutSize);
+        if (size > maxBlockSize) {
+          throw new ShaderDiagnostic({
+            code: DIAGNOSTIC_CODES.UNIFORM_BLOCK,
+            backend: "webgl2",
+            stage: "uniform-block",
+            detail: `Uniform block ${name} requires ${size} bytes; device limit is ${maxBlockSize}`,
+            messages: parseGLSLInfoLog(`Uniform block ${name} requires ${size} bytes; device limit is ${maxBlockSize}`),
+            program
+          });
+        }
+        const bindingPoint = blocks.length;
+        const buffer = gl.createBuffer();
+        try {
+          gl.bindBuffer(gl.UNIFORM_BUFFER, buffer);
+          gl.bufferData(gl.UNIFORM_BUFFER, size, gl.DYNAMIC_DRAW);
+          gl.bindBuffer(gl.UNIFORM_BUFFER, null);
+          gl.uniformBlockBinding(program, i, bindingPoint);
+        } catch (error) {
+          gl.bindBuffer(gl.UNIFORM_BUFFER, null);
+          gl.deleteBuffer(buffer);
+          throw error;
+        }
+        blocks.push({
+          name,
+          index: i,
+          bindingPoint,
+          buffer,
+          size,
+          layout: spec.uniformLayout
         });
       }
-      const bindingPoint = blocks.length;
-      const buffer = gl.createBuffer();
-      gl.bindBuffer(gl.UNIFORM_BUFFER, buffer);
-      gl.bufferData(gl.UNIFORM_BUFFER, size, gl.DYNAMIC_DRAW);
-      gl.bindBuffer(gl.UNIFORM_BUFFER, null);
-      gl.uniformBlockBinding(program, i, bindingPoint);
-      blocks.push({
-        name,
-        index: i,
-        bindingPoint,
-        buffer,
-        size,
-        layout: spec.uniformLayout
-      });
+    } catch (error) {
+      for (const block of blocks) {
+        if (block?.buffer) gl.deleteBuffer(block.buffer);
+      }
+      throw error;
     }
     return blocks;
   }
@@ -9494,11 +9570,15 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
       this.textures.clear();
     }
     for (const program of this.programs.values()) {
-      if (program?.handle) {
-        gl.deleteProgram(program.handle);
-      }
+      this.releaseProgram(program);
     }
     this.programs.clear();
+    if (this._retainedPrograms) {
+      for (const program of this._retainedPrograms) {
+        this.releaseProgram(program);
+      }
+      this._retainedPrograms = null;
+    }
     if (this.presentProgram?.handle) {
       gl.deleteProgram(this.presentProgram.handle);
     }
@@ -9507,9 +9587,17 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
       gl.deleteVertexArray(this.fullscreenVAO);
       this.fullscreenVAO = null;
     }
+    if (this.fullscreenVBO) {
+      gl.deleteBuffer(this.fullscreenVBO);
+      this.fullscreenVBO = null;
+    }
     if (this.emptyVAO) {
       gl.deleteVertexArray(this.emptyVAO);
       this.emptyVAO = null;
+    }
+    if (this.defaultTexture) {
+      gl.deleteTexture(this.defaultTexture);
+      this.defaultTexture = null;
     }
     for (const entry of this.depthBuffers.values()) {
       if (entry?.buffer) {
@@ -14531,8 +14619,13 @@ var Pipeline = class {
   async compilePrograms(graph = this.graph) {
     if (!graph || !graph.passes) return;
     this.isCompiling = true;
-    const programs = this.backend?.programs;
+    const backend = this.backend;
+    const programs = backend?.programs;
     const accepted = programs instanceof Map ? new Map(programs) : null;
+    const ownsRetention = Boolean(accepted && backend && !backend._retainedPrograms);
+    if (ownsRetention) {
+      backend._retainedPrograms = new Set(accepted.values());
+    }
     try {
       const compiled = /* @__PURE__ */ new Set();
       for (const pass of graph.passes) {
@@ -14545,13 +14638,21 @@ var Pipeline = class {
             pass: pass.id
           };
         }
-        await this.backend.compileProgram(pass.program, spec);
+        await backend.compileProgram(pass.program, spec);
         compiled.add(pass.program);
+      }
+      if (ownsRetention) {
+        for (const [id, program] of accepted) {
+          if (programs.get(id) !== program) backend.releaseProgram?.(program);
+        }
       }
     } catch (error) {
       if (accepted) this.restorePrograms(accepted);
       throw error;
     } finally {
+      if (ownsRetention && backend._retainedPrograms) {
+        backend._retainedPrograms = null;
+      }
       this.isCompiling = false;
     }
   }
@@ -19159,13 +19260,40 @@ var CanvasRenderer = class {
       compilationPipeline.isCompiling = true;
       try {
         const newGraph = compileGraphFor(compilationPipeline, dsl, { shaderOverrides });
-        if (newGraph) {
-          await compilationPipeline.compilePrograms(newGraph);
-          if (!this._isLifecycleCurrent(lifecycleGeneration) || this._pipeline !== compilationPipeline) {
-            return null;
+        const backend = compilationPipeline.backend;
+        const backendPrograms = backend?.programs;
+        const acceptedPrograms = backendPrograms instanceof Map ? new Map(backendPrograms) : null;
+        const retainedPrograms = acceptedPrograms && backend ? new Set(acceptedPrograms.values()) : null;
+        const releaseReplacedAccepted = () => {
+          if (!acceptedPrograms || !backendPrograms) return;
+          for (const [id, program] of acceptedPrograms) {
+            if (backendPrograms.get(id) !== program) {
+              backend.releaseProgram?.(program);
+            }
+          }
+        };
+        if (retainedPrograms) backend._retainedPrograms = retainedPrograms;
+        let swapped = false;
+        try {
+          if (newGraph) {
+            await compilationPipeline.compilePrograms(newGraph);
+            if (!this._isLifecycleCurrent(lifecycleGeneration) || this._pipeline !== compilationPipeline) {
+              releaseReplacedAccepted();
+              return null;
+            }
+          }
+          swapped = Boolean(newGraph) && swapGraph(compilationPipeline, newGraph);
+          if (!swapped && newGraph) {
+            if (acceptedPrograms) compilationPipeline.restorePrograms(acceptedPrograms);
+          } else if (newGraph) {
+            releaseReplacedAccepted();
+          }
+        } finally {
+          if (retainedPrograms && backend._retainedPrograms === retainedPrograms) {
+            backend._retainedPrograms = null;
           }
         }
-        if (!newGraph || !swapGraph(compilationPipeline, newGraph)) {
+        if (!newGraph || !swapped) {
           compilationPipeline.isCompiling = false;
           const previousPipeline = compilationPipeline;
           const replacementPipeline = await this._createRuntime(dsl, {
