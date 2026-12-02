@@ -2,7 +2,7 @@
   {
     "module": "/**",
     "before": " * Build: 084176b7 (stable subset from 478f94ea)\n * Date: 2026-11-23T23:34:55.045Z\n",
-    "after": " * Build: 015fd5e2 (stable subset from 478f94ea)\n * Date: 2026-12-02T01:01:56.963Z\n",
+    "after": " * Build: fbe0ff3f (stable subset from 478f94ea)\n * Date: 2026-12-02T21:12:00.000Z\n",
     "count": 1
   },
   {
@@ -393,6 +393,18 @@
     "module": "src/renderer/canvas.js",
     "before": "        const newGraph = compileGraphFor(compilationPipeline, dsl, { shaderOverrides });\n        if (newGraph) {\n          await compilationPipeline.compilePrograms(newGraph);\n          if (!this._isLifecycleCurrent(lifecycleGeneration) || this._pipeline !== compilationPipeline) {\n            return null;\n          }\n        }\n        if (!newGraph || !swapGraph(compilationPipeline, newGraph)) {",
     "after": "        const newGraph = compileGraphFor(compilationPipeline, dsl, { shaderOverrides });\n        const backend = compilationPipeline.backend;\n        const backendPrograms = backend?.programs;\n        const acceptedPrograms = backendPrograms instanceof Map ? new Map(backendPrograms) : null;\n        const retainedPrograms = acceptedPrograms && backend ? new Set(acceptedPrograms.values()) : null;\n        const releaseReplacedAccepted = () => {\n          if (!acceptedPrograms || !backendPrograms) return;\n          for (const [id, program] of acceptedPrograms) {\n            if (backendPrograms.get(id) !== program) {\n              backend.releaseProgram?.(program);\n            }\n          }\n        };\n        if (retainedPrograms) backend._retainedPrograms = retainedPrograms;\n        let swapped = false;\n        try {\n          if (newGraph) {\n            await compilationPipeline.compilePrograms(newGraph);\n            if (!this._isLifecycleCurrent(lifecycleGeneration) || this._pipeline !== compilationPipeline) {\n              releaseReplacedAccepted();\n              return null;\n            }\n          }\n          swapped = Boolean(newGraph) && swapGraph(compilationPipeline, newGraph);\n          if (!swapped && newGraph) {\n            if (acceptedPrograms) compilationPipeline.restorePrograms(acceptedPrograms);\n          } else if (newGraph) {\n            releaseReplacedAccepted();\n          }\n        } finally {\n          if (retainedPrograms && backend._retainedPrograms === retainedPrograms) {\n            backend._retainedPrograms = null;\n          }\n        }\n        if (!newGraph || !swapped) {",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/pipeline.js",
+    "before": "      this._startAsyncInit(pass.nodeId, effectDef);\n",
+    "after": "      this._startAsyncInit(pass.nodeId, effectDef, { params: this._compiledAsyncParams(pass, effectDef) });\n",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/pipeline.js",
+    "before": "  /**\n   * Check if an async effect needs regen based on step-specific param changes.\n",
+    "after": "  /**\n   * Compiled per-node params for one asyncInit node. pass.uniforms holds\n   * the node's DSL arguments and globals defaults at compile time, keyed\n   * by uniform name; map them to param names over the host's\n   * globalUniforms, with the effect's globals defaults as the last\n   * fallback. Node-compiled values win over globals: setUniform() keeps\n   * both in sync for uniforms the host sets, and a node's own DSL\n   * arguments must not be clobbered by an unrelated global.\n   * @param {object} pass - Graph pass with compiled uniforms\n   * @param {object} effectDef - Effect definition with globals specs\n   * @returns {object} Params for asyncInit(context.params)\n   */\n  _compiledAsyncParams(pass, effectDef) {\n    const params = { ...this.globalUniforms };\n    for (const [paramName, spec] of Object.entries(effectDef.globals || {})) {\n      const uniform = spec.uniform || paramName;\n      const value = pass.uniforms?.[uniform] ?? spec.default;\n      if (value !== void 0) params[paramName] = value;\n    }\n    return params;\n  }\n  /**\n   * Check if an async effect needs regen based on step-specific param changes.\n",
     "count": 1
   }
 ]

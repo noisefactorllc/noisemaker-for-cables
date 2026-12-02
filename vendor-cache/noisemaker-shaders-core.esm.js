@@ -3,8 +3,8 @@
  * Includes: CanvasRenderer + UIController + EffectSelect
  * Copyright (c) 2017-2026 Noise Factor LLC. https://noisefactor.io/
  * SPDX-License-Identifier: MIT
- * Build: 015fd5e2 (stable subset from 478f94ea)
- * Date: 2026-12-02T01:01:56.963Z
+ * Build: fbe0ff3f (stable subset from 478f94ea)
+ * Date: 2026-12-02T21:12:00.000Z
  */
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -14782,8 +14782,29 @@ var Pipeline = class {
       const effectDef = getEffect(pass.effectKey);
       if (!effectDef) continue;
       if (!effectDef._configAsyncInit && effectDef.asyncInit === Effect.prototype.asyncInit) continue;
-      this._startAsyncInit(pass.nodeId, effectDef);
+      this._startAsyncInit(pass.nodeId, effectDef, { params: this._compiledAsyncParams(pass, effectDef) });
     }
+  }
+  /**
+   * Compiled per-node params for one asyncInit node. pass.uniforms holds
+   * the node's DSL arguments and globals defaults at compile time, keyed
+   * by uniform name; map them to param names over the host's
+   * globalUniforms, with the effect's globals defaults as the last
+   * fallback. Node-compiled values win over globals: setUniform() keeps
+   * both in sync for uniforms the host sets, and a node's own DSL
+   * arguments must not be clobbered by an unrelated global.
+   * @param {object} pass - Graph pass with compiled uniforms
+   * @param {object} effectDef - Effect definition with globals specs
+   * @returns {object} Params for asyncInit(context.params)
+   */
+  _compiledAsyncParams(pass, effectDef) {
+    const params = { ...this.globalUniforms };
+    for (const [paramName, spec] of Object.entries(effectDef.globals || {})) {
+      const uniform = spec.uniform || paramName;
+      const value = pass.uniforms?.[uniform] ?? spec.default;
+      if (value !== void 0) params[paramName] = value;
+    }
+    return params;
   }
   /**
    * Check if an async effect needs regen based on step-specific param changes.
