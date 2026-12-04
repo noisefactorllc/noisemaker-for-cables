@@ -14,6 +14,12 @@ import { readWindowsAsarIntegrity } from './windows-asar-integrity.js'
 
 export const EXPECTED_CABLES_STANDALONE_VERSION = '0.11.0'
 export const SUPPORTED_CABLES_STANDALONE_VERSIONS = ['0.11.0', '0.11.3']
+// Additional measured versions the standalone smoke accepts beyond the
+// declared CI matrix (issue 20: Cables Standalone 0.12.1).
+export const MEASURED_CABLES_STANDALONE_VERSIONS = [
+  ...SUPPORTED_CABLES_STANDALONE_VERSIONS,
+  '0.12.1',
+]
 
 const CABLES_STANDALONE_BUNDLE_IDENTIFIER = 'gl.cables.standalone'
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
@@ -66,9 +72,9 @@ function validateInfoPlist(plist, executablePath, macOsPath) {
     throw new TypeError('Cables Info.plist must decode to a dictionary')
   }
 
-  if (!SUPPORTED_CABLES_STANDALONE_VERSIONS.includes(plist.CFBundleShortVersionString)) {
+  if (!MEASURED_CABLES_STANDALONE_VERSIONS.includes(plist.CFBundleShortVersionString)) {
     throw new Error(
-      `Cables Standalone version ${SUPPORTED_CABLES_STANDALONE_VERSIONS.join(' or ')} is required; ` +
+      `Cables Standalone version ${MEASURED_CABLES_STANDALONE_VERSIONS.join(' or ')} is required; ` +
       `Info.plist reports ${String(plist.CFBundleShortVersionString)}`,
     )
   }
@@ -298,9 +304,9 @@ export async function readLinuxAppVersion(desktopEntryPath, { readFile: readFile
       `Cables Standalone desktop entry at ${desktopEntryPath} must declare X-AppImage-Version`,
     )
   }
-  if (!SUPPORTED_CABLES_STANDALONE_VERSIONS.includes(version)) {
+  if (!MEASURED_CABLES_STANDALONE_VERSIONS.includes(version)) {
     throw new Error(
-      `Cables Standalone version ${SUPPORTED_CABLES_STANDALONE_VERSIONS.join(' or ')} is required; ` +
+      `Cables Standalone version ${MEASURED_CABLES_STANDALONE_VERSIONS.join(' or ')} is required; ` +
       `desktop entry reports ${version}`,
     )
   }
@@ -350,7 +356,7 @@ export async function readWindowsAppVersion(asarPath) {
     if (pkg.name !== 'cables_electron') {
       throw new Error(`app.asar package name must identify cables_electron; received ${String(pkg.name)}`)
     }
-    if (!SUPPORTED_CABLES_STANDALONE_VERSIONS.includes(pkg.version)) {
+    if (!MEASURED_CABLES_STANDALONE_VERSIONS.includes(pkg.version)) {
       throw new Error(`Unsupported Cables Standalone package version: ${String(pkg.version)}`)
     }
     return { version: pkg.version, packageName: pkg.name }

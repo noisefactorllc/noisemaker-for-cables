@@ -163,6 +163,27 @@ if (cablesStandalone.platform === 'linux') {
 }
 
 let userDataDirectory = await mkdtemp(join(tmpdir(), 'noisemaker-cables-smoke-'))
+// Cables Standalone 0.12.x no longer registers op directories embedded in the
+// patch file (project.dirs.ops), so the committed example patch opened from its
+// repository location cannot resolve the project op. Stage the committed patch
+// and the op directory as a project folder (<projectDir>/ops) that every
+// declared version resolves, and keep a copy beside the project folder for
+// versions that still resolve the patch's relative op dir.
+const stagingRoot = await mkdtemp(join(tmpdir(), 'noisemaker-cables-stage-'))
+const stagedProjectDirectory = join(stagingRoot, 'project')
+const stagedPatchPath = join(stagedProjectDirectory, 'noisemaker-program.cables')
+await mkdir(stagedProjectDirectory, { recursive: true })
+await cp(patchPath, stagedPatchPath)
+await cp(
+  resolve(projectRoot, 'Ops.Extension.Noisemaker'),
+  join(stagedProjectDirectory, 'ops', 'Ops.Extension.Noisemaker'),
+  { recursive: true },
+)
+await cp(
+  resolve(projectRoot, 'Ops.Extension.Noisemaker'),
+  join(stagingRoot, 'Ops.Extension.Noisemaker'),
+  { recursive: true },
+)
 // On Linux the editor opens folders and links through xdg-open, which can
 // start a browser or file manager on the test display. Put a stub first on the
 // editor's PATH that records each request and opens nothing.
@@ -197,7 +218,7 @@ try {
   for (let attempt = 1; ; attempt += 1) {
     const attemptPort = cdpPort + (attempt - 1) * 30
     child = spawn(executable, [
-      `--patch=${patchPath}`,
+      `--patch=${stagedPatchPath}`,
       `--remote-debugging-port=${attemptPort}`,
       `--user-data-dir=${userDataDirectory}`,
       // Chromium helper processes (renderer, GPU) refuse to start inside
@@ -1031,6 +1052,11 @@ try {
   await cp(patchPath, reloadPatchPath)
   await cp(
     resolve(projectRoot, 'Ops.Extension.Noisemaker'),
+    join(reloadProjectDirectory, 'ops', 'Ops.Extension.Noisemaker'),
+    { recursive: true },
+  )
+  await cp(
+    resolve(projectRoot, 'Ops.Extension.Noisemaker'),
     join(reloadRoot, 'Ops.Extension.Noisemaker'),
     { recursive: true },
   )
@@ -1229,6 +1255,7 @@ try {
   if (browser) await browser.close().catch(() => {})
   if (child) await stopChild(child)
   await removeTemporaryDirectory(userDataDirectory)
+  await removeTemporaryDirectory(stagingRoot)
   if (externalOpenDirectory) await removeTemporaryDirectory(externalOpenDirectory)
 }
 })().catch(async (error) => {

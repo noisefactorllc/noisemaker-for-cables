@@ -382,7 +382,7 @@ test('rejects a Linux bundle with an unsupported AppImage version', async () => 
     readInfoPlist.readLinuxAppVersion('/fixture/cables-linux/cables.desktop', {
       readFile: async () => '[Desktop Entry]\nName=cables\nX-AppImage-Version=0.9.9\n',
     }),
-    /version 0\.11\.0 or 0\.11\.3 is required; desktop entry reports 0\.9\.9/i,
+    /version 0\.11\.0 or 0\.11\.3 or 0\.12\.1 is required; desktop entry reports 0\.9\.9/i,
   )
 })
 
@@ -395,6 +395,26 @@ test('rejects a Linux bundle whose desktop entry name is not Cables', async () =
     }),
     /desktop entry Name must identify Cables/i,
   )
+})
+
+test('accepts the measured Standalone 0.12.1 Linux desktop entry', async () => {
+  const readInfoPlist = await import('../tools/lib/cables-standalone-identity.js')
+
+  const version = await readInfoPlist.readLinuxAppVersion('/fixture/cables-linux/cables.desktop', {
+    readFile: async () => '[Desktop Entry]\nName=cables\nX-AppImage-Version=0.12.1\n',
+  })
+  assert.equal(version.version, '0.12.1')
+})
+
+test('accepts the measured Standalone 0.12.1 macOS identity', async () => {
+  const identity = await inspectCablesStandalone(executablePath, dependencies({
+    readInfoPlist: async () => ({
+      ...validPlist,
+      CFBundleShortVersionString: '0.12.1',
+      CFBundleVersion: '0.12.1',
+    }),
+  }))
+  assert.equal(identity.expectedVersion, '0.12.1')
 })
 
 test('attests the resolved Linux AppImage bundle identity without an embedded asar expectation', async () => {
@@ -600,7 +620,7 @@ test('reads Windows package identity from a framed ASAR and rejects invalid meta
     if (corrupt) corrupt(prefix)
     return Buffer.concat([prefix, header, Buffer.alloc(padded - 4 - header.length), body])
   }
-  for (const version of ['0.11.0', '0.11.3']) {
+  for (const version of ['0.11.0', '0.11.3', '0.12.1']) {
     await writeFile(path, archive({ pkg: { name: 'cables_electron', version } }))
     assert.deepEqual(await readWindowsAppVersion(path), { version, packageName: 'cables_electron' })
   }
