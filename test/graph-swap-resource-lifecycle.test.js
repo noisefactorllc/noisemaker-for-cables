@@ -49,7 +49,10 @@ class RecordingBackend extends Backend {
     this.textures.set(id, { id, width: spec.width, height: spec.height, depth: spec.depth, format: spec.format, is3D: true })
     return this.textures.get(id)
   }
-  destroyTexture(id) { this.destroyLog.push(id ?? null) }
+  destroyTexture(id) {
+    this.destroyLog.push(id ?? null)
+    this.textures.delete(id)
+  }
   updateTextureFromSource(texId, source) { this.uploads.push({ texId, source }) }
   async compileProgram(id, spec) { return { handle: id, type: spec.type } }
   executePass(pass) { this.executed.push(pass) }
@@ -183,23 +186,26 @@ test('a refused graph swap keeps the accepted graph and does not destroy its tex
   assert.notEqual(pipeline.graph, acceptedGraph, 'the healthy swap installs the candidate graph')
 })
 
-// --- 4. a successful swap keeps replaced texture records for dispose reclaim ---
-test('a successful graph swap keeps replaced texture records for dispose reclaim', async () => {
+// --- 4. a successful swap destroys the replaced texture outside in-flight work ---
+test('a successful graph swap destroys the replaced texture outside in-flight work', async () => {
   const dslA = `search synth\nasyncSwapPlain().write(o0)\nrender(o0)`
   const { pipeline, backend } = pipelineFor(dslA)
   await pipeline.init(64, 64)
   const replacedId = 'node_0_acc'
   const replacedRecord = backend.textures.get(replacedId)
   assert.ok(replacedRecord, 'the replaced texture record is live before the swap')
-  const destroysBefore = backend.destroyLog.length
+  const destroysBefore = backend.destroyLog.filter((id) => id === replacedId).length
   const swapped = recompile(pipeline, `search synth\nasyncSwapBare().write(o0)\nrender(o0)`)
   assert.ok(swapped, 'the swap succeeds')
   assert.ok(!pipeline.collectGraphTextureIds().has(replacedId), 'the replaced id leaves the active set')
-  const swapDestroys = backend.destroyLog.slice(destroysBefore)
-  assert.ok(!swapDestroys.includes(replacedId), 'the swap must not destroy the replaced GL texture in flight')
-  assert.equal(backend.textures.get(replacedId), replacedRecord, 'the replaced record stays reachable so dispose can reclaim it')
+  assert.equal(backend.destroyLog.filter((id) => id === replacedId).length, destroysBefore, 'the swap must not destroy the replaced GL texture in flight')
+  assert.equal(backend.textures.get(replacedId), replacedRecord, 'the record stays reachable for dispose until the frame-boundary drain runs')
+  await pipeline.render(0)
+  assert.equal(backend.destroyLog.filter((id) => id === replacedId).length, destroysBefore + 1, 'the frame-boundary drain reclaims the GL texture exactly once after in-flight work ends')
+  assert.ok(!backend.textures.has(replacedId), 'the reclaimed GL texture record leaves the backend map')
+  await pipeline.render(0)
   await pipeline.dispose()
-  assert.ok(backend.destroyLog.includes(replacedId), 'dispose reclaims the replaced GL texture')
+  assert.equal(backend.destroyLog.filter((id) => id === replacedId).length, destroysBefore + 1, 'later frames and dispose must not double-destroy the reclaimed GL texture')
 })
 
 // --- 3. WebGPU releaseProgram ---

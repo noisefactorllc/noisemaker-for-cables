@@ -542,7 +542,19 @@
   {
     "module": "src/runtime/pipeline.js",
     "before": "      destroyedRecords.add(record);\n      backend.destroyTexture(texId);\n",
-    "after": "      destroyedRecords.add(record);\n      // Keep the replaced texture record: Pipeline.dispose reclaims the GL texture\n      // through it. Destroying a previous-graph texture during a swap collides with\n      // in-flight work and wedges SwiftShader for minutes.\n",
+    "after": "      destroyedRecords.add(record);\n      // Destroying a previous-graph texture during a swap collides with in-flight\n      // work and wedges SwiftShader for minutes. Queue the destroy for the next\n      // frame boundary; Pipeline.dispose reclaims the record until then.\n      (this._replacedTextureDestroys ||= []).push({ texId, record });\n",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/pipeline.js",
+    "before": "    this.swapBuffers();\n    this.lastPassCount = passCount;\n    this.frameIndex++;\n",
+    "after": "    this.swapBuffers();\n    this.drainReplacedTextureDestroys();\n    this.lastPassCount = passCount;\n    this.frameIndex++;\n",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/pipeline.js",
+    "before": "  /**\n   * Update global uniforms (time, resolution, etc.)\n",
+    "after": "  drainReplacedTextureDestroys() {\n    const pending = this._replacedTextureDestroys;\n    if (!pending || pending.length === 0 || !this.backend) return;\n    this._replacedTextureDestroys = [];\n    for (const { texId, record } of pending) {\n      try {\n        if (this.backend.textures?.get(texId) === record) this.backend.destroyTexture(texId);\n      } catch (error) {\n        console.warn(\"Deferred replaced-texture destroy failed:\", error);\n      }\n    }\n  }\n  /**\n   * Update global uniforms (time, resolution, etc.)\n",
     "count": 1
   }
 ]

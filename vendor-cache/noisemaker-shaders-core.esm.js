@@ -14815,9 +14815,10 @@ var Pipeline = class {
         continue;
       }
       destroyedRecords.add(record);
-      // Keep the replaced texture record: Pipeline.dispose reclaims the GL texture
-      // through it. Destroying a previous-graph texture during a swap collides with
-      // in-flight work and wedges SwiftShader for minutes.
+      // Destroying a previous-graph texture during a swap collides with in-flight
+      // work and wedges SwiftShader for minutes. Queue the destroy for the next
+      // frame boundary; Pipeline.dispose reclaims the record until then.
+      (this._replacedTextureDestroys ||= []).push({ texId, record });
     }
   }
   /**
@@ -16223,8 +16224,21 @@ var Pipeline = class {
       }
     }
     this.swapBuffers();
+    this.drainReplacedTextureDestroys();
     this.lastPassCount = passCount;
     this.frameIndex++;
+  }
+  drainReplacedTextureDestroys() {
+    const pending = this._replacedTextureDestroys;
+    if (!pending || pending.length === 0 || !this.backend) return;
+    this._replacedTextureDestroys = [];
+    for (const { texId, record } of pending) {
+      try {
+        if (this.backend.textures?.get(texId) === record) this.backend.destroyTexture(texId);
+      } catch (error) {
+        console.warn("Deferred replaced-texture destroy failed:", error);
+      }
+    }
   }
   /**
    * Update global uniforms (time, resolution, etc.)
