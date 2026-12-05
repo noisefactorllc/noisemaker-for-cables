@@ -13,8 +13,8 @@ export const coreSources = Object.freeze({
     sha256: '6596d11a2b54de9c80bbc21826d4797d3499d79715e5fafb1edb4597f73e20e7',
   },
   release: {
-    url: 'https://shaders.noisedeck.app/1.5.37/noisemaker-shaders-core.esm.js',
-    sha256: '8908e82583f9680e7232dc7907add673f8d5cb25a3b9f50f6f179f986fac89f9',
+    url: 'https://shaders.noisedeck.app/1.5.46/noisemaker-shaders-core.esm.js',
+    sha256: 'c580a11364aa9f416a8e1fab91afdf72bb2b543a337cb754452b137f4422c9fd',
   },
 })
 

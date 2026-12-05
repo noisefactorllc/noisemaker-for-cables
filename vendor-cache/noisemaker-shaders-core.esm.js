@@ -7977,6 +7977,12 @@ function toDiagnostic(err, context) {
 
 // shaders/src/runtime/backends/webgl2.js
 var GL_ERROR_CHECK_FRAMES = 3;
+// Cumulative RGBA8 upload bytes permitted outside a beginFrame/endFrame pair
+// before forcing a synchronous GPU drain. Without a presenting frame, ANGLE
+// Metal retains staging buffers for queued texImage2D uploads until the command
+// buffer is submitted and retired; flushing every off-frame upload and draining
+// past this budget bounds GPU-process memory for any direct caller.
+var OFF_FRAME_UPLOAD_DRAIN_BYTES = 64 * 1024 * 1024;
 function mipLevelCount(width, height) {
   const maxDim = Math.max(1, Math.floor(width), Math.floor(height));
   return Math.max(1, Math.floor(Math.log2(maxDim)) + 1);
@@ -7997,6 +8003,8 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
     this.maxTextureUnits = 16;
     this.glErrorCheckFrames = 0;
     this._glCheckThisFrame = false;
+    this._inFrame = false;
+    this._offFrameUploadBytes = 0;
     this.diagnostics = new DiagnosticCollector();
     this._warnedFormatFallbacks = /* @__PURE__ */ new Set();
     this._vec2Buf = new Float32Array(2);
@@ -8510,6 +8518,17 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
     );
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.bindTexture(gl.TEXTURE_2D, null);
+    if (!this._inFrame) {
+      this._offFrameUploadBytes += width * height * 4;
+      if (this._offFrameUploadBytes >= OFF_FRAME_UPLOAD_DRAIN_BYTES) {
+        this._offFrameUploadBytes = 0;
+        if (typeof gl.finish === "function") gl.finish();
+        else if (typeof gl.flush === "function") gl.flush();
+      } else if (typeof gl.flush === "function") {
+        gl.flush();
+      }
+    }
+
     return { width, height };
   }
   /**
@@ -9522,16 +9541,25 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
   }
   beginFrame() {
     const gl = this.gl;
+    this._inFrame = true;
+    this._offFrameUploadBytes = 0;
     gl.clearColor(0, 0, 0, 0);
     this._glCheckThisFrame = this.glErrorCheckFrames > 0;
   }
   endFrame() {
     const gl = this.gl;
+    this._inFrame = false;
+    this._offFrameUploadBytes = 0;
     gl.flush();
     if (this.glErrorCheckFrames > 0) {
       this.glErrorCheckFrames--;
     }
   }
+  abortFrame() {
+    this._inFrame = false;
+    this._offFrameUploadBytes = 0;
+  }
+
   present(textureId) {
     const gl = this.gl;
     const tex = this.textures.get(textureId);
@@ -9606,6 +9634,8 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
     }
     this.depthBuffers.clear();
     this.fbos.clear();
+    this._inFrame = false;
+    this._offFrameUploadBytes = 0;
     if (options?.loseContext) {
       const loseCtx = gl.getExtension("WEBGL_lose_context");
       if (loseCtx) {
@@ -10949,6 +10979,38 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
       return this.compileRenderProgram(id, processedSource, enhancedSpec);
     }
     return this.compileRenderProgram(id, processedSource, enhancedSpec);
+  }
+  /**
+   * Delete a compiled program that no graph renders with. Destroys the
+   * program's pipelines and shader modules; WebGPU destroy() is idempotent,
+   * so a program released twice (retention handback, then prune) is safe.
+   * The backend's shared default vertex module outlives individual
+   * programs and is never destroyed here.
+   * @param {object} program - An entry of this.programs
+   */
+  releaseProgram(program) {
+    if (!program) return;
+    if (program.pipelineCache instanceof Map) {
+      for (const pipeline of program.pipelineCache.values()) pipeline?.destroy?.();
+      program.pipelineCache.clear();
+    }
+    if (program.pipelines instanceof Map) {
+      for (const pipeline of program.pipelines.values()) pipeline?.destroy?.();
+      program.pipelines.clear();
+    }
+    if (program.pipeline) {
+      program.pipeline.destroy?.();
+      program.pipeline = null;
+    }
+    if (program.module && program.module !== this.defaultVertexModule) {
+      program.module.destroy?.();
+    }
+    if (program.fragmentModule && program.fragmentModule !== this.defaultVertexModule) {
+      program.fragmentModule.destroy?.();
+    }
+    if (program.vertexModule && program.vertexModule !== this.defaultVertexModule) {
+      program.vertexModule.destroy?.();
+    }
   }
   /**
    * Detect entry point names from WGSL source.
@@ -14501,6 +14563,9 @@ var Pipeline = class {
     this.lastTime = 0;
     this._hasTimeReference = false;
     this.surfaces = /* @__PURE__ */ new Map();
+    // Surface names the current graph declares; pruneReplacedResources()
+    // drops every other dynamic surface after a graph swap.
+    this._activeSurfaceNames = null;
     this._mipTargets = [];
     this.globalUniforms = {};
     this.width = 0;
@@ -14536,6 +14601,8 @@ var Pipeline = class {
     };
     this._asyncRenders = /* @__PURE__ */ new Map();
     this._asyncInitPromises = /* @__PURE__ */ new Map();
+    // texId -> { nodeId, canvas, generation }
+    this._pendingAsyncUploads = /* @__PURE__ */ new Map();
     this._lifecycleEffects = /* @__PURE__ */ new Map();
     this._initLifecycleDone = /* @__PURE__ */ new Set();
     this._runtimeUniforms = /* @__PURE__ */ new Map();
@@ -14685,6 +14752,94 @@ var Pipeline = class {
     return null;
   }
   /**
+   * Backend texture ids the current graph layout owns: graph texture ids
+   * and the surface textures of every entry in this.surfaces. Pooling
+   * members alias ids that are themselves graph texture ids, so alias
+   * targets need no separate collection.
+   * @returns {Set<string>} Texture ids owned by the current graph
+   */
+  collectGraphTextureIds() {
+    const ids = /* @__PURE__ */ new Set();
+    if (this.graph?.textures instanceof Map) {
+      for (const texId of this.graph.textures.keys()) ids.add(texId);
+    }
+    for (const surface of this.surfaces.values()) {
+      for (const texId of [
+        surface.read,
+        surface.write,
+        surface.positions,
+        surface.normals,
+        surface.uvs
+      ]) {
+        if (typeof texId === "string") ids.add(texId);
+      }
+    }
+    return ids;
+  }
+  /**
+   * Reclaim GPU resources the previous graph owned and the current one does
+   * not. Called by swapGraph() after every allocation step of a successful
+   * swap, so a refused swap never destroys anything.
+   *
+   * Only ids in `previousTextureIds` are candidates, and a texture whose
+   * backend record is shared with a live id (pooled-alias leftovers from the
+   * previous plan) drops its map entry instead of the shared storage.
+   * Runtime-managed textures — the MIDI grid, media uploads, scene render
+   * targets — are absent from both sets and are never touched.
+   * @param {Set<string>} previousTextureIds - collectGraphTextureIds() of the swapped-out graph
+   */
+  pruneReplacedResources(previousTextureIds) {
+    const backend = this.backend;
+    if (!backend) return;
+    if (this._activeSurfaceNames instanceof Set) {
+      for (const name of Array.from(this.surfaces.keys())) {
+        if (this._activeSurfaceNames.has(name) || /^mesh[0-7]$/.test(name)) continue;
+        this.surfaces.delete(name);
+      }
+    }
+    if (!(previousTextureIds instanceof Set) || previousTextureIds.size === 0) return;
+    const textures = backend.textures;
+    if (!(textures instanceof Map)) return;
+    const active = this.collectGraphTextureIds();
+    const activeRecords = /* @__PURE__ */ new Set();
+    for (const texId of active) {
+      const record = textures.get(texId);
+      if (record) activeRecords.add(record);
+    }
+    const destroyedRecords = /* @__PURE__ */ new Set();
+    for (const texId of previousTextureIds) {
+      if (active.has(texId) || !textures.has(texId)) continue;
+      const record = textures.get(texId);
+      if (activeRecords.has(record) || destroyedRecords.has(record)) {
+        textures.delete(texId);
+        continue;
+      }
+      destroyedRecords.add(record);
+      backend.destroyTexture(texId);
+    }
+  }
+  /**
+   * Release compiled programs no pass of `graph` renders with. Scene
+   * runtime programs (the scene_ G-buffer, lighting and post ids
+   * SceneRenderer compiles outside the pass list) are fixed runtime
+   * globals and survive graph swaps on a shared backend.
+   * @param {object} graph - The graph that just became current
+   */
+  pruneUnreferencedPrograms(graph) {
+    const backend = this.backend;
+    const programs = backend?.programs;
+    if (!(programs instanceof Map)) return;
+    const referenced = /* @__PURE__ */ new Set();
+    for (const pass of graph?.passes ?? []) {
+      if (typeof pass?.program === "string") referenced.add(pass.program);
+    }
+    for (const [id, program] of Array.from(programs)) {
+      if (referenced.has(id) || id.startsWith("scene_")) continue;
+      backend.releaseProgram?.(program);
+      programs.delete(id);
+    }
+  }
+  /**
    * Resize the pipeline
    * @param {number} width - Width in pixels
    * @param {number} height - Height in pixels
@@ -14770,6 +14925,7 @@ var Pipeline = class {
     if (!this.graph || !this.graph.passes) return;
     for (const cancel of this._asyncRenders.values()) cancel();
     this._asyncRenders.clear();
+    this._pendingAsyncUploads.clear();
     if (this._asyncDebounceTimers) {
       for (const timer of this._asyncDebounceTimers.values()) clearTimeout(timer);
       this._asyncDebounceTimers.clear();
@@ -14859,6 +15015,24 @@ var Pipeline = class {
       this.checkAsyncRegen(pass.nodeId, pass.effectKey, params);
     }
   }
+  _clearPendingAsyncUploads(nodeId, generation = null) {
+    if (!this._pendingAsyncUploads?.size) return;
+    for (const [texId, pending] of this._pendingAsyncUploads.entries()) {
+      if (pending.nodeId !== nodeId) continue;
+      if (generation !== null && pending.generation !== generation) continue;
+      this._pendingAsyncUploads.delete(texId);
+    }
+  }
+  _flushPendingAsyncUploads(nodeId = null, generation = null) {
+    if (!this._pendingAsyncUploads?.size || this._disposed || !this.backend) return;
+    for (const [texId, pending] of Array.from(this._pendingAsyncUploads.entries())) {
+      if (nodeId !== null && pending.nodeId !== nodeId) continue;
+      if (generation !== null && pending.generation !== generation) continue;
+      this._pendingAsyncUploads.delete(texId);
+      const canvas = pending.canvas;
+      this.backend.updateTextureFromSource(texId, canvas, { flipY: true, context2d: canvas.getContext?.("2d") });
+    }
+  }
   _startAsyncInit(nodeId, effectDef, { debounce = false, params = null } = {}) {
     if (debounce) {
       if (!this._asyncDebounceTimers) this._asyncDebounceTimers = /* @__PURE__ */ new Map();
@@ -14873,8 +15047,10 @@ var Pipeline = class {
     const prevCancel = this._asyncRenders.get(nodeId);
     if (prevCancel) prevCancel();
     let cancelled = false;
+    const generation = {};
     this._asyncRenders.set(nodeId, () => {
       cancelled = true;
+      this._clearPendingAsyncUploads(nodeId, generation);
     });
     const drawParams = params ? { ...params } : { ...this.globalUniforms };
     for (const [paramName, spec] of Object.entries(effectDef.globals || {})) {
@@ -14889,18 +15065,25 @@ var Pipeline = class {
     this._asyncParamCache.set(nodeId, drawn);
     const context = {
       updateTexture: (texName, canvas) => {
-        if (cancelled) return;
+        if (cancelled || !canvas) return;
+        // Map effect-local texture name to graph-scoped name.
+        // Coalesce progressive uploads until the next rendered frame or
+        // asyncInit completion so paused or headless hosts never queue
+        // thousands of unconsumed full-resolution GPU uploads.
         const texId = `${nodeId}_${texName}`;
-        this.backend.updateTextureFromSource(texId, canvas, { flipY: true, context2d: canvas.getContext?.("2d") });
+        this._pendingAsyncUploads.set(texId, { nodeId, canvas, generation });
       },
       width: this.width,
       height: this.height,
       params: drawParams,
       isCancelled: () => cancelled
     };
-    const run = Promise.resolve(effectDef.asyncInit(context)).catch((err) => {
+    const run = Promise.resolve(effectDef.asyncInit(context)).then(() => {
+      if (!cancelled) this._flushPendingAsyncUploads(nodeId, generation);
+    }).catch((err) => {
       console.error(`[Pipeline] asyncInit error for ${nodeId}:`, err);
     }).finally(() => {
+      this._clearPendingAsyncUploads(nodeId, generation);
       if (this._asyncInitPromises.get(nodeId) === run) this._asyncInitPromises.delete(nodeId);
     });
     this._asyncInitPromises.set(nodeId, run);
@@ -15252,6 +15435,9 @@ var Pipeline = class {
     this._feedbackSurfaces = new Set(
       [...readBeforeWriteSurfaces].filter((name) => writtenSurfaces.has(name))
     );
+    // The surface set this graph declares. swapGraph() prunes every other
+    // dynamic surface - and its textures - once the swap has succeeded.
+    this._activeSurfaceNames = surfaceNames;
     this._needsMidiNoteGrid = false;
     if (this.graph && this.graph.passes) {
       for (const pass of this.graph.passes) {
@@ -15968,51 +16154,61 @@ var Pipeline = class {
     }
     this.backend.beginFrame(this.getFrameState());
     let passCount = 0;
-    if (this.graph && this.graph.passes) {
-      try {
-        for (let i = 0; i < this.graph.passes.length; i++) {
-          const originalPass = this.graph.passes[i];
-          if (originalPass.viewport !== void 0) {
-            this.resolvePassViewport(originalPass);
-          }
-          let pass = this.resolvePassUniforms(originalPass, time);
-          if (originalPass.viewport !== void 0) {
-            this.resolvePassViewport(pass, originalPass);
-          }
-          if (this._hasRuntimeUniforms && pass.effectKey !== void 0) {
-            const runtimeUniforms = this._runtimeUniforms.get(pass.effectKey);
-            if (runtimeUniforms) {
-              pass = this._withRuntimeUniforms(pass, runtimeUniforms);
+    let frameEnded = false;
+    try {
+      // Upload coalesced async-init overlay canvases once per rendered frame
+      // before any pass samples them.
+      this._flushPendingAsyncUploads();
+      if (this.graph && this.graph.passes) {
+        try {
+          for (let i = 0; i < this.graph.passes.length; i++) {
+            const originalPass = this.graph.passes[i];
+            if (originalPass.viewport !== void 0) {
+              this.resolvePassViewport(originalPass);
+            }
+            let pass = this.resolvePassUniforms(originalPass, time);
+            if (originalPass.viewport !== void 0) {
+              this.resolvePassViewport(pass, originalPass);
+            }
+            if (this._hasRuntimeUniforms && pass.effectKey !== void 0) {
+              const runtimeUniforms = this._runtimeUniforms.get(pass.effectKey);
+              if (runtimeUniforms) {
+                pass = this._withRuntimeUniforms(pass, runtimeUniforms);
+              }
+            }
+            if (this.shouldSkipPass(pass)) {
+              continue;
+            }
+            const repeatCount = this.resolveRepeatCount(pass);
+            for (let iter = 0; iter < repeatCount; iter++) {
+              try {
+                const state = this.getFrameState();
+                this.backend.executePass(pass, state);
+                passCount++;
+                this.updateFrameSurfaceBindings(pass, state);
+              } catch (err) {
+                console.error(`[Pipeline.render] ERROR executing pass ${pass.id}: ${err.detail || err.message || JSON.stringify(err)}`);
+                throw err;
+              }
+              if (repeatCount > 1) {
+                this.adoptIterationBindings(pass);
+              }
             }
           }
-          if (this.shouldSkipPass(pass)) {
-            continue;
-          }
-          const repeatCount = this.resolveRepeatCount(pass);
-          for (let iter = 0; iter < repeatCount; iter++) {
-            try {
-              const state = this.getFrameState();
-              this.backend.executePass(pass, state);
-              passCount++;
-              this.updateFrameSurfaceBindings(pass, state);
-            } catch (err) {
-              console.error(`[Pipeline.render] ERROR executing pass ${pass.id}: ${err.detail || err.message || JSON.stringify(err)}`);
-              throw err;
-            }
-            if (repeatCount > 1) {
-              this.adoptIterationBindings(pass);
-            }
-          }
+        } catch (loopErr) {
+          console.error(`[Pipeline.render] LOOP ERROR: ${loopErr.detail || loopErr.message || JSON.stringify(loopErr)}`);
+          throw loopErr;
         }
-      } catch (loopErr) {
-        console.error(`[Pipeline.render] LOOP ERROR: ${loopErr.detail || loopErr.message || JSON.stringify(loopErr)}`);
-        throw loopErr;
       }
+      if (this._mipTargets.length > 0 && typeof this.backend.generateMipmaps === "function") {
+        this.backend.generateMipmaps(this._mipTargets);
+      }
+
+      this.backend.endFrame();
+      frameEnded = true;
+    } finally {
+      if (!frameEnded) this.backend.abortFrame?.();
     }
-    if (this._mipTargets.length > 0 && typeof this.backend.generateMipmaps === "function") {
-      this.backend.generateMipmaps(this._mipTargets);
-    }
-    this.backend.endFrame();
     const renderSurfaceName = this.graph?.renderSurface;
     if (renderSurfaceName) {
       const renderSurface = this.surfaces.get(renderSurfaceName);
@@ -16435,6 +16631,7 @@ var Pipeline = class {
       }
     }
     this._asyncRenders.clear();
+    this._pendingAsyncUploads.clear();
     if (this._asyncDebounceTimers) {
       for (const timer of this._asyncDebounceTimers.values()) clearTimeout(timer);
       this._asyncDebounceTimers.clear();
@@ -16513,7 +16710,18 @@ async function createPipeline(graph, options = {}) {
     throw new Error("No backend available or canvas not provided");
   }
   const pipeline = new Pipeline(graph, backend, options);
-  await pipeline.init(options.width || 800, options.height || 600);
+  try {
+    await pipeline.init(options.width || 800, options.height || 600);
+  } catch (err) {
+    // A half-initialized pipeline must not leak the GPU resources its
+    // backend already allocated; dispose what was built, then rethrow.
+    try {
+      pipeline.dispose?.();
+    } catch (disposeError) {
+      console.warn("Failed to dispose a pipeline whose init failed", disposeError);
+    }
+    throw err;
+  }
   return pipeline;
 }
 
@@ -18142,6 +18350,76 @@ function compileGraphFor(pipeline, newSource, options = {}) {
   }
 }
 function swapGraph(pipeline, newGraph) {
+  const previousTextureIds = typeof pipeline.collectGraphTextureIds === "function" ? pipeline.collectGraphTextureIds() : null;
+  const previousGraph = pipeline.graph;
+  const backend = pipeline.backend;
+  const backendTextures = backend?.textures;
+  const textureIdsBefore = backendTextures instanceof Map ? new Set(backendTextures.keys()) : null;
+  const parked = backendTextures instanceof Map && previousTextureIds instanceof Set ? /* @__PURE__ */ new Map() : null;
+  const fbos = parked && backend.fbos instanceof Map ? backend.fbos : null;
+  const realDestroyTexture = parked ? backend.destroyTexture.bind(backend) : null;
+  let parkSeq = 0;
+  if (parked) {
+    backend.destroyTexture = (texId) => {
+      if (!previousTextureIds.has(texId) || parked.has(texId)) {
+        return realDestroyTexture(texId);
+      }
+      const record = backendTextures.get(texId);
+      if (!record) return realDestroyTexture(texId);
+      const textureKey = `__swapped_out_${parkSeq++}`;
+      const fboKeys = /* @__PURE__ */ new Map();
+      if (fbos) {
+        if (fbos.has(texId)) fboKeys.set(texId, `__swapped_out_${parkSeq++}`);
+        for (const fboId of Array.from(fbos.keys())) {
+          if (fboId !== texId && fboId.startsWith("mrt_") && fboId.includes(texId)) {
+            fboKeys.set(fboId, `__swapped_out_${parkSeq++}`);
+          }
+        }
+        for (const [originalKey, parkedKey] of fboKeys) {
+          fbos.set(parkedKey, fbos.get(originalKey));
+          fbos.delete(originalKey);
+        }
+      }
+      backendTextures.set(textureKey, record);
+      backendTextures.delete(texId);
+      parked.set(texId, { record, textureKey, fboKeys });
+    };
+  }
+  const restoreParked = () => {
+    if (!parked) return;
+    for (const [texId, entry] of parked) {
+      const current = backendTextures.get(texId);
+      if (current && current !== entry.record) {
+        realDestroyTexture(texId);
+      }
+      backendTextures.set(texId, entry.record);
+      backendTextures.delete(entry.textureKey);
+      for (const [originalKey, parkedKey] of entry.fboKeys) {
+        const fbo = fbos.get(parkedKey);
+        fbos.delete(parkedKey);
+        if (fbo !== void 0) fbos.set(originalKey, fbo);
+      }
+    }
+    parked.clear();
+  };
+  const destroyParked = () => {
+    if (!parked) return;
+    const parkedKeys = /* @__PURE__ */ new Set();
+    for (const entry of parked.values()) parkedKeys.add(entry.textureKey);
+    for (const entry of parked.values()) {
+      let live = false;
+      for (const [otherKey, other] of backendTextures) {
+        if (other === entry.record && !parkedKeys.has(otherKey)) {
+          live = true;
+          break;
+        }
+      }
+      if (live) backendTextures.delete(entry.textureKey);
+      else realDestroyTexture(entry.textureKey);
+      for (const parkedKey of entry.fboKeys.values()) realDestroyTexture(parkedKey);
+    }
+    parked.clear();
+  };
   try {
     pipeline.graph = newGraph;
     pipeline.createSurfaces();
@@ -18149,10 +18427,47 @@ function swapGraph(pipeline, newGraph) {
     pipeline.recreateTextures(defaultUniforms);
     pipeline.initAsyncEffects();
     pipeline.initLifecycleEffects?.();
+    if (parked) backend.destroyTexture = realDestroyTexture;
+    pipeline.pruneUnreferencedPrograms?.(newGraph);
+    destroyParked();
+    pipeline.pruneReplacedResources?.(previousTextureIds);
     return true;
   } catch (error) {
+    pipeline.graph = previousGraph;
+    if (parked) backend.destroyTexture = realDestroyTexture;
+    try {
+      restoreParked();
+      pipeline.createSurfaces();
+      pipeline.recreateTextures(pipeline.collectDefaultUniforms());
+      const addedTextureIds = backendTextures instanceof Map && textureIdsBefore ? new Set(Array.from(backendTextures.keys()).filter((texId) => !textureIdsBefore.has(texId))) : null;
+      pipeline.pruneReplacedResources?.(
+        addedTextureIds && addedTextureIds.size > 0 ? addedTextureIds : null
+      );
+      pipeline.pruneUnreferencedPrograms?.(previousGraph);
+    } catch (rollbackError) {
+      console.error("Recompilation rollback failed:", formatError(rollbackError));
+    }
+    try {
+      pipeline.initAsyncEffects?.();
+      pipeline.initLifecycleEffects?.();
+    } catch (hookError) {
+      console.error("Recompilation rollback hooks failed:", formatError(hookError));
+    }
     console.error("Recompilation failed:", formatError(error));
     return false;
+  } finally {
+    if (parked && backend.destroyTexture !== realDestroyTexture) {
+      backend.destroyTexture = realDestroyTexture;
+    }
+    if (parked && parked.size > 0) {
+      for (const entry of parked.values()) backendTextures.delete(entry.textureKey);
+      if (fbos) {
+        for (const entry of parked.values()) {
+          for (const parkedKey of entry.fboKeys.values()) fbos.delete(parkedKey);
+        }
+      }
+      parked.clear();
+    }
   }
 }
 
@@ -19317,13 +19632,41 @@ var CanvasRenderer = class {
         if (!newGraph || !swapped) {
           compilationPipeline.isCompiling = false;
           const previousPipeline = compilationPipeline;
-          const replacementPipeline = await this._createRuntime(dsl, {
-            canvas: this._canvas,
-            width: this._width,
-            height: this._height,
-            preferWebGPU: this._preferWebGPU,
-            shaderOverrides
-          });
+          // A WebGPU replacement backend requests its own device and
+          // reconfigures the canvas' shared context before its init
+          // can fail. If the replacement does not take over, the
+          // retained accepted graph cannot present: the swapchain
+          // textures belong to another device. Hand the context back
+          // to the accepted device whenever the replacement throws.
+          const acceptedBackend = previousPipeline?.backend;
+          const restoreCanvasContext = acceptedBackend?.device && acceptedBackend?.context &&
+            typeof navigator !== "undefined" && navigator.gpu
+              ? () => {
+                  try {
+                    acceptedBackend.context.configure({
+                      device: acceptedBackend.device,
+                      format: navigator.gpu.getPreferredCanvasFormat(),
+                      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_DST,
+                      alphaMode: "premultiplied"
+                    });
+                  } catch (contextError) {
+                    console.warn("Failed to restore WebGPU canvas context", contextError);
+                  }
+                }
+              : null;
+          let replacementPipeline;
+          try {
+            replacementPipeline = await this._createRuntime(dsl, {
+              canvas: this._canvas,
+              width: this._width,
+              height: this._height,
+              preferWebGPU: this._preferWebGPU,
+              shaderOverrides
+            });
+          } catch (replacementError) {
+            restoreCanvasContext?.();
+            throw replacementError;
+          }
           if (!this._isLifecycleCurrent(lifecycleGeneration) || this._pipeline !== previousPipeline) {
             this._disposeStalePipeline(replacementPipeline, lifecycleGeneration);
             return null;
@@ -19665,6 +20008,9 @@ var CanvasRenderer = class {
     }
     if (namespace !== void 0 && namespace !== "user") fail("namespace must be user");
     if (starter !== void 0 && typeof starter !== "boolean") fail("starter must be boolean");
+    for (const field of ["onInit", "onUpdate", "onDestroy", "asyncInit"]) {
+      if (definition[field] !== void 0 && typeof definition[field] !== "function") fail(`${field} must be a function`);
+    }
     if (!Array.isArray(passes) || passes.length === 0) fail("passes must be a nonempty array");
     if (!isRecord(shaders)) fail("loaded shaders are required");
     const hasSource = (source) => typeof source === "string" && source.trim().length > 0;
