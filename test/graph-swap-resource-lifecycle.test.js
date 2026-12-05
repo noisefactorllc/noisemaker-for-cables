@@ -112,6 +112,12 @@ registerProbe(probeDef('Async Upload Probe', 'asyncUploadProbe', (context) => {
 }, 64))
 // A starter effect without asyncInit, for the graph-swap test's initial graph.
 registerProbe(probeDef('Async Swap Plain', 'asyncSwapPlain'))
+// A second texture name, so a swap away from it produces a replaced texture id.
+registerProbe({
+  ...probeDef('Async Swap Bare', 'asyncSwapBare'),
+  textures: { out2: { width: 32, height: 32, format: 'rgba16f' } },
+  passes: [{ name: 'probePass', program: 'probe', inputs: {}, outputs: { color: 'out2' } }],
+})
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 10))
 
@@ -175,6 +181,25 @@ test('a refused graph swap keeps the accepted graph and does not destroy its tex
   const ok = recompile(pipeline, `search synth\nasyncUploadProbe().write(o0)\nrender(o0)`)
   assert.ok(ok, 'the same swap succeeds once the backend recovers')
   assert.notEqual(pipeline.graph, acceptedGraph, 'the healthy swap installs the candidate graph')
+})
+
+// --- 4. a successful swap keeps replaced texture records for dispose reclaim ---
+test('a successful graph swap keeps replaced texture records for dispose reclaim', async () => {
+  const dslA = `search synth\nasyncSwapPlain().write(o0)\nrender(o0)`
+  const { pipeline, backend } = pipelineFor(dslA)
+  await pipeline.init(64, 64)
+  const replacedId = 'node_0_acc'
+  const replacedRecord = backend.textures.get(replacedId)
+  assert.ok(replacedRecord, 'the replaced texture record is live before the swap')
+  const destroysBefore = backend.destroyLog.length
+  const swapped = recompile(pipeline, `search synth\nasyncSwapBare().write(o0)\nrender(o0)`)
+  assert.ok(swapped, 'the swap succeeds')
+  assert.ok(!pipeline.collectGraphTextureIds().has(replacedId), 'the replaced id leaves the active set')
+  const swapDestroys = backend.destroyLog.slice(destroysBefore)
+  assert.ok(!swapDestroys.includes(replacedId), 'the swap must not destroy the replaced GL texture in flight')
+  assert.equal(backend.textures.get(replacedId), replacedRecord, 'the replaced record stays reachable so dispose can reclaim it')
+  await pipeline.dispose()
+  assert.ok(backend.destroyLog.includes(replacedId), 'dispose reclaims the replaced GL texture')
 })
 
 // --- 3. WebGPU releaseProgram ---

@@ -14815,7 +14815,9 @@ var Pipeline = class {
         continue;
       }
       destroyedRecords.add(record);
-      backend.destroyTexture(texId);
+      // Keep the replaced texture record: Pipeline.dispose reclaims the GL texture
+      // through it. Destroying a previous-graph texture during a swap collides with
+      // in-flight work and wedges SwiftShader for minutes.
     }
   }
   /**
