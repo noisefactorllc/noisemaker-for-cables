@@ -78,6 +78,10 @@ The other ports are:
 - **Time** takes a clock.
 - **Size** switches between the cables canvas and manual **Width** and **Height**.
 - **Input Texture** feeds one cables texture to every `media()` step in your program.
+- **MIDI State** accepts an externally managed `NoisemakerCablesGL.MidiState`
+  object for `midi()` automation and device selection.
+- **Audio State** accepts an externally managed `NoisemakerCablesGL.AudioState`
+  object for `audio()` automation, device/channel selection, and raw samples.
 - **Reset** clears feedback and simulation state.
 
 ## Effects used by this program
