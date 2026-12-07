@@ -1074,6 +1074,8 @@ export function createProgramController({
     getState: snapshot,
     handleContextLost,
     handleContextRestored,
+    keyOf: (stepIndex) => activeCandidate?.pipeline?.keyOf?.(stepIndex) ?? null,
+    moveState: (stepIndex, fromKeys) => activeCandidate?.pipeline?.moveState?.(stepIndex, fromKeys) ?? false,
     render,
     reset: rebuildActiveProgram,
     setAudioState: (value) => setExternalInputState('audio', value),
@@ -1081,6 +1083,7 @@ export function createProgramController({
     setMidiState: (value) => setExternalInputState('midi', value),
     setProgram: (dsl) => configure({ dsl }),
     setSize: (size) => configure({ size }),
+    stateKeysOf: (stepIndex) => activeCandidate?.pipeline?.stateKeysOf?.(stepIndex) ?? null,
   }
 }
 

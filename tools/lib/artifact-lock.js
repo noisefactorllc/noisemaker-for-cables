@@ -157,6 +157,14 @@ export function validateManifest(manifest) {
     if (!descriptor || typeof descriptor !== 'object' || Array.isArray(descriptor)) {
       throw new TypeError(`Manifest descriptor must be an object: ${effectId}`)
     }
+    if (descriptor.format !== undefined || descriptor.version !== undefined) {
+      if (descriptor.format !== 'noisemaker-portable-effect') {
+        throw new Error(`${effectId}: unsupported portable format ${JSON.stringify(descriptor.format)}`)
+      }
+      if (!Number.isInteger(descriptor.version) || (descriptor.version !== 1 && descriptor.version !== 2)) {
+        throw new Error(`${effectId}: unsupported portable format version ${JSON.stringify(descriptor.version)} (supported: 1, 2)`)
+      }
+    }
   }
 
   return [...rawIds].sort(compareStrings)

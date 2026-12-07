@@ -17,6 +17,7 @@ import {
 
 import { effectCount, effectIds, registerAllEffects } from '../generated/register-all-effects.js'
 import { createLazyReadiness } from './readiness.js'
+import { compileWithPragma } from './shaders-pragma.js'
 
 // The vendored core keeps its parameter-alias registry internal; its only public
 // writer is CanvasRenderer.registerEffectWithRuntime. Seeding that registry with
@@ -60,7 +61,10 @@ const ensureRegistered = createLazyReadiness(() => registerAllEffects(core))
 
 export async function compileProgram(dsl, options) {
   await ensureRegistered()
-  return compileGraph(dsl, options)
+  return compileWithPragma(dsl, {
+    compile2x: (source) => compileGraph(source, options),
+    compileLegacy: options?.compileLegacy,
+  })
 }
 
 const loadedEngine = Object.freeze({

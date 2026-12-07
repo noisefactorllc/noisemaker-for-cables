@@ -513,6 +513,44 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       this.textureKinds.delete(id)
     }
 
+    moveTexture(oldId, newId) {
+      if (!oldId || !newId || oldId === newId) return false
+      if (!this.textures.has(oldId)) return false
+      const moved = typeof super.moveTexture === 'function'
+        ? super.moveTexture(oldId, newId)
+        : (() => {
+            const record = this.textures.get(oldId)
+            if (!record) return false
+            this.textures.delete(oldId)
+            this.textures.set(newId, record)
+            if (this.fbos?.has(oldId)) {
+              const fbo = this.fbos.get(oldId)
+              this.fbos.delete(oldId)
+              this.fbos.set(newId, fbo)
+            }
+            return true
+          })()
+      if (moved === false) return false
+      if (this.textureOwnership.has(oldId)) {
+        const ownership = this.textureOwnership.get(oldId)
+        this.textureOwnership.delete(oldId)
+        this.textureOwnership.set(newId, ownership)
+      }
+      if (this.textureKinds.has(oldId)) {
+        const kind = this.textureKinds.get(oldId)
+        this.textureKinds.delete(oldId)
+        this.textureKinds.set(newId, kind)
+      }
+      if (this._pendingTextureCleanup.has(oldId)) {
+        this._pendingTextureCleanup.delete(oldId)
+        this._pendingTextureCleanup.add(newId)
+      }
+      if (this.presentedTextureId === oldId) {
+        this.presentedTextureId = newId
+      }
+      return true
+    }
+
     createMRTFBO(id, textures) {
       const fbo = super.createMRTFBO(id, textures)
       if (fbo && Array.isArray(textures)) {

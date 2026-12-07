@@ -5,9 +5,39 @@ const finalizedChoicesByCore = new WeakMap()
 const registeredEffectsByCore = new WeakMap()
 const validatorCompatibilityByCore = new WeakMap()
 
+export const SUPPORTED_PORTABLE_FORMAT = 'noisemaker-portable-effect'
+export const SUPPORTED_PORTABLE_VERSIONS = Object.freeze([1, 2])
+
+export function assertSupportedPortableDefinition(definition, effectId = '<effect>') {
+  if (!definition || typeof definition !== 'object') {
+    throw new TypeError(`${effectId}: effect definition must be an object`)
+  }
+  if (definition.format === undefined && definition.version === undefined) {
+    return definition
+  }
+  if (definition.format !== SUPPORTED_PORTABLE_FORMAT) {
+    throw new Error(`${effectId}: unsupported portable format ${JSON.stringify(definition.format)}`)
+  }
+  if (!Number.isInteger(definition.version) || !SUPPORTED_PORTABLE_VERSIONS.includes(definition.version)) {
+    throw new Error(
+      `${effectId}: unsupported portable format version ${JSON.stringify(definition.version)} ` +
+      `(supported: ${SUPPORTED_PORTABLE_VERSIONS.join(', ')})`,
+    )
+  }
+  return definition
+}
+
 const PIPELINE_INPUTS = new Set([
   'inputTex',
   'inputTex3d',
+  'inputVol',
+  'inputGeo',
+  'xyzTex',
+  'velTex',
+  'rgbaTex',
+  'global_xyz',
+  'global_vel',
+  'global_rgba',
   'o0',
   'o1',
   'o2',
@@ -118,13 +148,20 @@ function registerValidatorCompatibility(core, namespace, func, instance) {
   return [{ name: markerName, type: 'boolean', default: true, min: false, max: true }]
 }
 
+function normalizePasses(passes) {
+  if (Array.isArray(passes)) return passes
+  if (passes && typeof passes === 'object') return Object.values(passes)
+  return []
+}
+
 function isStarter(instance) {
-  const passes = instance.passes || []
+  if (typeof instance.starter === 'boolean') return instance.starter
+  const passes = normalizePasses(instance.passes)
   if (passes.length === 0) return true
 
   return !passes.some(
     (pass) =>
-      pass.inputs && Object.values(pass.inputs).some((input) => PIPELINE_INPUTS.has(input)),
+      pass?.inputs && Object.values(pass.inputs).some((input) => PIPELINE_INPUTS.has(input)),
   )
 }
 
@@ -178,6 +215,7 @@ export async function registerEffectInstance(
       instance = new exported()
       if (!instance.shaders && exported.shaders) instance.shaders = exported.shaders
     }
+    assertSupportedPortableDefinition(instance, effectId)
 
     if (!instance.namespace) instance.namespace = namespace
     const func = instance.func || effectName
@@ -197,7 +235,7 @@ export async function registerEffectInstance(
         addChoiceEnums(core, allChoices, namespace, func, name, spec.choices)
       }
 
-      return {
+      const arg = {
         name,
         type: spec.type === 'vec4' ? 'color' : spec.type,
         default: spec.default,
@@ -208,6 +246,13 @@ export async function registerEffectInstance(
         uniform: spec.uniform,
         choices: spec.choices,
       }
+      if (spec.inheritsSeed !== undefined) arg.inheritsSeed = spec.inheritsSeed
+      if (spec.unset !== undefined) arg.unset = spec.unset
+      if (spec.displayOrder !== undefined) arg.displayOrder = spec.displayOrder
+      if (spec.ui !== undefined) arg.ui = spec.ui
+      if (spec.define !== undefined) arg.define = spec.define
+      if (spec.step !== undefined) arg.step = spec.step
+      return arg
     })
 
     const compatArgs = registerValidatorCompatibility(core, namespace, func, instance)
