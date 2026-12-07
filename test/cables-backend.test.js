@@ -796,6 +796,56 @@ test('compileProgram keeps a successful reference-shaped program and releases on
   assert.equal(calls.filter((call) => call[0] === 'deleteProgram').length, 0)
 })
 
+test('compileProgram releases the previous program and uniform blocks when replacing an ID', async () => {
+  const { calls, gl } = createCompilerGL({ uniformBlockCount: 2 })
+  let nextProgram = 0
+  gl.createProgram = () => `compiled-program-${++nextProgram}`
+  const backend = new CablesWebGL2Backend({ gl })
+  const spec = {
+    source: 'void main() {}',
+    uniformLayout: { time: { components: 'x', slot: 0 } },
+  }
+
+  const first = await backend.compileProgram('working-ubo', spec)
+  const firstHandle = first.handle
+  const firstBuffers = first.uniformBlocks.map((block) => block.buffer).sort()
+  const second = await backend.compileProgram('working-ubo', spec)
+
+  assert.notEqual(first, second)
+  assert.equal(backend.programs.get('working-ubo'), second)
+  assert.deepEqual(calls.filter((call) => call[0] === 'deleteProgram'), [
+    ['deleteProgram', firstHandle],
+  ])
+  assert.deepEqual(
+    calls.filter((call) => call[0] === 'deleteBuffer').map((call) => call[1]).sort(),
+    firstBuffers,
+  )
+  assert.deepEqual(
+    [...backend._uniformBlockBuffers].sort(),
+    second.uniformBlocks.map((block) => block.buffer).sort(),
+  )
+})
+
+test('compileProgram keeps a retained previous program alive when replacing an ID', async () => {
+  const { calls, gl } = createCompilerGL({ uniformBlockCount: 1 })
+  let nextProgram = 0
+  gl.createProgram = () => `compiled-program-${++nextProgram}`
+  const backend = new CablesWebGL2Backend({ gl })
+  const spec = {
+    source: 'void main() {}',
+    uniformLayout: { time: { components: 'x', slot: 0 } },
+  }
+
+  const accepted = await backend.compileProgram('working-ubo', spec)
+  backend._retainedPrograms = new Set([accepted])
+  const candidate = await backend.compileProgram('working-ubo', spec)
+  backend._retainedPrograms = null
+
+  assert.equal(backend.programs.get('working-ubo'), candidate)
+  assert.deepEqual(calls.filter((call) => call[0] === 'deleteProgram'), [])
+  assert.ok(calls.some((call) => call[0] === 'deleteBuffer' && call[1] === accepted.uniformBlocks[0].buffer) === false)
+})
+
 test('compileProgram releases every partial uniform-block buffer when later compilation fails', async () => {
   for (const options of [
     { attributeFailure: new Error('attribute lookup failed'), uniformBlockCount: 2 },

@@ -289,7 +289,7 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       let fragmentShader = null
       let program = null
       let uniformBlocks = []
-      let keepProgram = false
+      let compiledProgram
 
       try {
         vertexShader = this.compileShader(gl.VERTEX_SHADER, vertexSource)
@@ -308,7 +308,7 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
         }
 
         uniformBlocks = this.extractUniformBlocks(program, spec)
-        const compiledProgram = {
+        compiledProgram = {
           handle: program,
           uniforms: this.extractUniforms(program),
           uniformBlocks,
@@ -317,12 +317,9 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
             aPosition: gl.getAttribLocation(program, 'aPosition'),
           },
         }
-        this.programs.set(id, compiledProgram)
-        keepProgram = true
-        return compiledProgram
       } catch (error) {
         const cleanupErrors = []
-        if (program && !keepProgram) {
+        if (program) {
           try {
             gl.deleteProgram(program)
           } catch (cleanupError) {
@@ -341,6 +338,16 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
         if (vertexShader) gl.deleteShader(vertexShader)
         if (fragmentShader) gl.deleteShader(fragmentShader)
       }
+
+      const previousProgram = this.programs.get(id)
+      if (
+        previousProgram && previousProgram !== compiledProgram &&
+        !this._retainedPrograms?.has(previousProgram)
+      ) {
+        this.releaseProgram(previousProgram)
+      }
+      this.programs.set(id, compiledProgram)
+      return compiledProgram
     }
 
     present(textureId) {
