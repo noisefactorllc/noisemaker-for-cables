@@ -45,7 +45,7 @@
     },
     {
       "file": "standalone/index.html",
-      "needle": "demos.noisemaker.app"
+      "needle": "demos.noisemaker.graphics"
     }
   ],
   "shaderLayout": {
