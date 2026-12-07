@@ -48,6 +48,30 @@ test('findExternalTextureIds detects every unique graph input ending in _step_N'
   ])
 })
 
+test('findExternalTextureIds detects _id:-keyed external textures and mediaSteps bindings', () => {
+  const graph = {
+    mediaSteps: [
+      { textureId: 'id_photo@synth/media_imageTex', uniform: 'imageTex', stepIndex: 0, effect: 'synth/media' },
+    ],
+    passes: [
+      {
+        inputs: {
+          imageTex: 'id_photo@synth/media_imageTex',
+          textTex: 'id_title@filter/text_textTex',
+          state: 'global_feedback_id_a@filter/feedback',
+          legacy: 'imageTex_step_3',
+        },
+      },
+    ],
+  }
+
+  assert.deepEqual(findExternalTextureIds(graph), [
+    'id_photo@synth/media_imageTex',
+    'id_title@filter/text_textTex',
+    'imageTex_step_3',
+  ])
+})
+
 test('one CGL texture binds its .tex handle and dimensions to every external input', () => {
   const backend = createBackend()
   const uniformCalls = []

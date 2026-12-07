@@ -1,4 +1,9 @@
 const EXTERNAL_INPUT_SUFFIX = /_step_\d+$/
+const KEYED_EXTERNAL_INPUT = /^id_[A-Za-z][A-Za-z0-9_]*@[A-Za-z0-9_./]+_[A-Za-z][A-Za-z0-9]*$/
+
+function isExternalInputId(id) {
+  return typeof id === 'string' && (EXTERNAL_INPUT_SUFFIX.test(id) || KEYED_EXTERNAL_INPUT.test(id))
+}
 
 function assertGraph(graph) {
   if (!graph || !Array.isArray(graph.passes)) {
@@ -44,10 +49,20 @@ export function findExternalTextureIds(graph) {
   const ids = []
   const seen = new Set()
 
+  if (Array.isArray(graph.mediaSteps)) {
+    for (const step of graph.mediaSteps) {
+      const id = step?.textureId
+      if (typeof id === 'string' && id && !seen.has(id)) {
+        seen.add(id)
+        ids.push(id)
+      }
+    }
+  }
+
   for (const pass of graph.passes) {
     if (!pass?.inputs || typeof pass.inputs !== 'object') continue
     for (const id of Object.values(pass.inputs)) {
-      if (typeof id !== 'string' || !EXTERNAL_INPUT_SUFFIX.test(id) || seen.has(id)) {
+      if (!isExternalInputId(id) || seen.has(id)) {
         continue
       }
       seen.add(id)
