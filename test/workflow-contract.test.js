@@ -23,6 +23,10 @@ const WORKFLOWS = fileURLToPath(new URL('../.github/workflows/', import.meta.url
 const TEST_JOBS = { 'export-kit.yml': ['runtime', 'browser', 'standalone'] }
 // Release, notice or dispatch jobs, by workflow, that must run only for main.
 const RELEASE_JOBS = { 'export-kit.yml': ['dispatch'] }
+// Manual-only 2.x export-kit dispatch jobs: never triggered by push or schedule,
+// gated on refs/heads/2.x + workflow_dispatch + full test gates, and pinned to
+// series=2.0.
+const MANUAL_2X_DISPATCH_JOBS = { 'export-kit.yml': ['dispatch-2x'] }
 
 const MAIN_ONLY_CONDITIONS = [
   /github\.ref\s*==\s*'refs\/heads\/main'/,
@@ -171,14 +175,34 @@ for (const [name, names] of Object.entries(RELEASE_JOBS)) {
   })
 }
 
+test('manual 2.x export-kit dispatch jobs run only on 2.x workflow_dispatch', () => {
+  for (const [name, names] of Object.entries(MANUAL_2X_DISPATCH_JOBS)) {
+    const conditions = jobs(name)
+    const text = readFileSync(WORKFLOWS + name, 'utf8')
+    for (const job of names) {
+      assert.ok(job in conditions, `${name} has no job ${job}`)
+      const condition = conditions[job]
+      assert.ok(!condition.includes('||'), `${name} job ${job} condition has alternative: ${condition}`)
+      assert.match(condition, /github\.event_name\s*==\s*'workflow_dispatch'/)
+      assert.match(condition, /github\.ref\s*==\s*'refs\/heads\/2\.x'/)
+      assert.ok(text.includes('needs: [runtime, browser, standalone]'), `${name} job ${job} waits on full gates`)
+      assert.ok(text.includes('-f series=2.0'), `${name} job ${job} dispatches series 2.0`)
+    }
+  }
+})
+
 test('the contract reader finds every workflow trigger and job', () => {
   for (const name of new Set([...Object.keys(TEST_JOBS), ...Object.keys(RELEASE_JOBS)])) {
     assert.ok(Object.keys(triggers(name)).length > 0, `no triggers read from ${name}`)
     const found = Object.keys(jobs(name))
     assert.ok(found.length > 0, `no jobs read from ${name}`)
-    // Every job is named as a test job or a release job, so none escapes
-    // the contract.
-    const listed = [...(TEST_JOBS[name] ?? []), ...(RELEASE_JOBS[name] ?? [])]
+    // Every job is named as a test job, a release job, or a manual 2.x dispatch job,
+    // so none escapes the contract.
+    const listed = [
+      ...(TEST_JOBS[name] ?? []),
+      ...(RELEASE_JOBS[name] ?? []),
+      ...(MANUAL_2X_DISPATCH_JOBS[name] ?? [])
+    ]
     assert.deepEqual([...found].sort(), [...listed].sort(), `${name} has a job the contract does not name`)
   }
   assert.ok('push' in triggers('export-kit.yml'))
