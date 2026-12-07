@@ -131,6 +131,10 @@ test('parseShadersPragma and compileWithPragma handle all three 1.x pragma preci
     assert.deepEqual(calls, [['legacy', expectedVersion]])
   }
 
+  assert.equal(parseShadersPragma('search synth\nshaders 1.0.353;\nnoise().write(o0)\nrender(o0)')?.version, '1.0.353')
+  assert.equal(parseShadersPragma('shaders 1\nsearch synth\nnoise().write(o0)\nrender(o0)'), null)
+  assert.equal(parseShadersPragma('search synth\nshaders 2\nnoise().write(o0)\nrender(o0)'), null)
+  assert.equal(parseShadersPragma('search synth\nnoise().write(o0)\nshaders 1\nrender(o0)'), null)
   assert.equal(parseShadersPragma('search synth\nnoise().write(o0)\nrender(o0)'), null)
   const native = await compileWithPragma('search synth\nnoise().write(o0)\nrender(o0)', {
     compile2x: async () => ({ edition: '2x' }),

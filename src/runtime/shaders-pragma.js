@@ -1,22 +1,35 @@
+export const SHADERS_PRAGMA_PATTERN = /^1(?:\.(?:0|[1-9][0-9]*)){0,2}$/
+
 export function parseShadersPragma(dsl) {
   if (typeof dsl !== 'string') return null
-  const lines = dsl.split(/\r?\n/)
+  const lines = dsl.replace(/\/\*[\s\S]*?\*\//g, '').split(/\r?\n/)
+  let sawSearch = false
   for (let index = 0; index < lines.length; index += 1) {
-    const trimmed = lines[index].trim()
-    if (!trimmed || trimmed.startsWith('//')) continue
-    const match = trimmed.match(/^shaders\s+(\d+(?:\.\d+){0,2})\s*$/)
-    if (!match) continue
-    const version = match[1]
-    const parts = version.split('.')
-    const precision = parts.length === 1 ? 'major' : (parts.length === 2 ? 'minor' : 'patch')
-    return { line: index + 1, version, precision }
+    const trimmed = lines[index].replace(/\/\/.*$/, '').trim()
+    if (!trimmed) continue
+    if (!sawSearch) {
+      if (/^search\b/.test(trimmed)) {
+        sawSearch = true
+        continue
+      }
+      return null
+    }
+    if (/^(?:seed|gamut|camera|migration)\b/.test(trimmed)) continue
+    const match = trimmed.match(/^shaders\s+(\S+?);*$/)
+    if (match && SHADERS_PRAGMA_PATTERN.test(match[1])) {
+      const version = match[1]
+      const parts = version.split('.')
+      const precision = parts.length === 1 ? 'major' : (parts.length === 2 ? 'minor' : 'patch')
+      return { line: index + 1, version, precision }
+    }
+    return null
   }
   return null
 }
 
 export async function compileWithPragma(dsl, { compile2x, compileLegacy } = {}) {
   const pragma = parseShadersPragma(dsl)
-  if (pragma && pragma.version.startsWith('1') && typeof compileLegacy === 'function') {
+  if (pragma && SHADERS_PRAGMA_PATTERN.test(pragma.version) && typeof compileLegacy === 'function') {
     return compileLegacy(dsl, pragma)
   }
   if (typeof compile2x !== 'function') {
