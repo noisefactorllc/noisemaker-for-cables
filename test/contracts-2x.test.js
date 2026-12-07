@@ -27,11 +27,15 @@ function createFakeCore() {
   }
 }
 
-test('assertSupportedPortableDefinition and registerEffectInstance admit Portable v1/v2 and refuse unsupported versions', async () => {
+test('assertSupportedPortableDefinition and registerEffectInstance admit Portable v2 and legacy definitions while refusing unsupported versions', async () => {
   assert.equal(SUPPORTED_PORTABLE_FORMAT, 'noisemaker-portable-effect')
-  assert.deepEqual(SUPPORTED_PORTABLE_VERSIONS, [1, 2])
-  assert.doesNotThrow(() => assertSupportedPortableDefinition({ format: 'noisemaker-portable-effect', version: 1 }, 'synth/a'))
+  assert.deepEqual(SUPPORTED_PORTABLE_VERSIONS, [2])
+  assert.doesNotThrow(() => assertSupportedPortableDefinition({ version: 1 }, 'synth/legacy'))
   assert.doesNotThrow(() => assertSupportedPortableDefinition({ format: 'noisemaker-portable-effect', version: 2 }, 'synth/b'))
+  assert.throws(
+    () => assertSupportedPortableDefinition({ format: 'noisemaker-portable-effect', version: 1 }, 'synth/a'),
+    /unsupported portable format version/i,
+  )
 
   const core = createFakeCore()
   await assert.rejects(
@@ -195,16 +199,99 @@ test('CablesWebGL2BackendAdapter.moveTexture preserves texture, FBO, ownership, 
   assert.equal(backend.getTextureKind('ext_old'), undefined)
 })
 
-test('program controller exposes keyOf, stateKeysOf, and moveState safely when idle', () => {
-  const controller = createProgramController({
+test('program controller exposes keyOf, stateKeysOf, and moveState from active graph and pipeline', async () => {
+  const idle = createProgramController({
     cgl: { gl: {} },
     createOutputTexture: () => ({}),
     engineLoader: async () => ({}),
   })
-  assert.equal(typeof controller.keyOf, 'function')
-  assert.equal(typeof controller.stateKeysOf, 'function')
-  assert.equal(typeof controller.moveState, 'function')
-  assert.equal(controller.keyOf(0), null)
-  assert.equal(controller.stateKeysOf(0), null)
-  assert.equal(controller.moveState(0, {}), false)
+  assert.equal(typeof idle.keyOf, 'function')
+  assert.equal(typeof idle.stateKeysOf, 'function')
+  assert.equal(typeof idle.moveState, 'function')
+  assert.equal(idle.keyOf('hero', 'selfTex'), null)
+  assert.equal(idle.stateKeysOf(0), null)
+  assert.equal(idle.moveState('oldKey', 'newKey'), false)
+
+  const moves = []
+  const fakeGraph = {
+    dsl: 'search synth, filter\nnoise().feedback(_id: "hero").write(o0)\nrender(o0)',
+    passes: [{ id: 'pass:0', program: 'prog:0' }],
+    programs: new Map([['prog:0', { source: 'main' }]]),
+    textures: {},
+    renderSurface: 'o0',
+    elementKeys: {
+      hero: { state: { selfTex: 'id_hero@filter.feedback__selfTex' } },
+    },
+    stepStateKeys: {
+      1: { state: { selfTex: 'id_hero@filter.feedback__selfTex' } },
+    },
+  }
+  class FakeBackend {
+    constructor() {
+      this.capabilities = { colorBufferFloat: true, floatBlend: true, floatLinear: true, maxDrawBuffers: 4, maxTextureSize: 4096 }
+      this.maxTextureUnits = 8
+      this.defaultTexture = {}
+      this.presentedTextureId = 'o0'
+    }
+    init() { return Promise.resolve() }
+    compileProgram() { return Promise.resolve() }
+    registerExternalTexture() {}
+    getPresentedTextureInfo() { return { format: 'rgba16f', handle: {}, height: 64, id: 'o0', width: 64 } }
+    destroy() {}
+  }
+  class FakePipeline {
+    constructor(graph, backend) {
+      this.graph = graph
+      this.backend = backend
+    }
+    resolveProgramSpec(pass) { return this.graph.programs.get(pass.program) }
+    setMidiState() {}
+    setAudioState() {}
+    resize() {}
+    setUniform() {}
+    syncTime() {}
+    render() {}
+    moveState(fromKey, toKey) {
+      moves.push([fromKey, toKey])
+      return true
+    }
+    dispose() {}
+  }
+  const canvas = { width: 64, height: 64 }
+  const gl = {
+    MAX_COLOR_ATTACHMENTS: 1, MAX_DRAW_BUFFERS: 2, MAX_TEXTURE_IMAGE_UNITS: 3,
+    MAX_TEXTURE_SIZE: 4, MAX_UNIFORM_BLOCK_SIZE: 5, MAX_UNIFORM_BUFFER_BINDINGS: 6,
+    canvas,
+    createVertexArray: () => ({}),
+    getExtension: () => ({}),
+    getParameter: () => 16384,
+    texImage3D: () => {},
+  }
+  const controller = createProgramController({
+    cgl: { CGL: { MESH: { lastMesh: {} } }, canvas, canvasWidth: 64, canvasHeight: 64, currentProgram: {}, gl },
+    stateGuard: (_cgl, _opts, fn) => (typeof _opts === 'function' ? _opts() : fn()),
+    prepareGLState: () => {},
+    backendFactory: () => new FakeBackend(),
+    bindInputTexture: () => ({ ids: [], texture: null }),
+    outputCopierFactory: () => ({
+      copy: () => ({ tex: {} }),
+      dispose() {},
+      getTexture: () => ({ tex: {} }),
+      resize() {},
+    }),
+    createOutputTexture: () => ({ tex: {}, setSize() {}, delete() {} }),
+    engineLoader: async () => ({
+      Pipeline: FakePipeline,
+      compileProgram: async () => fakeGraph,
+    }),
+  })
+  const state = await controller.configure({ dsl: fakeGraph.dsl, size: { width: 64, height: 64 } })
+  assert.equal(state.error, null, `unexpected configure error: ${state.error?.message}`)
+  assert.equal(controller.keyOf('hero', 'selfTex'), 'id_hero@filter.feedback__selfTex')
+  assert.equal(controller.keyOf('hero', 'missing'), null)
+  assert.equal(controller.keyOf('missing', 'selfTex'), null)
+  assert.deepEqual(controller.stateKeysOf(1), { selfTex: 'id_hero@filter.feedback__selfTex' })
+  assert.equal(controller.stateKeysOf(99), null)
+  assert.equal(controller.moveState('step_1_selfTex', 'id_hero@filter.feedback__selfTex'), true)
+  assert.deepEqual(moves, [['step_1_selfTex', 'id_hero@filter.feedback__selfTex']])
 })

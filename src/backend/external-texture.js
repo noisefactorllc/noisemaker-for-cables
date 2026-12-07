@@ -1,8 +1,7 @@
 const EXTERNAL_INPUT_SUFFIX = /_step_\d+$/
-const KEYED_EXTERNAL_INPUT = /^id_[A-Za-z][A-Za-z0-9_]*@[A-Za-z0-9_./]+_[A-Za-z][A-Za-z0-9]*$/
 
 function isExternalInputId(id) {
-  return typeof id === 'string' && (EXTERNAL_INPUT_SUFFIX.test(id) || KEYED_EXTERNAL_INPUT.test(id))
+  return typeof id === 'string' && EXTERNAL_INPUT_SUFFIX.test(id)
 }
 
 function assertGraph(graph) {

@@ -6,13 +6,13 @@ const registeredEffectsByCore = new WeakMap()
 const validatorCompatibilityByCore = new WeakMap()
 
 export const SUPPORTED_PORTABLE_FORMAT = 'noisemaker-portable-effect'
-export const SUPPORTED_PORTABLE_VERSIONS = Object.freeze([1, 2])
+export const SUPPORTED_PORTABLE_VERSIONS = Object.freeze([2])
 
 export function assertSupportedPortableDefinition(definition, effectId = '<effect>') {
   if (!definition || typeof definition !== 'object') {
     throw new TypeError(`${effectId}: effect definition must be an object`)
   }
-  if (definition.format === undefined && definition.version === undefined) {
+  if (definition.format === undefined) {
     return definition
   }
   if (definition.format !== SUPPORTED_PORTABLE_FORMAT) {

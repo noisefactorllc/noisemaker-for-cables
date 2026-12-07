@@ -1074,8 +1074,13 @@ export function createProgramController({
     getState: snapshot,
     handleContextLost,
     handleContextRestored,
-    keyOf: (stepIndex) => activeCandidate?.pipeline?.keyOf?.(stepIndex) ?? null,
-    moveState: (stepIndex, fromKeys) => activeCandidate?.pipeline?.moveState?.(stepIndex, fromKeys) ?? false,
+    keyOf: (elementId, name) => {
+      const keys = activeCandidate?.graph?.elementKeys
+      if (!keys || !Object.hasOwn(keys, elementId)) return null
+      const elementState = keys[elementId]?.state
+      return elementState && Object.hasOwn(elementState, name) ? elementState[name] : null
+    },
+    moveState: (fromKey, toKey) => activeCandidate?.pipeline?.moveState?.(fromKey, toKey) ?? false,
     render,
     reset: rebuildActiveProgram,
     setAudioState: (value) => setExternalInputState('audio', value),
@@ -1083,7 +1088,12 @@ export function createProgramController({
     setMidiState: (value) => setExternalInputState('midi', value),
     setProgram: (dsl) => configure({ dsl }),
     setSize: (size) => configure({ size }),
-    stateKeysOf: (stepIndex) => activeCandidate?.pipeline?.stateKeysOf?.(stepIndex) ?? null,
+    stateKeysOf: (stepIndex) => {
+      const keys = activeCandidate?.graph?.stepStateKeys
+      if (!keys || !Object.hasOwn(keys, stepIndex)) return null
+      const elementState = keys[stepIndex]?.state
+      return elementState ? { ...elementState } : null
+    },
   }
 }
 

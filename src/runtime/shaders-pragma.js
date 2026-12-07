@@ -14,7 +14,6 @@ export function parseShadersPragma(dsl) {
       }
       return null
     }
-    if (/^(?:seed|gamut|camera|migration)\b/.test(trimmed)) continue
     const match = trimmed.match(/^shaders\s+(\S+?);*$/)
     if (match && SHADERS_PRAGMA_PATTERN.test(match[1])) {
       const version = match[1]
