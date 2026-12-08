@@ -102,6 +102,21 @@ test('registerEffectInstance handles Portable v2 object-keyed passes, explicit s
     },
   }, {})
   assert.deepEqual(core2.calls.starters, [])
+
+  // Portable v2 particle consumers reading inputXyz/inputVel/inputRgba are non-starters too.
+  for (const [idx, texRef] of ['inputXyz', 'inputVel', 'inputRgba', 'src'].entries()) {
+    const coreP = createFakeCore()
+    await registerEffectInstance(coreP, 'points', `consumer${idx}`, {
+      format: 'noisemaker-portable-effect',
+      version: 2,
+      func: `consumer${idx}`,
+      globals: {},
+      passes: {
+        main: { program: 'main', inputs: { particles: texRef } },
+      },
+    }, {})
+    assert.deepEqual(coreP.calls.starters, [])
+  }
 })
 
 test('validateManifest refuses unsupported Portable format version descriptors fail-closed', () => {
@@ -136,6 +151,10 @@ test('parseShadersPragma and compileWithPragma handle all three 1.x pragma preci
   }
 
   assert.equal(parseShadersPragma('search synth\nshaders 1.0.353;\nnoise().write(o0)\nrender(o0)')?.version, '1.0.353')
+  assert.deepEqual(
+    parseShadersPragma('search synth\nseed 42\ngamut srgb\nshaders 1.0\nnoise().write(o0)\nrender(o0)'),
+    { line: 4, version: '1.0', precision: 'minor' },
+  )
   assert.equal(parseShadersPragma('shaders 1\nsearch synth\nnoise().write(o0)\nrender(o0)'), null)
   assert.equal(parseShadersPragma('search synth\nshaders 2\nnoise().write(o0)\nrender(o0)'), null)
   assert.equal(parseShadersPragma('search synth\nnoise().write(o0)\nshaders 1\nrender(o0)'), null)
