@@ -112,6 +112,9 @@ function createTrackingGL({
     bufferData(...args) {
       calls.push(['bufferData', ...args])
     },
+    drawBuffers(...args) {
+      calls.push(['drawBuffers', ...args])
+    },
     checkFramebufferStatus(target) {
       const status = framebufferStatuses.length > 0
         ? framebufferStatuses.shift()
@@ -258,6 +261,7 @@ class FakeWebGL2Backend {
     this.canvas = canvas
     this.textures = new Map()
     this.fbos = new Map()
+    this.depthBuffers = new Map()
     this.defaultTexture = null
     this.baseDestroyedTextureIds = []
   }
@@ -302,6 +306,10 @@ class FakeWebGL2Backend {
       height: spec.size,
       width: spec.size,
     })
+  }
+
+  releaseDepthBuffer(fbo) {
+    this.depthBuffers.delete(fbo)
   }
 
   destroyTexture(id) {
@@ -713,6 +721,73 @@ test('all reference allocation paths detach non-owning records and their adapter
     assert.ok(deletedFramebuffers.includes(`adapter-fbo-${id}`))
     assert.equal(backend.getTextureOwnership(id), 'owned')
   }
+})
+
+test('_removeNonOwningRecord deletes only MRT framebuffers that attach the exact texture id', () => {
+  const { deletedFramebuffers, gl } = createTrackingGL()
+  const backend = new CablesWebGL2Backend({ gl })
+  const shortHandle = registerHostTexture(backend, 'media', 'external')
+  const longerHandle = registerHostTexture(backend, 'media_hold', 'external')
+
+  const prefixCollisionFbo = backend.createMRTFBO('mrt_composite_media_hold', [longerHandle])
+  const exactFbo = backend.createMRTFBO('mrt_composite_media', [shortHandle])
+  const multiTargetFbo = backend.createMRTFBO('mrt_composite_bloom_media', [longerHandle, shortHandle])
+
+  backend.destroyTexture('media')
+
+  assert.ok(!backend.fbos.has('mrt_composite_media'))
+  assert.ok(deletedFramebuffers.includes(exactFbo))
+  assert.ok(deletedFramebuffers.includes(multiTargetFbo))
+  assert.equal(backend.fbos.get('mrt_composite_media_hold'), prefixCollisionFbo)
+  assert.ok(!deletedFramebuffers.includes(prefixCollisionFbo))
+})
+
+test('_removeNonOwningRecord releases the depth buffer of each deleted framebuffer', () => {
+  const { calls, deletedFramebuffers, gl } = createTrackingGL()
+  const deletedRenderbuffers = []
+  let nextRenderbuffer = 0
+  Object.assign(gl, {
+    DEPTH_ATTACHMENT: 0x8d00,
+    DEPTH_COMPONENT24: 0x81a6,
+    FRAMEBUFFER_BINDING: 0x8ca6,
+    RENDERBUFFER: 0x8d41,
+    bindRenderbuffer(...args) { calls.push(['bindRenderbuffer', ...args]) },
+    createRenderbuffer() {
+      const renderbuffer = `renderbuffer-${nextRenderbuffer += 1}`
+      calls.push(['createRenderbuffer', renderbuffer])
+      return renderbuffer
+    },
+    deleteRenderbuffer(renderbuffer) {
+      calls.push(['deleteRenderbuffer', renderbuffer])
+      deletedRenderbuffers.push(renderbuffer)
+    },
+    framebufferRenderbuffer(...args) { calls.push(['framebufferRenderbuffer', ...args]) },
+    getParameter(parameter) {
+      if (parameter === gl.FRAMEBUFFER_BINDING) return null
+      throw new Error(`unexpected parameter ${parameter}`)
+    },
+    renderbufferStorage(...args) { calls.push(['renderbufferStorage', ...args]) },
+  })
+
+  const backend = new CablesWebGL2Backend({ gl })
+  const mrtHandle = registerHostTexture(backend, 'mrt_media', 'external')
+  registerHostTexture(backend, 'direct_media', 'external')
+  backend.fbos.set('direct_media', 'direct-fbo')
+  const mrtFbo = backend.createMRTFBO('mrt_composite_mrt_media', [mrtHandle])
+  backend.ensureDepthBuffer('direct-fbo', 8, 4)
+  backend.ensureDepthBuffer(mrtFbo, 8, 4)
+  assert.equal(backend.depthBuffers.size, 2)
+
+  backend.destroyTexture('direct_media')
+  assert.ok(deletedFramebuffers.includes('direct-fbo'))
+  assert.equal(backend.depthBuffers.has('direct-fbo'), false)
+
+  backend.destroyTexture('mrt_media')
+  assert.ok(deletedFramebuffers.includes(mrtFbo))
+  assert.equal(backend.depthBuffers.size, 0)
+  assert.deepEqual(deletedRenderbuffers, ['renderbuffer-1', 'renderbuffer-2'])
+  assert.equal(backend.textures.has('direct_media'), false)
+  assert.equal(backend.textures.has('mrt_media'), false)
 })
 
 test('backend destruction retries superclass failure without repeating successful adapter cleanup', async () => {

@@ -95,8 +95,23 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       this._fullscreenBuffer = null
       this._uniformBlockBuffers = new Set()
       this._pendingTextureCleanup = new Set()
+      this._mrtAttachmentIds = new Map()
       this._defaultTextureReleased = false
       this._destroyed = false
+    }
+
+    createMRTFBO(id, textures) {
+      const fbo = super.createMRTFBO(id, textures)
+      if (typeof id === 'string' && id.startsWith('mrt_')) {
+        const attachedIds = []
+        for (const [textureId, record] of this.textures) {
+          if (record && Array.isArray(textures) && textures.includes(record.handle)) {
+            attachedIds.push(textureId)
+          }
+        }
+        this._mrtAttachmentIds.set(id, attachedIds)
+      }
+      return fbo
     }
 
     async init(...args) {
@@ -469,19 +484,23 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       this.textureKinds.delete(id)
     }
 
+    _releaseFramebuffer(fboId) {
+      const fbo = this.fbos.get(fboId)
+      this.fbos.delete(fboId)
+      this._mrtAttachmentIds.delete(fboId)
+      if (!fbo || !this.gl) return
+      this.releaseDepthBuffer(fbo)
+      this.gl.deleteFramebuffer(fbo)
+    }
+
     _removeNonOwningRecord(id) {
       this.textures.delete(id)
-      const directFbo = this.fbos.get(id)
-      if (directFbo && this.gl) this.gl.deleteFramebuffer(directFbo)
-      this.fbos.delete(id)
+      this._releaseFramebuffer(id)
 
       for (const fboId of [...this.fbos.keys()]) {
-        if (typeof fboId !== 'string' || !fboId.startsWith('mrt_') || !fboId.includes(id)) {
-          continue
-        }
-        const fbo = this.fbos.get(fboId)
-        if (fbo && this.gl) this.gl.deleteFramebuffer(fbo)
-        this.fbos.delete(fboId)
+        if (typeof fboId !== 'string' || !fboId.startsWith('mrt_')) continue
+        if (!this._mrtAttachmentIds.get(fboId)?.includes(id)) continue
+        this._releaseFramebuffer(fboId)
       }
     }
 
@@ -524,6 +543,7 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       }
 
       super.destroy(options)
+      this._mrtAttachmentIds.clear()
       this._pendingTextureCleanup.clear()
       this.textureOwnership.clear()
       this.textureKinds.clear()
