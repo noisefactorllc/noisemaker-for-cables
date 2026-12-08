@@ -103,7 +103,7 @@ test('registerEffectInstance handles Portable v2 object-keyed passes, explicit s
   }, {})
   assert.deepEqual(core2.calls.starters, [])
 
-  // Portable v2 particle consumers reading inputXyz/inputVel/inputRgba are non-starters too.
+  // Portable v2 particle consumers reading inputXyz/inputVel/inputRgba/src are non-starters too.
   for (const [idx, texRef] of ['inputXyz', 'inputVel', 'inputRgba', 'src'].entries()) {
     const coreP = createFakeCore()
     await registerEffectInstance(coreP, 'points', `consumer${idx}`, {
@@ -116,6 +116,34 @@ test('registerEffectInstance handles Portable v2 object-keyed passes, explicit s
       },
     }, {})
     assert.deepEqual(coreP.calls.starters, [])
+  }
+
+  // Admitted Portable v2 selfTex/feedback-only generators remain starters unless starter: false is explicit.
+  for (const [idx, texRef] of ['selfTex', 'feedback'].entries()) {
+    const coreGen = createFakeCore()
+    await registerEffectInstance(coreGen, 'user', `fbGen${idx}`, {
+      format: 'noisemaker-portable-effect',
+      version: 2,
+      func: `fbGen${idx}`,
+      globals: {},
+      passes: {
+        main: { program: 'main', inputs: { s: texRef }, outputs: { fragColor: 'outputTex' } },
+      },
+    }, {})
+    assert.deepEqual(coreGen.calls.starters, [[`fbGen${idx}`, `user.fbGen${idx}`]])
+
+    const coreExplicitNonStarter = createFakeCore()
+    await registerEffectInstance(coreExplicitNonStarter, 'user', `fbNonStarter${idx}`, {
+      format: 'noisemaker-portable-effect',
+      version: 2,
+      func: `fbNonStarter${idx}`,
+      starter: false,
+      globals: {},
+      passes: {
+        main: { program: 'main', inputs: { s: texRef }, outputs: { fragColor: 'outputTex' } },
+      },
+    }, {})
+    assert.deepEqual(coreExplicitNonStarter.calls.starters, [])
   }
 })
 
@@ -152,7 +180,7 @@ test('parseShadersPragma and compileWithPragma handle all three 1.x pragma preci
 
   assert.equal(parseShadersPragma('search synth\nshaders 1.0.353;\nnoise().write(o0)\nrender(o0)')?.version, '1.0.353')
   assert.deepEqual(
-    parseShadersPragma('search synth\nseed 42\ngamut srgb\nshaders 1.0\nnoise().write(o0)\nrender(o0)'),
+    parseShadersPragma('search synth\nseed 42\ngamut p3\nshaders 1.0\nnoise().write(o0)\nrender(o0)'),
     { line: 4, version: '1.0', precision: 'minor' },
   )
   assert.equal(parseShadersPragma('shaders 1\nsearch synth\nnoise().write(o0)\nrender(o0)'), null)

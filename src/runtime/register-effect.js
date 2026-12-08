@@ -35,8 +35,6 @@ const PIPELINE_INPUTS = new Set([
   'inputXyz',
   'inputVel',
   'inputRgba',
-  'selfTex',
-  'feedback',
   'src',
   'xyzTex',
   'velTex',
