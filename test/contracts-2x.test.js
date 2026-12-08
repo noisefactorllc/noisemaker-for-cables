@@ -58,6 +58,52 @@ test('assertSupportedPortableDefinition and registerEffectInstance admit Portabl
     }),
     /unsupported portable format/i,
   )
+
+  // Authoritative tiling-spec and loopLevel validation.
+  assert.doesNotThrow(() => assertSupportedPortableDefinition({
+    format: 'noisemaker-portable-effect',
+    version: 2,
+    tiling: 'overlap',
+    samplingRadius: {
+      max: [
+        { px: 4, renderScale: true },
+        { param: 'radius', scale: 1.5, add: 1, min: 0, max: 16, abs: true, renderScale: true },
+      ],
+    },
+    loopLevel: 'noise',
+    globals: { radius: { type: 'float', default: 2 } },
+  }, 'user/okOverlap'))
+  assert.doesNotThrow(() => assertSupportedPortableDefinition({
+    format: 'noisemaker-portable-effect',
+    version: 2,
+    tiling: 'none',
+    tilingReason: 'reads frame history',
+    loopLevel: 'exact',
+  }, 'user/okNone'))
+
+  for (const [label, def] of [
+    ['invalid tiling mode', { tiling: 'supported' }],
+    ['overlap missing samplingRadius', { tiling: 'overlap' }],
+    ['overlap with tilingReason', { tiling: 'overlap', samplingRadius: 1, tilingReason: 'nope' }],
+    ['overlap negative radius', { tiling: 'overlap', samplingRadius: -1 }],
+    ['overlap empty radius object', { tiling: 'overlap', samplingRadius: {} }],
+    ['overlap mixed px and param', { tiling: 'overlap', globals: { r: { type: 'float', default: 1 } }, samplingRadius: { px: 2, param: 'r' } }],
+    ['overlap unknown param', { tiling: 'overlap', globals: { r: { type: 'float', default: 1 } }, samplingRadius: { param: 'missing' } }],
+    ['overlap min > max', { tiling: 'overlap', globals: { r: { type: 'float', default: 1 } }, samplingRadius: { param: 'r', min: 5, max: 2 } }],
+    ['overlap empty max array', { tiling: 'overlap', samplingRadius: { max: [] } }],
+    ['exact non-zero radius', { tiling: 'exact', samplingRadius: 2 }],
+    ['exact with tilingReason', { tiling: 'exact', tilingReason: 'nope' }],
+    ['none missing tilingReason', { tiling: 'none' }],
+    ['none with samplingRadius', { tiling: 'none', tilingReason: 'stateful', samplingRadius: 1 }],
+    ['samplingRadius without tiling', { samplingRadius: 1 }],
+    ['invalid loopLevel', { loopLevel: 'frame' }],
+  ]) {
+    assert.throws(
+      () => assertSupportedPortableDefinition({ format: 'noisemaker-portable-effect', version: 2, ...def }, `user/${label}`),
+      Error,
+      `expected ${label} to fail`,
+    )
+  }
 })
 
 test('registerEffectInstance handles Portable v2 object-keyed passes, explicit starter flag, and 2.x global metadata', async () => {
@@ -68,11 +114,12 @@ test('registerEffectInstance handles Portable v2 object-keyed passes, explicit s
     func: 'seededGen',
     starter: true,
     tiling: 'exact',
+    samplingRadius: 0,
     loopLevel: 'exact',
-    cooperatingGroups: [{ group: 'sim', role: 'emitter' }],
+    cooperatingGroups: [{ group: 'sim', role: 'owner', resources: { global_sim: 'write' } }],
     globals: {
       seed: { type: 'int', default: 1, min: 0, max: 100, inheritsSeed: true },
-      tex: { type: 'surface', default: 'none', unset: 'transparent', ui: { category: 'input', label: 'source' } },
+      tex: { type: 'surface', default: 'none', unset: 'black', ui: { category: 'input', label: 'source' } },
       mode: { type: 'int', default: 0, displayOrder: ['a', 'b'], choices: { a: 0, b: 1 } },
     },
     passes: {
@@ -86,9 +133,23 @@ test('registerEffectInstance handles Portable v2 object-keyed passes, explicit s
   const texArg = opSpec.args.find(a => a.name === 'tex')
   const modeArg = opSpec.args.find(a => a.name === 'mode')
   assert.equal(seedArg.inheritsSeed, true)
-  assert.equal(texArg.unset, 'transparent')
+  assert.equal(texArg.unset, 'black')
   assert.deepEqual(texArg.ui, { category: 'input', label: 'source' })
   assert.deepEqual(modeArg.displayOrder, ['a', 'b'])
+
+  // Emitters declaring their own global_xyz/vel/rgba textures remain starters.
+  const coreOwnGlobal = createFakeCore()
+  await registerEffectInstance(coreOwnGlobal, 'user', 'ownParticles', {
+    format: 'noisemaker-portable-effect',
+    version: 2,
+    func: 'ownParticles',
+    textures: { global_xyz: { width: 64, height: 64, format: 'rgba32f' } },
+    globals: {},
+    passes: {
+      step: { program: 'step', inputs: { xyz: 'global_xyz' }, outputs: { fragColor: 'outputTex' } },
+    },
+  }, {})
+  assert.deepEqual(coreOwnGlobal.calls.starters, [['ownParticles', 'user.ownParticles']])
 
   // Explicit starter: false overrides empty/non-pipeline passes, and particle pipeline inputs are non-starters.
   const core2 = createFakeCore()
