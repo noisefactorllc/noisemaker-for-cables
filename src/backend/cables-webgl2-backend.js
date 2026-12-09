@@ -168,12 +168,14 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
     createFullscreenVAO() {
       const gl = this.gl
       const buffer = gl.createBuffer()
+      if (!buffer) throw new Error('Unable to allocate fullscreen triangle buffer')
       let vao = null
       const previousBuffer = this._fullscreenBuffer
       try {
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
         gl.bufferData(gl.ARRAY_BUFFER, FULLSCREEN_TRIANGLE_POSITIONS, gl.STATIC_DRAW)
         vao = gl.createVertexArray()
+        if (!vao) throw new Error('Unable to allocate fullscreen vertex array')
         gl.bindVertexArray(vao)
         gl.enableVertexAttribArray(0)
         gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)

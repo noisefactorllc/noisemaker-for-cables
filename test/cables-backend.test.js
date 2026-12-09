@@ -1558,3 +1558,43 @@ test('CablesWebGL2Backend createFullscreenVAO keeps previous buffer owned and de
   backend.destroy()
   assert.deepEqual(deletedBuffers, ['buffer-2', 'buffer-1'], 'subsequent destroy must delete the preserved previous buffer')
 })
+
+test('CablesWebGL2Backend createFullscreenVAO rejects a null buffer and keeps the previous buffer owned', () => {
+  const { deletedBuffers, gl } = createTrackingGL()
+  gl.createBuffer = () => null
+
+  const backend = new CablesWebGL2Backend({ gl }, {})
+  assert.throws(() => backend.createFullscreenVAO(), /Unable to allocate fullscreen triangle buffer/)
+  assert.equal(backend._fullscreenBuffer, null, 'a null buffer must not become the owned buffer')
+
+  gl.createBuffer = () => 'buffer-1'
+  backend.createFullscreenVAO()
+  assert.equal(backend._fullscreenBuffer, 'buffer-1')
+
+  gl.createBuffer = () => null
+  assert.throws(() => backend.createFullscreenVAO(), /Unable to allocate fullscreen triangle buffer/)
+  assert.equal(backend._fullscreenBuffer, 'buffer-1', 'a null buffer must not evict the owned buffer')
+  assert.deepEqual(deletedBuffers, [], 'a null buffer must not delete the owned buffer')
+})
+
+test('CablesWebGL2Backend createFullscreenVAO rejects a null vertex array and deletes the partial buffer', () => {
+  const { deletedBuffers, gl } = createTrackingGL()
+  let nextVao = 0
+  let returnNullVao = false
+  gl.createVertexArray = () => {
+    if (returnNullVao) {
+      returnNullVao = false
+      return null
+    }
+    return `vao-${++nextVao}`
+  }
+
+  const backend = new CablesWebGL2Backend({ gl }, {})
+  assert.equal(backend.createFullscreenVAO(), 'vao-1')
+  assert.equal(backend._fullscreenBuffer, 'buffer-1')
+
+  returnNullVao = true
+  assert.throws(() => backend.createFullscreenVAO(), /Unable to allocate fullscreen vertex array/)
+  assert.equal(backend._fullscreenBuffer, 'buffer-1', 'a null vertex array must keep the previous buffer owned')
+  assert.deepEqual(deletedBuffers, ['buffer-2'], 'a null vertex array must delete the partial replacement buffer')
+})
