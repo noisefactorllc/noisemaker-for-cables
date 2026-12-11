@@ -1733,6 +1733,74 @@ test('production fallback deletes the partial program when createVertexArray ret
   assert.equal(calls.filter((call) => call[0] === 'deleteVertexArray').length, 1)
 })
 
+test('production fallback deletes the partial program when the source uniform location is null and retries cleanly', () => {
+  const { calls, gl } = createFallbackGL()
+  let nextProgramId = 0
+  let failLocationOnce = true
+  gl.createProgram = () => {
+    const prog = `copy-program-${++nextProgramId}`
+    calls.push(['createProgram', prog])
+    return prog
+  }
+  const origGetUniformLocation = gl.getUniformLocation
+  gl.getUniformLocation = (...args) => {
+    if (failLocationOnce) {
+      failLocationOnce = false
+      calls.push(['getUniformLocation', null])
+      return null
+    }
+    return origGetUniformLocation(...args)
+  }
+
+  const copier = createOutputCopier({
+    createTexture: () => ({ tex: 'cgl-output' }),
+    destroyTexture: () => {},
+    gl,
+  })
+  copier.resize(12, 7)
+
+  assert.throws(
+    () => copier.copy({ format: 'rgba8', handle: 'rgba8-source', height: 7, width: 12 }),
+    /fallback source uniform/,
+  )
+  assert.deepEqual(
+    calls.filter((call) => call[0] === 'deleteProgram'),
+    [['deleteProgram', 'copy-program-1']],
+    'a null uniform location must delete the partial fallback program',
+  )
+  assert.equal(
+    calls.filter((call) => call[0] === 'drawArrays').length,
+    0,
+    'a null uniform location must leave the fallback not ready',
+  )
+
+  copier.copy({ format: 'rgba8', handle: 'rgba8-source', height: 7, width: 12 })
+  assert.deepEqual(
+    calls.filter((call) => call[0] === 'createProgram'),
+    [
+      ['createProgram', 'copy-program-1'],
+      ['createProgram', 'copy-program-2'],
+    ],
+    'retry must re-initialize the fallback program',
+  )
+  assert.deepEqual(
+    calls.filter((call) => call[0] === 'bindVertexArray'),
+    [['bindVertexArray', 'copy-vao']],
+    'retry must bind the newly created non-null VAO before drawing',
+  )
+  assert.equal(calls.filter((call) => call[0] === 'drawArrays').length, 1)
+
+  copier.dispose()
+  assert.deepEqual(
+    calls.filter((call) => call[0] === 'deleteProgram'),
+    [
+      ['deleteProgram', 'copy-program-1'],
+      ['deleteProgram', 'copy-program-2'],
+    ],
+  )
+  assert.equal(calls.filter((call) => call[0] === 'deleteVertexArray').length, 1)
+})
+
 test('production fallback deletes the partial shader when shaderSource throws and retries cleanly', () => {
   const { calls, gl } = createFallbackGL()
   let failSourceOnce = true

@@ -112,6 +112,12 @@ function createTexelFetchFallback(gl) {
         )
       }
       const nextLocation = gl.getUniformLocation(nextProgram, 'u_source')
+      if (!nextLocation) {
+        throw new OutputCopyError(
+          'ERR_OUTPUT_COPY_UNIFORM_LOCATION',
+          'Unable to locate the output copy fallback source uniform',
+        )
+      }
       nextVao = gl.createVertexArray()
       if (!nextVao) {
         throw new OutputCopyError(
