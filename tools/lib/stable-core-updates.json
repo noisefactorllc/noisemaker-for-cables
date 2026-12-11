@@ -2,7 +2,7 @@
   {
     "module": "/**",
     "before": " * Build: 084176b7 (stable subset from 478f94ea)\n * Date: 2026-11-23T23:34:55.045Z\n",
-    "after": " * Build: fbe0ff3f (stable subset from 478f94ea)\n * Date: 2026-12-02T21:12:00.000Z\n",
+    "after": " * Build: 70f83c89 (stable subset from 478f94ea)\n * Date: 2026-12-11T21:02:00.000Z\n",
     "count": 1
   },
   {
@@ -543,6 +543,24 @@
     "module": "src/runtime/pipeline.js",
     "before": "      destroyedRecords.add(record);\n      backend.destroyTexture(texId);\n",
     "after": "      destroyedRecords.add(record);\n      // Keep the replaced texture record: Pipeline.dispose reclaims the GL texture\n      // through it. Destroying a previous-graph texture during a swap collides with\n      // in-flight work and wedges SwiftShader for minutes.\n",
+    "count": 1
+  },
+  {
+    "module": "src/lang/validator.js",
+    "before": "function clone(node) {\n    return node && typeof node === \"object\" ? JSON.parse(JSON.stringify(node)) : node;\n  }\n",
+    "after": "function clone(node) {\n    if (!node || typeof node !== \"object\") return node;\n    if (Array.isArray(node)) return node.map(clone);\n    const copy = {};\n    for (const [key, value] of Object.entries(node)) copy[key] = clone(value);\n    return copy;\n  }\n",
+    "count": 1
+  },
+  {
+    "module": "src/lang/unparser.js",
+    "before": "function formatNumber(value) {\n  if (!Number.isFinite(value)) return \"0\";\n  const shortest = Number.isInteger(value) ? value : parseFloat(value.toPrecision(10));\n  return toPlainDecimal(shortest);\n}\nfunction toPlainDecimal(value) {\n  const text = String(value);\n  if (!/[eE]/.test(text)) return text;\n  const negative = text.startsWith(\"-\");\n  const [mantissa, exponentText] = (negative ? text.slice(1) : text).split(/[eE]/);\n  const exponent = Number(exponentText);\n  const [intPart, fracPart = \"\"] = mantissa.split(\".\");\n  const digits = intPart + fracPart;\n  const point = intPart.length + exponent;\n  let out;\n  if (point <= 0) {\n    out = `0.${\"0\".repeat(-point)}${digits}`;\n  } else if (point >= digits.length) {\n    out = digits + \"0\".repeat(point - digits.length);\n  } else {\n    out = `${digits.slice(0, point)}.${digits.slice(point)}`;\n  }\n  if (out.includes(\".\")) out = out.replace(/0+$/, \"\").replace(/\\.$/, \"\");\n  return negative ? `-${out}` : out;\n}\n",
+    "after": "function formatNumber(value) {\n  return formatLosslessNumber(value);\n}\n",
+    "count": 1
+  },
+  {
+    "module": "src/lang/unparser.js",
+    "before": "  if (value === -Infinity) return \"-1 / 0\";\n  const text = String(value);",
+    "after": "  if (value === -Infinity) return \"-1 / 0\";\n  if (Object.is(value, -0)) return \"-0\";\n  const text = String(value);",
     "count": 1
   }
 ]

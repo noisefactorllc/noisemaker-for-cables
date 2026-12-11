@@ -55,6 +55,23 @@ test('array-valued bindings unparse to valid stable DSL', () => {
   }
 })
 
+test('let-bound numbers unparse losslessly through validation', () => {
+  for (const [source, expected] of [
+    ['search synth; let p = [-0, 1]; solid().write(o0)', 'let p = [-0, 1]'],
+    ['search synth; let p = [3.141592653589793, 0.1234567890123]; solid().write(o0)',
+      'let p = [3.141592653589793, 0.1234567890123]'],
+    ['search synth; let s = -0; noise(speed: s).write(o0)', 'let s = -0'],
+  ]) {
+    const compiled = core.compile(source)
+    assert.deepEqual(compiled.diagnostics.filter(d => d.severity === 'error'), [])
+    const text = core.unparse(compiled)
+    assert.ok(text.includes(expected), text)
+    const reparsed = core.compile(text)
+    assert.deepEqual(reparsed.diagnostics.filter(d => d.severity === 'error'), [])
+    assert.equal(core.unparse(reparsed), text)
+  }
+})
+
 test('structural writes stay visible and cannot be replaced as effects', () => {
   const compiled = core.compile('search synth; solid().write(o0)')
   const write = core.listSteps(compiled).find(step => step.effectName === '_write')

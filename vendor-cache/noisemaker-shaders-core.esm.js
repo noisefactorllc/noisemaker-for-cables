@@ -3,8 +3,8 @@
  * Includes: CanvasRenderer + UIController + EffectSelect
  * Copyright (c) 2017-2026 Noise Factor LLC. https://noisefactor.io/
  * SPDX-License-Identifier: MIT
- * Build: fbe0ff3f (stable subset from 478f94ea)
- * Date: 2026-12-02T21:12:00.000Z
+ * Build: 70f83c89 (stable subset from 478f94ea)
+ * Date: 2026-12-11T21:02:00.000Z
  */
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -2681,7 +2681,11 @@ function validate(ast) {
     return typeof resolved === "number";
   }
   function clone(node) {
-    return node && typeof node === "object" ? JSON.parse(JSON.stringify(node)) : node;
+    if (!node || typeof node !== "object") return node;
+    if (Array.isArray(node)) return node.map(clone);
+    const copy = {};
+    for (const [key, value] of Object.entries(node)) copy[key] = clone(value);
+    return copy;
   }
   function canResolveOpName(name) {
     for (const ns of programSearchOrder) {
@@ -4271,29 +4275,7 @@ function formatArrayAst(node) {
   }
 }
 function formatNumber(value) {
-  if (!Number.isFinite(value)) return "0";
-  const shortest = Number.isInteger(value) ? value : parseFloat(value.toPrecision(10));
-  return toPlainDecimal(shortest);
-}
-function toPlainDecimal(value) {
-  const text = String(value);
-  if (!/[eE]/.test(text)) return text;
-  const negative = text.startsWith("-");
-  const [mantissa, exponentText] = (negative ? text.slice(1) : text).split(/[eE]/);
-  const exponent = Number(exponentText);
-  const [intPart, fracPart = ""] = mantissa.split(".");
-  const digits = intPart + fracPart;
-  const point = intPart.length + exponent;
-  let out;
-  if (point <= 0) {
-    out = `0.${"0".repeat(-point)}${digits}`;
-  } else if (point >= digits.length) {
-    out = digits + "0".repeat(point - digits.length);
-  } else {
-    out = `${digits.slice(0, point)}.${digits.slice(point)}`;
-  }
-  if (out.includes(".")) out = out.replace(/0+$/, "").replace(/\.$/, "");
-  return negative ? `-${out}` : out;
+  return formatLosslessNumber(value);
 }
 function formatColorLiteral(components) {
   const hex = (v) => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, "0");
@@ -4365,6 +4347,7 @@ function formatLosslessNumber(value) {
   if (Number.isNaN(value)) return "0 / 0";
   if (value === Infinity) return "1 / 0";
   if (value === -Infinity) return "-1 / 0";
+  if (Object.is(value, -0)) return "-0";
   const text = String(value);
   if (!/[eE]/.test(text)) return text;
   const [coefficient, exponentText] = text.toLowerCase().split("e");
