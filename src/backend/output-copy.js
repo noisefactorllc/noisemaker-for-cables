@@ -75,27 +75,58 @@ function createTexelFetchFallback(gl) {
     if (program) return
     let vertex = null
     let fragment = null
+    let nextProgram = null
+    let nextVao = null
     try {
       vertex = compileShader(gl, gl.VERTEX_SHADER, TEXEL_FETCH_VERTEX_SHADER)
       fragment = compileShader(gl, gl.FRAGMENT_SHADER, TEXEL_FETCH_FRAGMENT_SHADER)
-      program = gl.createProgram()
-      gl.attachShader(program, vertex)
-      gl.attachShader(program, fragment)
-      gl.linkProgram(program)
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-        const log = gl.getProgramInfoLog(program) || 'unknown program linker error'
-        gl.deleteProgram(program)
-        program = null
+      nextProgram = gl.createProgram()
+      gl.attachShader(nextProgram, vertex)
+      gl.attachShader(nextProgram, fragment)
+      gl.linkProgram(nextProgram)
+      if (!gl.getProgramParameter(nextProgram, gl.LINK_STATUS)) {
+        const log = gl.getProgramInfoLog(nextProgram) || 'unknown program linker error'
         throw new OutputCopyError(
           'ERR_OUTPUT_COPY_PROGRAM_LINK',
           `Output copy program link failed: ${log}`,
         )
       }
-      sourceLocation = gl.getUniformLocation(program, 'u_source')
-      vao = gl.createVertexArray()
+      const nextLocation = gl.getUniformLocation(nextProgram, 'u_source')
+      nextVao = gl.createVertexArray()
+      program = nextProgram
+      sourceLocation = nextLocation
+      vao = nextVao
+    } catch (error) {
+      if (nextVao) {
+        try {
+          gl.deleteVertexArray(nextVao)
+        } catch {
+          // Preserve the original initialization failure.
+        }
+      }
+      if (nextProgram) {
+        try {
+          gl.deleteProgram(nextProgram)
+        } catch {
+          // Preserve the original initialization failure.
+        }
+      }
+      throw error
     } finally {
-      if (vertex) gl.deleteShader(vertex)
-      if (fragment) gl.deleteShader(fragment)
+      if (vertex) {
+        try {
+          gl.deleteShader(vertex)
+        } catch {
+          // Preserve the original initialization failure.
+        }
+      }
+      if (fragment) {
+        try {
+          gl.deleteShader(fragment)
+        } catch {
+          // Preserve the original initialization failure.
+        }
+      }
     }
   }
 
