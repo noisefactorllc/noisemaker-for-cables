@@ -52,17 +52,31 @@ function assertSize(width, height) {
 
 function compileShader(gl, type, source) {
   const shader = gl.createShader(type)
-  gl.shaderSource(shader, source)
-  gl.compileShader(shader)
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    const log = gl.getShaderInfoLog(shader) || 'unknown shader compiler error'
-    gl.deleteShader(shader)
+  if (!shader) {
     throw new OutputCopyError(
-      'ERR_OUTPUT_COPY_SHADER_COMPILE',
-      `Output copy shader compilation failed: ${log}`,
+      'ERR_OUTPUT_COPY_SHADER_CREATE',
+      'Unable to create the output copy shader',
     )
   }
-  return shader
+  try {
+    gl.shaderSource(shader, source)
+    gl.compileShader(shader)
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      const log = gl.getShaderInfoLog(shader) || 'unknown shader compiler error'
+      throw new OutputCopyError(
+        'ERR_OUTPUT_COPY_SHADER_COMPILE',
+        `Output copy shader compilation failed: ${log}`,
+      )
+    }
+    return shader
+  } catch (error) {
+    try {
+      gl.deleteShader(shader)
+    } catch {
+      // Preserve the original compilation failure.
+    }
+    throw error
+  }
 }
 
 function createTexelFetchFallback(gl) {
@@ -81,6 +95,12 @@ function createTexelFetchFallback(gl) {
       vertex = compileShader(gl, gl.VERTEX_SHADER, TEXEL_FETCH_VERTEX_SHADER)
       fragment = compileShader(gl, gl.FRAGMENT_SHADER, TEXEL_FETCH_FRAGMENT_SHADER)
       nextProgram = gl.createProgram()
+      if (!nextProgram) {
+        throw new OutputCopyError(
+          'ERR_OUTPUT_COPY_PROGRAM_CREATE',
+          'Unable to create the output copy fallback program',
+        )
+      }
       gl.attachShader(nextProgram, vertex)
       gl.attachShader(nextProgram, fragment)
       gl.linkProgram(nextProgram)
@@ -93,6 +113,12 @@ function createTexelFetchFallback(gl) {
       }
       const nextLocation = gl.getUniformLocation(nextProgram, 'u_source')
       nextVao = gl.createVertexArray()
+      if (!nextVao) {
+        throw new OutputCopyError(
+          'ERR_OUTPUT_COPY_VERTEX_ARRAY_CREATE',
+          'Unable to create the output copy fallback vertex array',
+        )
+      }
       program = nextProgram
       sourceLocation = nextLocation
       vao = nextVao

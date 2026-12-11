@@ -1664,3 +1664,118 @@ test('production fallback deletes partial program when createVertexArray throws 
   )
   assert.equal(calls.filter((call) => call[0] === 'deleteVertexArray').length, 1)
 })
+
+test('production fallback deletes the partial program when createVertexArray returns null and retries cleanly', () => {
+  const { calls, gl } = createFallbackGL()
+  let nextProgramId = 0
+  let failVaoOnce = true
+  gl.createProgram = () => {
+    const prog = `copy-program-${++nextProgramId}`
+    calls.push(['createProgram', prog])
+    return prog
+  }
+  const origCreateVao = gl.createVertexArray
+  gl.createVertexArray = () => {
+    if (failVaoOnce) {
+      failVaoOnce = false
+      calls.push(['createVertexArray', null])
+      return null
+    }
+    return origCreateVao()
+  }
+
+  const copier = createOutputCopier({
+    createTexture: () => ({ tex: 'cgl-output' }),
+    destroyTexture: () => {},
+    gl,
+  })
+  copier.resize(12, 7)
+
+  assert.throws(
+    () => copier.copy({ format: 'rgba8', handle: 'rgba8-source', height: 7, width: 12 }),
+    /fallback vertex array/,
+  )
+  assert.deepEqual(
+    calls.filter((call) => call[0] === 'deleteProgram'),
+    [['deleteProgram', 'copy-program-1']],
+    'a null vertex array must delete the partial fallback program',
+  )
+  assert.equal(
+    calls.filter((call) => call[0] === 'drawArrays').length,
+    0,
+    'a null vertex array must leave the fallback not ready',
+  )
+
+  copier.copy({ format: 'rgba8', handle: 'rgba8-source', height: 7, width: 12 })
+  assert.deepEqual(
+    calls.filter((call) => call[0] === 'createProgram'),
+    [
+      ['createProgram', 'copy-program-1'],
+      ['createProgram', 'copy-program-2'],
+    ],
+    'retry must re-initialize the fallback program',
+  )
+  assert.deepEqual(
+    calls.filter((call) => call[0] === 'bindVertexArray'),
+    [['bindVertexArray', 'copy-vao']],
+    'retry must bind the newly created non-null VAO before drawing',
+  )
+  assert.equal(calls.filter((call) => call[0] === 'drawArrays').length, 1)
+
+  copier.dispose()
+  assert.deepEqual(
+    calls.filter((call) => call[0] === 'deleteProgram'),
+    [
+      ['deleteProgram', 'copy-program-1'],
+      ['deleteProgram', 'copy-program-2'],
+    ],
+  )
+  assert.equal(calls.filter((call) => call[0] === 'deleteVertexArray').length, 1)
+})
+
+test('production fallback deletes the partial shader when shaderSource throws and retries cleanly', () => {
+  const { calls, gl } = createFallbackGL()
+  let failSourceOnce = true
+  const origShaderSource = gl.shaderSource
+  gl.shaderSource = (...args) => {
+    if (failSourceOnce) {
+      failSourceOnce = false
+      throw new Error('shaderSource failed')
+    }
+    return origShaderSource(...args)
+  }
+
+  const copier = createOutputCopier({
+    createTexture: () => ({ tex: 'cgl-output' }),
+    destroyTexture: () => {},
+    gl,
+  })
+  copier.resize(12, 7)
+
+  assert.throws(
+    () => copier.copy({ format: 'rgba8', handle: 'rgba8-source', height: 7, width: 12 }),
+    /shaderSource failed/,
+  )
+  const createdShaders = calls.filter((call) => call[0] === 'createShader').map((call) => call[2])
+  assert.deepEqual(
+    calls.filter((call) => call[0] === 'deleteShader').map((call) => call[1]),
+    createdShaders,
+    'a failed shaderSource call must delete every allocated shader',
+  )
+  assert.equal(
+    calls.filter((call) => call[0] === 'createProgram').length,
+    0,
+    'a failed shaderSource call must not allocate a program',
+  )
+
+  copier.copy({ format: 'rgba8', handle: 'rgba8-source', height: 7, width: 12 })
+  assert.deepEqual(
+    calls.filter((call) => call[0] === 'bindVertexArray'),
+    [['bindVertexArray', 'copy-vao']],
+    'retry must bind the newly created non-null VAO before drawing',
+  )
+  assert.equal(calls.filter((call) => call[0] === 'drawArrays').length, 1)
+
+  copier.dispose()
+  assert.equal(calls.filter((call) => call[0] === 'deleteProgram').length, 1)
+})
