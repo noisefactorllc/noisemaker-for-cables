@@ -91,6 +91,16 @@ const waitForCdpPageTarget = async (url, message, timeout = 90_000) => {
 const terminalLines = []
 const consoleErrors = []
 const pageErrors = []
+// Saved-project editor instances keep their own output and stage times, so a
+// failure in a later instance records that instance, not only the first editor.
+const projectDiagnostics = { instances: [], reducedPatch: null, reducedSnapshot: null }
+const instanceSummary = (instance) => ({
+  attempt: instance.attempt,
+  label: instance.label,
+  port: instance.port,
+  stagesMs: instance.stagesMs,
+  terminalLines: instance.terminalLines.slice(-120),
+})
 const driverPerformanceNotices = []
 // Chromium's GPU feature status and devices, read over CDP once the editor is
 // up, so a run that cannot create a WebGL context records why.
@@ -129,6 +139,12 @@ const emitErrorAnnotations = (error) => {
     `consoleErrors: ${JSON.stringify(consoleErrors.slice(-10))}`,
     `pageErrors: ${JSON.stringify(pageErrors.slice(-10))}`,
   ]
+  const lastInstance = projectDiagnostics.instances.at(-1)
+  if (lastInstance) {
+    detail.push(`projectInstance: ${JSON.stringify({ ...instanceSummary(lastInstance), terminalLines: lastInstance.terminalLines.slice(-40) })}`)
+  }
+  if (projectDiagnostics.reducedPatch) detail.push(`reducedPatch: ${JSON.stringify(projectDiagnostics.reducedPatch)}`)
+  if (projectDiagnostics.reducedSnapshot) detail.push(`reducedSnapshot: ${JSON.stringify(projectDiagnostics.reducedSnapshot)}`)
   for (const line of detail) {
     // Keep each annotation under the ~3.5KB limit.
     for (let i = 0; i < line.length; i += 3000) {
@@ -949,12 +965,16 @@ try {
   // Each attempt listens on its own port, so a retry never meets a DevTools
   // socket an earlier attempt's process left behind. Instances use base ports a
   // step apart, so the attempt offsets never collide with another instance.
-  const bootProjectInstance = async (patchPath, basePort) => {
+  const bootProjectInstance = async (patchPath, basePort, label) => {
     let lastError
     for (let attempt = 1; attempt <= 3; attempt += 1) {
       const cdpPort = basePort + (attempt - 1) * 10
       const profile = await mkdtemp(join(tmpdir(), 'noisemaker-cables-project-profile-'))
       const terminalLines = []
+      const record = { attempt, label, port: cdpPort, stagesMs: {}, terminalLines }
+      projectDiagnostics.instances.push(record)
+      const spawnedAt = Date.now()
+      const reached = (stage) => { record.stagesMs[stage] = Date.now() - spawnedAt }
       const url = `http://127.0.0.1:${cdpPort}`
       const child = spawn(executable, [
         `--patch=${patchPath}`,
@@ -979,13 +999,16 @@ try {
           const response = await fetch(`${url}/json/version`, { signal: AbortSignal.timeout(5_000) })
           return response.ok
         }, 'reloaded saved project did not expose CDP', 90_000)
+        reached('version')
         await waitForCdpPageTarget(url, 'reloaded saved project did not expose an editor page target')
+        reached('pageTarget')
         browser = await connectOverCDPWithRetry(
           url,
           'reloaded saved project DevTools endpoint did not accept the CDP connection',
           [60_000, 120_000, 120_000],
           10_000,
         )
+        reached('connect')
         const page = await waitFor(
           () => browser.contexts()[0].pages()[0],
           'reloaded editor page did not open',
@@ -998,6 +1021,8 @@ try {
           () => frame.evaluate(() => Boolean(globalThis.gui?.corePatch)),
           'reloaded patch runtime did not initialize',
         )
+        reached('runtime')
+        console.error(`[smoke] ${label} instance on port ${cdpPort} (attempt ${attempt}) reached ${JSON.stringify(record.stagesMs)} ms after spawn`)
         const readProgramState = async () => frame.evaluate(() => {
           const program = gui.corePatch().getOpsByObjName('Ops.Extension.Noisemaker.Program')[0]
           if (!program) return null
@@ -1038,7 +1063,7 @@ try {
   const reloadCdpPort = cdpPort + 1
   let savedProjectReload
   console.error('[smoke] booting reload instance')
-  let instance = await bootProjectInstance(reloadPatchPath, reloadCdpPort)
+  let instance = await bootProjectInstance(reloadPatchPath, reloadCdpPort, 'reload')
   try {
     const reloadedState = await waitFor(async () => {
       const state = await instance.readProgramState()
@@ -1096,25 +1121,67 @@ try {
         }
       }
     }
-    await writeFile(reloadPatchPath, `${JSON.stringify(reducedProject, null, 2)}\n`)
+    const reducedText = `${JSON.stringify(reducedProject, null, 2)}\n`
+    await writeFile(reloadPatchPath, reducedText)
+    projectDiagnostics.reducedPatch = {
+      opsWritten: reducedProject.ops.map((op) => op.objName),
+      writtenSha256: digest(reducedText),
+    }
   } finally {
     if (instance.browser) await instance.browser.close().catch(() => {})
     await stopChild(instance.child)
     await removeTemporaryDirectory(instance.profile)
   }
 
+  // The reload instance was still open on this file when the reduced project
+  // was written. Record the file the reduced instance opens.
+  if (projectDiagnostics.reducedPatch) {
+    const reducedBytes = await readFile(reloadPatchPath)
+    let opsBeforeBoot = null
+    try {
+      opsBeforeBoot = JSON.parse(reducedBytes.toString('utf8')).ops?.map((op) => op.objName ?? null) ?? null
+    } catch (error) {
+      opsBeforeBoot = `unparsable: ${String(error?.message ?? error).slice(0, 200)}`
+    }
+    Object.assign(projectDiagnostics.reducedPatch, { beforeBootSha256: digest(reducedBytes), opsBeforeBoot })
+    console.error(`[smoke] reduced patch ${JSON.stringify(projectDiagnostics.reducedPatch)}`)
+  }
+
   console.error('[smoke] booting reduced instance')
-  const reducedInstance = await bootProjectInstance(reloadPatchPath, reloadCdpPort + 1)
+  const reducedInstance = await bootProjectInstance(reloadPatchPath, reloadCdpPort + 1, 'reduced')
   let savedProjectRemoval
   try {
-    const reducedState = await waitFor(() => reducedInstance.frame.evaluate(() => {
-      const mainLoop = gui.corePatch().getOpsByObjName('Ops.Gl.MainLoop_v2').length
-      if (mainLoop !== 1) return null
-      return {
-        noisemakerOps: gui.corePatch().getOpsByObjName('Ops.Extension.Noisemaker.Program').length,
-        mainLoop,
-      }
-    }), 'reduced saved project did not load its remaining ops')
+    const reducedWaitStarted = Date.now()
+    let reducedState
+    try {
+      reducedState = await waitFor(() => reducedInstance.frame.evaluate(() => {
+        const mainLoop = gui.corePatch().getOpsByObjName('Ops.Gl.MainLoop_v2').length
+        if (mainLoop !== 1) return null
+        return {
+          noisemakerOps: gui.corePatch().getOpsByObjName('Ops.Extension.Noisemaker.Program').length,
+          mainLoop,
+        }
+      }), 'reduced saved project did not load its remaining ops')
+    } catch (error) {
+      // Record what the editor holds when the wait ends: no patch, a patch
+      // still loading, or a loaded patch without the expected ops.
+      projectDiagnostics.reducedSnapshot = await Promise.race([
+        reducedInstance.frame.evaluate(() => {
+          const patch = globalThis.gui?.corePatch?.()
+          if (!patch) return { patch: false }
+          const objNames = (patch.ops ?? []).map((op) => op.objName)
+          let loadingProgress = null
+          try {
+            loadingProgress = patch.loading?.getProgress?.() ?? null
+          } catch {}
+          return { loadingProgress, objNames: objNames.slice(0, 40), opCount: objNames.length, patch: true }
+        }),
+        sleep(10_000).then(() => ({ evaluateTimedOut: true })),
+      ]).catch((snapshotError) => ({ evaluateError: String(snapshotError?.message ?? snapshotError).slice(0, 300) }))
+      projectDiagnostics.reducedSnapshot.waitedMs = Date.now() - reducedWaitStarted
+      throw error
+    }
+    console.error(`[smoke] reduced instance held its remaining ops ${Date.now() - reducedWaitStarted} ms after its patch runtime initialized`)
     assert.equal(reducedState.noisemakerOps, 0, 'reduced saved project still contains the Noisemaker op')
     assert.equal(reducedState.mainLoop, 1, 'reduced saved project lost its other ops')
     const reducedTerminalErrors = renderErrorsIn(reducedInstance.terminalLines)
@@ -1142,7 +1209,7 @@ try {
   }
   await writeFile(upgradePatchPath, `${JSON.stringify(upgradedProject, null, 2)}\n`)
   console.error('[smoke] booting legacy-parameter instance')
-  const upgradeInstance = await bootProjectInstance(upgradePatchPath, reloadCdpPort + 2)
+  const upgradeInstance = await bootProjectInstance(upgradePatchPath, reloadCdpPort + 2, 'legacy-parameter')
   let savedProjectUpgrade
   try {
     const upgradedState = await waitFor(async () => {
@@ -1239,6 +1306,9 @@ try {
       error: error && error.message ? error.message : String(error),
       stack: error && error.stack ? error.stack : null,
       consoleErrors, pageErrors, gpuInfo, terminalLines: terminalLines.slice(-200),
+      projectInstances: projectDiagnostics.instances.map(instanceSummary),
+      reducedPatch: projectDiagnostics.reducedPatch,
+      reducedSnapshot: projectDiagnostics.reducedSnapshot,
     }, null, 2)}\n`)
   } catch {}
   process.exitCode = 1
