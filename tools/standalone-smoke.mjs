@@ -99,6 +99,7 @@ const instanceSummary = (instance) => ({
   label: instance.label,
   port: instance.port,
   stagesMs: instance.stagesMs,
+  teardownMs: instance.teardownMs,
   terminalLines: instance.terminalLines.slice(-120),
 })
 const driverPerformanceNotices = []
@@ -971,7 +972,8 @@ try {
       const cdpPort = basePort + (attempt - 1) * 10
       const profile = await mkdtemp(join(tmpdir(), 'noisemaker-cables-project-profile-'))
       const terminalLines = []
-      const record = { attempt, label, port: cdpPort, stagesMs: {}, terminalLines }
+      const terminalTimeline = []
+      const record = { attempt, label, port: cdpPort, stagesMs: {}, teardownMs: null, terminalLines, terminalTimeline }
       projectDiagnostics.instances.push(record)
       const spawnedAt = Date.now()
       const reached = (stage) => { record.stagesMs[stage] = Date.now() - spawnedAt }
@@ -988,7 +990,13 @@ try {
       })
       for (const stream of [child.stdout, child.stderr]) {
         stream.setEncoding('utf8')
-        stream.on('data', (chunk) => terminalLines.push(...chunk.split(/\r?\n/).filter(Boolean)))
+        stream.on('data', (chunk) => {
+          const arrivedMs = Date.now() - spawnedAt
+          for (const line of chunk.split(/\r?\n/).filter(Boolean)) {
+            terminalLines.push(line)
+            terminalTimeline.push([arrivedMs, line])
+          }
+        })
       }
       let browser
       let frame
@@ -1036,7 +1044,7 @@ try {
             width: texture?.width,
           }
         })
-        return { browser, child, frame, profile, readProgramState, terminalLines }
+        return { browser, child, frame, profile, readProgramState, record, terminalLines }
       } catch (error) {
         // Sandboxed or cold-start hosts can exceed the default 30 s CDP wait;
         // surface the instance's own output before failing or retrying.
@@ -1059,6 +1067,25 @@ try {
     join(reloadRoot, 'Ops.Extension.Noisemaker'),
     { recursive: true },
   )
+  // Close a project instance and record how long each teardown step takes,
+  // with the editor's own output and when each line arrived after spawn.
+  const closeProjectInstance = async (instance) => {
+    const { record } = instance
+    record.teardownMs = {}
+    const step = async (name, action) => {
+      const started = Date.now()
+      try {
+        await action()
+      } finally {
+        record.teardownMs[name] = Date.now() - started
+      }
+    }
+    if (instance.browser) await step('browserClose', () => instance.browser.close().catch(() => {}))
+    await step('stopChild', () => stopChild(instance.child))
+    await step('removeProfile', () => removeTemporaryDirectory(instance.profile))
+    const output = record.terminalTimeline.slice(-80).map(([ms, line]) => `  +${ms} ${line.slice(0, 240)}`)
+    console.error(`[smoke] ${record.label} instance teardown ${JSON.stringify(record.teardownMs)} ms; editor output (ms after spawn):\n${output.join('\n')}`)
+  }
   const reloadPatchSha256 = digest(await readFile(reloadPatchPath))
   const reloadCdpPort = cdpPort + 1
   let savedProjectReload
@@ -1128,9 +1155,7 @@ try {
       writtenSha256: digest(reducedText),
     }
   } finally {
-    if (instance.browser) await instance.browser.close().catch(() => {})
-    await stopChild(instance.child)
-    await removeTemporaryDirectory(instance.profile)
+    await closeProjectInstance(instance)
   }
 
   // The reload instance was still open on this file when the reduced project
@@ -1188,9 +1213,7 @@ try {
     assertNoRenderErrors(reducedTerminalErrors, 'the reduced saved project logged errors on reload')
     savedProjectRemoval = { noisemakerOps: reducedState.noisemakerOps, mainLoop: reducedState.mainLoop, opCount: reducedState.opCount }
   } finally {
-    if (reducedInstance.browser) await reducedInstance.browser.close().catch(() => {})
-    await stopChild(reducedInstance.child)
-    await removeTemporaryDirectory(reducedInstance.profile)
+    await closeProjectInstance(reducedInstance)
   }
 
   // Saved-project upgrade: a project saved against an older parameter surface
@@ -1226,9 +1249,7 @@ try {
       ready: upgradedState.ready,
     }
   } finally {
-    if (upgradeInstance.browser) await upgradeInstance.browser.close().catch(() => {})
-    await stopChild(upgradeInstance.child)
-    await removeTemporaryDirectory(upgradeInstance.profile)
+    await closeProjectInstance(upgradeInstance)
   }
   console.error('[smoke] removing reload tree')
   await removeTemporaryDirectory(reloadRoot)
