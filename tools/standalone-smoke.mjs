@@ -1088,6 +1088,26 @@ try {
   }
   const reloadPatchSha256 = digest(await readFile(reloadPatchPath))
   const reloadCdpPort = cdpPort + 1
+  // Hold the first editor's render loop while the saved-project editors run.
+  // Every editor on a runner without a GPU draws through one shared software
+  // device, so a running first editor queues its frames ahead of each later
+  // editor's load and teardown. The frame counts show the loop ran before the
+  // hold and stood still during it.
+  const firstEditorFrames = () => frame.evaluate(() => {
+    const patch = gui.corePatch()
+    for (const method of ['pause', 'resume', 'getFrameNum']) {
+      if (typeof patch[method] !== 'function') throw new Error(`patch.${method} is unavailable`)
+    }
+    return patch.getFrameNum()
+  })
+  const firstEditorHold = { framesBefore: await firstEditorFrames() }
+  await sleep(2_000)
+  firstEditorHold.framesAfterTwoSeconds = await firstEditorFrames()
+  await frame.evaluate(() => gui.corePatch().pause())
+  // A frame already scheduled when the hold starts may still run.
+  await sleep(500)
+  firstEditorHold.framesAtHold = await firstEditorFrames()
+  console.error(`[smoke] first editor held for the saved-project editors ${JSON.stringify(firstEditorHold)}`)
   let savedProjectReload
   console.error('[smoke] booting reload instance')
   let instance = await bootProjectInstance(reloadPatchPath, reloadCdpPort, 'reload')
@@ -1250,6 +1270,13 @@ try {
     }
   } finally {
     await closeProjectInstance(upgradeInstance)
+  }
+  firstEditorHold.framesAtRelease = await firstEditorFrames()
+  await frame.evaluate(() => gui.corePatch().resume())
+  console.error(`[smoke] first editor released ${JSON.stringify(firstEditorHold)}`)
+  if (typeof firstEditorHold.framesAtHold === 'number') {
+    assert.equal(firstEditorHold.framesAtRelease, firstEditorHold.framesAtHold,
+      'the first editor rendered while the saved-project editors ran')
   }
   console.error('[smoke] removing reload tree')
   await removeTemporaryDirectory(reloadRoot)
