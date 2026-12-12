@@ -1,5 +1,5 @@
 /* render/pointsEmit */
-var n=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var t=new n({name:"Points Emit",func:"pointsEmit",namespace:"render",tags:["agents"],description:"Initialize and maintain agent state for particle systems",globals:{stateSize:{type:"int",default:256,min:64,max:2048,uniform:"stateSize",ui:{label:"state size",control:"dropdown"},choices:{x64:64,x128:128,x256:256,x512:512,x1024:1024,x2048:2048},randChoices:[64,128,256,512]},layout:{type:"int",default:0,uniform:"layout",ui:{label:"layout",control:"dropdown",resetOnChange:!0},choices:{random:0,grid:1,center:2,ring:3,clusters:4,spiral:5}},seed:{type:"int",default:0,min:0,max:100,uniform:"seed",ui:{label:"seed",control:"slider",resetOnChange:!0}},attrition:{type:"float",default:0,min:0,max:10,uniform:"attrition",ui:{label:"attrition",control:"slider"}},resetState:{type:"boolean",default:!1,uniform:"resetState",ui:{control:"button",buttonLabel:"reset",label:"reset"}}},textures:{global_xyz:{width:{param:"stateSize",default:256},height:{param:"stateSize",default:256},format:"rgba32f"},global_vel:{width:{param:"stateSize",default:256},height:{param:"stateSize",default:256},format:"rgba32f"},global_rgba:{width:{param:"stateSize",default:256},height:{param:"stateSize",default:256},format:"rgba8"}},outputXyz:"global_xyz",outputVel:"global_vel",outputRgba:"global_rgba",passes:[{name:"init",program:"init",drawBuffers:3,inputs:{xyzTex:"global_xyz",velTex:"global_vel",rgbaTex:"global_rgba",inputTex:"inputTex"},uniforms:{layoutMode:"layout",attrition:"attrition",resetState:"resetState"},outputs:{outXYZ:"global_xyz",outVel:"global_vel",outRGBA:"global_rgba"}},{name:"passthrough",program:"passthrough",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}]});var s={init:{glsl:`#version 300 es
+var o=class{constructor(t={}){this.state={},this.uniforms={};let e=t&&typeof t=="object"?t:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(t){return this._configOnUpdate?this._configOnUpdate.call(this,t):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(t){return this._configAsyncInit?this._configAsyncInit.call(this,t):Promise.resolve()}};var n=new o({name:"Points Emit",namespace:"render",func:"pointsEmit",description:"Initialize and maintain agent state for particle systems",tags:["agents"],globals:{stateSize:{type:"int",default:256,min:64,max:2048,uniform:"stateSize",ui:{label:"state size",control:"dropdown"},choices:{x64:64,x128:128,x256:256,x512:512,x1024:1024,x2048:2048},randChoices:[64,128,256,512]},layout:{type:"int",default:0,uniform:"layout",ui:{label:"layout",control:"dropdown",resetOnChange:!0},choices:{random:0,grid:1,center:2,ring:3,clusters:4,spiral:5}},seed:{type:"int",default:0,min:0,max:100,uniform:"seed",ui:{label:"seed",control:"slider",resetOnChange:!0}},attrition:{type:"float",default:0,min:0,max:10,uniform:"attrition",ui:{label:"attrition",control:"slider"}},resetState:{type:"boolean",default:!1,uniform:"resetState",ui:{control:"button",buttonLabel:"reset",label:"reset"}},heightTex:{type:"surface",default:"none",colorModeUniform:"fieldActive",unset:"chain",ui:{label:"height map",category:"input",control:"surface"}},diffuseTex:{type:"surface",default:"none",colorModeUniform:"diffuseActive",unset:"chain",ui:{label:"diffuse map",category:"input",control:"surface"}}},passes:[{name:"init",program:"init",drawBuffers:3,inputs:{xyzTex:"global_xyz",velTex:"global_vel",rgbaTex:"global_rgba",inputTex:"inputTex",diffuseTex:"diffuseTex"},uniforms:{layoutMode:"layout",attrition:"attrition",resetState:"resetState"},outputs:{outXYZ:"global_xyz",outVel:"global_vel",outRGBA:"global_rgba"}},{name:"passthrough",program:"passthrough",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}],textures:{global_xyz:{width:{param:"stateSize",default:256},height:{param:"stateSize",default:256},format:"rgba32f"},global_vel:{width:{param:"stateSize",default:256},height:{param:"stateSize",default:256},format:"rgba32f"},global_rgba:{width:{param:"stateSize",default:256},height:{param:"stateSize",default:256},format:"rgba8"}},outputXyz:"global_xyz",outputVel:"global_vel",outputRgba:"global_rgba",tiling:"none",tilingReason:"writes shared particle state buffers (global_xyz, global_vel, global_rgba)",cooperatingGroups:[{group:"particles",role:"owner",resources:{global_xyz:"read-write",global_vel:"read-write",global_rgba:"read-write"}}]});var i={init:{glsl:`#version 300 es
 precision highp float;
 
 // Standard uniforms
@@ -12,12 +12,14 @@ uniform int stateSize;
 uniform int layoutMode; // 0=Random, 1=Grid, 2=Center, 3=Ring
 uniform float attrition; // Per-frame respawn chance (0-10%)
 uniform bool resetState; // Force all agents to respawn
+uniform float diffuseActive;
 
 // Inputs
 uniform sampler2D xyzTex;
 uniform sampler2D velTex;
 uniform sampler2D rgbaTex;
 uniform sampler2D inputTex;  // Chained input for coloring agents
+uniform sampler2D diffuseTex;
 
 // Outputs (MRT)
 layout(location = 0) out vec4 outXYZ;
@@ -112,12 +114,20 @@ void main() {
         newPos.xy = clamp(newPos.xy, 0.0, 1.0);
     }
     
-    // Sample color from inputTex - use texelFetch to avoid uniform control flow issue
-    ivec2 texDims = textureSize(inputTex, 0);
-    ivec2 texCoord = ivec2(newPos.xy * vec2(texDims));
-    vec4 sampledCol = texelFetch(inputTex, texCoord, 0);
-    // Use sampled color if texture has content (alpha > 0), otherwise white
-    vec4 newCol = (sampledCol.a > 0.0) ? sampledCol : vec4(1.0);
+    // Sample color from diffuseTex when active, otherwise chained inputTex
+    // Use texelFetch to avoid uniform control flow issue
+    vec4 sampledCol;
+    if (diffuseActive > 0.5) {
+        ivec2 dDims = textureSize(diffuseTex, 0);
+        ivec2 dCoord = clamp(ivec2(newPos.xy * vec2(dDims)), ivec2(0), dDims - 1);
+        sampledCol = texelFetch(diffuseTex, dCoord, 0);
+    } else {
+        ivec2 texDims = textureSize(inputTex, 0);
+        ivec2 texCoord = ivec2(newPos.xy * vec2(texDims));
+        sampledCol = texelFetch(inputTex, texCoord, 0);
+    }
+    // Use sampled color when diffuseTex is active or chained input has content (alpha > 0), otherwise white
+    vec4 newCol = (diffuseActive > 0.5 || sampledCol.a > 0.0) ? sampledCol : vec4(1.0);
     
     // Select between spawned values and previous state
     if (needsRespawn) {
@@ -126,11 +136,12 @@ void main() {
         // vel.w = strideRand [-0.5,0.5] for stride variation
         float rotRand = hash(agentSeed + 100u);
         float strideRand = hash(agentSeed + 101u) - 0.5;
-        outXYZ = vec4(newPos, 1.0);
+        // w = 2.0 signals alive and freshly spawned this frame; cleared to 1.0 next frame
+        outXYZ = vec4(newPos, 2.0);
         outVel = vec4(0.0, 0.0, rotRand, strideRand);
         outRGBA = newCol;
     } else {
-        outXYZ = pPos;
+        outXYZ = vec4(pPos.xyz, 1.0);
         outVel = pVel;
         outRGBA = pCol;
     }
@@ -143,6 +154,7 @@ void main() {
     layoutMode: i32,
     attrition: f32,
     resetState: u32,
+    diffuseActive: f32,
 };
 
 // Bindings: uniforms at 0, then textures consecutively (no samplers for textureLoad)
@@ -151,6 +163,7 @@ void main() {
 @group(0) @binding(2) var velTex: texture_2d<f32>;
 @group(0) @binding(3) var rgbaTex: texture_2d<f32>;
 @group(0) @binding(4) var inputTex: texture_2d<f32>;
+@group(0) @binding(5) var diffuseTex: texture_2d<f32>;
 
 struct Outputs {
     @location(0) outXYZ: vec4<f32>,
@@ -243,12 +256,20 @@ fn main(@builtin(position) coord: vec4<f32>) -> Outputs {
         newPos = vec3<f32>(clamp(newPos.xy, vec2<f32>(0.0), vec2<f32>(1.0)), 0.0);
     }
     
-    // Sample color from inputTex - use textureLoad to avoid uniform control flow issue
-    let texDims = textureDimensions(inputTex);
-    let texCoord = vec2<i32>(newPos.xy * vec2<f32>(texDims));
-    let sampledCol = textureLoad(inputTex, texCoord, 0);
-    // Use sampled color if texture has content (alpha > 0), otherwise white
-    let newCol = select(vec4<f32>(1.0), sampledCol, sampledCol.a > 0.0);
+    // Sample color from diffuseTex when active, otherwise chained inputTex
+    // Use textureLoad to avoid uniform control flow issue
+    var sampledCol: vec4<f32>;
+    if (u.diffuseActive > 0.5) {
+        let dDims = textureDimensions(diffuseTex);
+        let dCoord = clamp(vec2<i32>(newPos.xy * vec2<f32>(dDims)), vec2<i32>(0), vec2<i32>(dDims) - vec2<i32>(1));
+        sampledCol = textureLoad(diffuseTex, dCoord, 0);
+    } else {
+        let texDims = textureDimensions(inputTex);
+        let texCoord = vec2<i32>(newPos.xy * vec2<f32>(texDims));
+        sampledCol = textureLoad(inputTex, texCoord, 0);
+    }
+    // Use sampled color when diffuseTex is active or chained input has content (alpha > 0), otherwise white
+    let newCol = select(vec4<f32>(1.0), sampledCol, u.diffuseActive > 0.5 || sampledCol.a > 0.0);
     
     // Select between spawned values and previous state
     if (needsRespawn) {
@@ -257,13 +278,14 @@ fn main(@builtin(position) coord: vec4<f32>) -> Outputs {
         // vel.w = strideRand [-0.5,0.5] for stride variation
         let rotRand = hash(agentSeed + 100u);
         let strideRand = hash(agentSeed + 101u) - 0.5;
+        // w = 2.0 signals alive and freshly spawned this frame; cleared to 1.0 next frame
         return Outputs(
-            vec4<f32>(newPos, 1.0),
+            vec4<f32>(newPos, 2.0),
             vec4<f32>(0.0, 0.0, rotRand, strideRand),
             newCol
         );
     } else {
-        return Outputs(pPos, pVel, pCol);
+        return Outputs(vec4<f32>(pPos.xyz, 1.0), pVel, pCol);
     }
 }
 `},passthrough:{glsl:`#version 300 es
@@ -293,7 +315,7 @@ fn main(in: VertexOutput) -> @location(0) vec4f {
     // uv has a bottom-left origin, so it is flipped vertically.
     return textureSample(inputTex, inputTexSampler, vec2f(in.uv.x, 1.0 - in.uv.y));
 }
-`}},o=`# pointsEmit
+`}},s=`# pointsEmit
 
 Initialize and maintain agent state for particle systems
 
@@ -313,6 +335,8 @@ This is the starting point for all agent-based effects. It creates and manages t
 | seed | int | 0 | 0-100 | Seed |
 | attrition | float | 0 | 0-10 | Attrition |
 | resetState | boolean | false | - | State |
+| heightTex | surface | none | - | Height map forwarded down the particle pipeline (unset reads chained input) |
+| diffuseTex | surface | none | - | Diffuse map forwarded down the particle pipeline (unset reads chained input) |
 
 ## Notes
 
@@ -339,4 +363,4 @@ noise()
 
 render(o0)
 \`\`\`
-`;if(t&&Object.keys(s).length>0){t.shaders||(t.shaders={});for(let[a,e]of Object.entries(s))t.shaders[a]={...e}}t&&o&&(t.help=o);var d="render/pointsEmit",p="render",c="pointsEmit",f=t;export{f as default,d as effectId,c as effectName,o as help,p as namespace};
+`;if(n&&Object.keys(i).length>0){n.shaders||(n.shaders={});for(let[a,t]of Object.entries(i))n.shaders[a]={...t}}n&&s&&(n.help=s);var f="render/pointsEmit",c="render",p="pointsEmit",h=n;export{h as default,f as effectId,p as effectName,s as help,c as namespace};

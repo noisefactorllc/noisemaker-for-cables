@@ -1,5 +1,5 @@
 /* mixer/mashup */
-var r=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var a=8,l=(()=>{let t={layers:{slot:0,components:"x"},smoothness:{slot:0,components:"y"},resolution:{slot:0,components:"zw"}};for(let e=0;e<a;e++){let s=1+Math.floor(e/4),u="xyzw"[e%4];t[`layer${e}_active`]={slot:s,components:u}}return t})(),d=(()=>{let t={source:"source"};for(let e=0;e<a;e++)t[`layer${e}_tex`]=`layer${e}_tex`;return t})(),n=new r({name:"Mashup",namespace:"mixer",func:"mashup",tags:["blend"],description:"Posterize a control input by luminance and route each band to a different surface",uniformLayout:l,globals:{source:{type:"surface",default:"none",ui:{label:"input"}},layers:{type:"int",default:4,uniform:"layers",min:2,max:a,step:1,ui:{label:"layers",control:"slider"}},smoothness:{type:"float",default:.1,uniform:"smoothness",min:0,max:.5,zero:0,ui:{label:"smoothness",control:"slider"}},...c()},defaultProgram:`search mixer, synth
+var r=class{constructor(t={}){this.state={},this.uniforms={};let e=t&&typeof t=="object"?t:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(t){return this._configOnUpdate?this._configOnUpdate.call(this,t):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(t){return this._configAsyncInit?this._configAsyncInit.call(this,t):Promise.resolve()}};var n=new r({name:"Mashup",namespace:"mixer",func:"mashup",description:"Posterize a control input by luminance and route each band to a different surface",tags:["blend"],globals:{baseTex:{type:"surface",default:"none",unset:"black",ui:{label:"input",control:"surface",category:"input"}},layers:{type:"int",default:4,uniform:"layers",min:2,max:8,step:1,ui:{label:"layers",control:"slider"}},smoothness:{type:"float",default:.1,uniform:"smoothness",min:0,max:.5,zero:0,ui:{label:"smoothness",control:"slider"}},layer0Tex:{type:"surface",default:"none",colorModeUniform:"layer0_active",unset:"own",ui:{label:"layer 1 source",category:"input",enabledBy:{param:"layers",gt:0},control:"surface"}},layer1Tex:{type:"surface",default:"none",colorModeUniform:"layer1_active",unset:"own",ui:{label:"layer 2 source",category:"input",enabledBy:{param:"layers",gt:1},control:"surface"}},layer2Tex:{type:"surface",default:"none",colorModeUniform:"layer2_active",unset:"own",ui:{label:"layer 3 source",category:"input",enabledBy:{param:"layers",gt:2},control:"surface"}},layer3Tex:{type:"surface",default:"none",colorModeUniform:"layer3_active",unset:"own",ui:{label:"layer 4 source",category:"input",enabledBy:{param:"layers",gt:3},control:"surface"}},layer4Tex:{type:"surface",default:"none",colorModeUniform:"layer4_active",unset:"own",ui:{label:"layer 5 source",category:"input",enabledBy:{param:"layers",gt:4},control:"surface"}},layer5Tex:{type:"surface",default:"none",colorModeUniform:"layer5_active",unset:"own",ui:{label:"layer 6 source",category:"input",enabledBy:{param:"layers",gt:5},control:"surface"}},layer6Tex:{type:"surface",default:"none",colorModeUniform:"layer6_active",unset:"own",ui:{label:"layer 7 source",category:"input",enabledBy:{param:"layers",gt:6},control:"surface"}},layer7Tex:{type:"surface",default:"none",colorModeUniform:"layer7_active",unset:"own",ui:{label:"layer 8 source",category:"input",enabledBy:{param:"layers",gt:7},control:"surface"}}},passes:[{name:"render",program:"mashup",inputs:{source:"baseTex",layer0_tex:"layer0Tex",layer1_tex:"layer1Tex",layer2_tex:"layer2Tex",layer3_tex:"layer3Tex",layer4_tex:"layer4Tex",layer5_tex:"layer5Tex",layer6_tex:"layer6Tex",layer7_tex:"layer7Tex"},outputs:{fragColor:"outputTex"}}],uniformLayout:{layers:{slot:0,components:"x"},smoothness:{slot:0,components:"y"},resolution:{slot:0,components:"zw"},layer0_active:{slot:1,components:"x"},layer1_active:{slot:1,components:"y"},layer2_active:{slot:1,components:"z"},layer3_active:{slot:1,components:"w"},layer4_active:{slot:2,components:"x"},layer5_active:{slot:2,components:"y"},layer6_active:{slot:2,components:"z"},layer7_active:{slot:2,components:"w"}},defaultProgram:`search mixer, synth
 
 noise(
   type: constant,
@@ -27,14 +27,14 @@ gradient(
   .write(o3)
 
 mashup(
-  source: read(o3),
+  baseTex: read(o3),
   layers: 3,
   smoothness: 0.22,
-  layer0_tex: read(o0),
-  layer1_tex: read(o1),
-  layer2_tex: read(o2)
+  layer0Tex: read(o0),
+  layer1Tex: read(o1),
+  layer2Tex: read(o2)
 )
-  .write(o4)`,passes:[{name:"render",program:"mashup",inputs:d,outputs:{fragColor:"outputTex"}}]});function c(){let t={};for(let e=0;e<a;e++){let s={enabledBy:{param:"layers",gt:e}};t[`layer${e}_tex`]={type:"surface",default:"none",colorModeUniform:`layer${e}_active`,ui:{label:`layer ${e+1} source`,category:`layer ${e+1}`,...s}}}return t}var o={mashup:{glsl:`/*
+  .write(o4)`,tiling:"exact",loopLevel:"exact",paramAliases:{source:"baseTex",layer0_tex:"layer0Tex",layer1_tex:"layer1Tex",layer2_tex:"layer2Tex",layer3_tex:"layer3Tex",layer4_tex:"layer4Tex",layer5_tex:"layer5Tex",layer6_tex:"layer6Tex",layer7_tex:"layer7Tex"}});var o={mashup:{glsl:`/*
  * Mashup \u2014 GLSL fragment shader
  *
  * Posterize the control input (source) by luminance into \`layers\` equal
@@ -223,19 +223,19 @@ fn main(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
 
     return result;
 }
-`}},i=`# mixer/mashup
+`}},s=`# mixer/mashup
 
 Posterize one control input by luminance and route each gray-level band to a different engine surface \u2014 a "mega mixer" that mashes up to eight sources together, driven by a single grayscale control.
 
 ## Overview
 
-Mashup reads the luminance of its **input** (the \`source\` slot) and divides the \`0\u20261\` range into \`layers\` equal bands. Each band shows a different surface: the darkest band shows \`layer 1\`, the brightest shows the last layer. The \`smoothness\` control feathers each band boundary so adjacent sources cross-fade instead of meeting at a hard edge.
+Mashup reads the luminance of its **input** (the \`baseTex\` slot) and divides the \`0\u20261\` range into \`layers\` equal bands. Each band shows a different surface: the darkest band shows \`layer 1\`, the brightest shows the last layer. The \`smoothness\` control feathers each band boundary so adjacent sources cross-fade instead of meeting at a hard edge.
 
 It is the luminance-driven cousin of [\`synth/remap\`](../../synth/remap): where Remap routes engine surfaces to *polygon zones*, Mashup routes them to *gray-level bands*. Like Remap, every source \u2014 including the control input \u2014 is an explicit slot wired in DSL with \`read(oN)\`. A band whose layer source is left unwired falls back to showing the control input.
 
 ## Usage
 
-Mashup is a starter: wire the control into \`source\` and each band into its \`layerN_tex\` slot.
+Mashup is a starter: wire the control into \`baseTex\` and each band into its \`layer<N>Tex\` slot.
 
 \`\`\`
 noise(ridges: true).write(o0)
@@ -243,22 +243,22 @@ solid(color: #ee3322).write(o1)
 solid(color: #2266cc).write(o2)
 gradient().write(o3)
 
-mashup(layers: 3, source: read(o3), layer0_tex: read(o0), layer1_tex: read(o1), layer2_tex: read(o2))
+mashup(layers: 3, baseTex: read(o3), layer0Tex: read(o0), layer1Tex: read(o1), layer2Tex: read(o2))
   .write(o4)
 \`\`\`
 
-The \`source\` input is only sampled for its luminance \u2014 its color never shows directly unless a band's layer source is unwired.
+The \`baseTex\` input is only sampled for its luminance \u2014 its color never shows directly unless a band's layer source is unwired.
 
 ## Parameters
 
 ### General
-- **Input** (\`source\`): the control surface whose luminance is posterized into bands. Wire with \`source: read(oN)\`.
+- **Input** (\`baseTex\`): the control surface whose luminance is posterized into bands. Wire with \`baseTex: read(oN)\`.
 - **Layers**: how many luminance bands to posterize the control into (2\u20138). With N layers the boundaries fall at \`1/N, 2/N, \u2026\`. Layer slots above the current count are greyed out.
 - **Smoothness**: half-width of the cross-fade applied at every band boundary, in luminance units (\`0\u20130.5\`). \`0\` gives hard posterized edges; larger values blend neighbouring sources together.
 
 ### Layers (1\u20138)
 For each layer:
-- **Layer N source** (\`layerN_tex\`): the engine surface shown in band N. Wire with \`layerN_tex: read(oN)\`. When unwired (default \`"none"\`), that band shows the control input instead.
+- **Layer N source** (\`layer<N>Tex\`): the engine surface shown in band N. Wire with \`layer<N>Tex: read(oN)\`. When unwired (default \`"none"\`), that band shows the control input instead.
 
 ## Notes
 
@@ -271,9 +271,12 @@ For each layer:
 \`\`\`
 search mixer, synth
 
-mashup()
+noise(seed: 1, ridges: true)
   .write(o0)
 
-render(o0)
+mashup(baseTex: read(o0))
+  .write(o1)
+
+render(o1)
 \`\`\`
-`;if(n&&Object.keys(o).length>0){n.shaders||(n.shaders={});for(let[t,e]of Object.entries(o))n.shaders[t]={...e}}n&&i&&(n.help=i);var p="mixer/mashup",x="mixer",v="mashup",b=n;export{b as default,p as effectId,v as effectName,i as help,x as namespace};
+`;if(n&&Object.keys(o).length>0){n.shaders||(n.shaders={});for(let[a,t]of Object.entries(o))n.shaders[a]={...t}}n&&s&&(n.help=s);var f="mixer/mashup",y="mixer",d="mashup",p=n;export{p as default,f as effectId,d as effectName,s as help,y as namespace};

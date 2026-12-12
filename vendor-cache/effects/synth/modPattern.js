@@ -1,5 +1,5 @@
 /* synth/modPattern */
-var n=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var t=new n({name:"Mod Pattern",namespace:"synth",func:"modPattern",description:"Interference patterns from modulo operations",tags:["geometric","pattern"],openCategories:["general","layer 1"],uniformLayout:{resolution:{slot:0,components:"xy"},time:{slot:0,components:"z"},shape1:{slot:1,components:"x"},scale1:{slot:1,components:"y"},repeat1:{slot:1,components:"z"},shape2:{slot:1,components:"w"},scale2:{slot:2,components:"x"},repeat2:{slot:2,components:"y"},shape3:{slot:2,components:"z"},scale3:{slot:2,components:"w"},repeat3:{slot:3,components:"x"},blend:{slot:3,components:"y"},speed:{slot:3,components:"z"},smoothing:{slot:3,components:"w"},animMode:{slot:4,components:"x"},tileOffset:{slot:5,components:"xy"},fullResolution:{slot:5,components:"zw"}},globals:{shape1:{type:"int",default:0,min:0,max:2,choices:{plus:0,square:1,diamond:2},uniform:"shape1",ui:{label:"shape1",category:"layer 1"}},scale1:{type:"float",default:18,min:.1,max:20,randMin:10,randMax:18,uniform:"scale1",ui:{label:"scale1",category:"layer 1"}},repeat1:{type:"float",default:5,min:0,max:20,randMin:3,uniform:"repeat1",ui:{label:"repeat1",category:"layer 1"}},shape2:{type:"int",default:1,min:0,max:2,choices:{plus:0,square:1,diamond:2},uniform:"shape2",ui:{label:"shape2",category:"layer 2"}},scale2:{type:"float",default:8,min:.1,max:10,randMin:5,uniform:"scale2",ui:{label:"scale2",category:"layer 2"}},repeat2:{type:"float",default:8,min:0,max:10,randMax:8,uniform:"repeat2",ui:{label:"repeat2",category:"layer 2"}},shape3:{type:"int",default:2,min:0,max:2,choices:{plus:0,square:1,diamond:2},uniform:"shape3",ui:{label:"shape3",category:"layer 3"}},scale3:{type:"float",default:1.5,min:.1,max:20,randMax:6,uniform:"scale3",ui:{label:"scale3",category:"layer 3"}},repeat3:{type:"float",default:1.5,min:0,max:5,randMax:3,uniform:"repeat3",ui:{label:"repeat3",category:"layer 3"}},blend:{type:"int",default:0,min:0,max:3,choices:{add:0,max:1,mix:2,rgb:3},uniform:"blend",ui:{label:"blend mode"}},smoothing:{type:"float",default:0,min:0,max:3,randMax:2,uniform:"smoothing",randChance:0,ui:{label:"smoothing"}},animMode:{type:"int",default:0,uniform:"animMode",choices:{shift:0,pan:1,phase:2},ui:{label:"animation",category:"animation"}},speed:{type:"int",default:1,min:0,max:5,randMax:1,zero:0,uniform:"speed",ui:{label:"speed",category:"animation"}}},passes:[{name:"main",program:"modPattern",inputs:{},outputs:{fragColor:"outputTex"}}]});var o={modPattern:{glsl:`#version 300 es
+var a=class{constructor(t={}){this.state={},this.uniforms={};let e=t&&typeof t=="object"?t:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(t){return this._configOnUpdate?this._configOnUpdate.call(this,t):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(t){return this._configAsyncInit?this._configAsyncInit.call(this,t):Promise.resolve()}};var n=new a({name:"Mod Pattern",namespace:"synth",func:"modPattern",description:"Interference patterns from modulo operations",tags:["geometric","pattern"],globals:{shape1:{type:"int",default:0,min:0,max:2,choices:{plus:0,square:1,diamond:2},uniform:"shape1",ui:{label:"shape1",category:"layer 1"}},scale1:{type:"float",default:18,min:.1,max:20,randMin:10,randMax:18,uniform:"scale1",ui:{label:"scale1",category:"layer 1"}},repeat1:{type:"int",default:5,min:0,max:20,randMin:3,uniform:"repeat1",ui:{label:"repeat1",category:"layer 1"},step:1},shape2:{type:"int",default:1,min:0,max:2,choices:{plus:0,square:1,diamond:2},uniform:"shape2",ui:{label:"shape2",category:"layer 2"}},scale2:{type:"float",default:8,min:.1,max:10,randMin:5,uniform:"scale2",ui:{label:"scale2",category:"layer 2"}},repeat2:{type:"int",default:8,min:0,max:10,randMax:8,uniform:"repeat2",ui:{label:"repeat2",category:"layer 2"},step:1},shape3:{type:"int",default:2,min:0,max:2,choices:{plus:0,square:1,diamond:2},uniform:"shape3",ui:{label:"shape3",category:"layer 3"}},scale3:{type:"float",default:1.5,min:.1,max:20,randMax:6,uniform:"scale3",ui:{label:"scale3",category:"layer 3"}},repeat3:{type:"int",default:2,min:0,max:5,randMax:3,uniform:"repeat3",ui:{label:"repeat3",category:"layer 3"},step:1},blend:{type:"int",default:0,min:0,max:3,choices:{add:0,max:1,mix:2,rgb:3},uniform:"blend",ui:{label:"blend mode"}},smoothing:{type:"float",default:0,min:0,max:3,randMax:2,uniform:"smoothing",randChance:0,ui:{label:"smoothing"}},animMode:{type:"int",default:0,uniform:"animMode",choices:{shift:0,pan:1,phase:2},ui:{label:"animation",category:"animation"}},speed:{type:"int",default:1,min:0,max:5,randMax:1,zero:0,uniform:"speed",ui:{label:"speed",category:"animation"}}},passes:[{name:"main",program:"modPattern",inputs:{},outputs:{fragColor:"outputTex"}}],uniformLayout:{resolution:{slot:0,components:"xy"},time:{slot:0,components:"z"},shape1:{slot:1,components:"x"},scale1:{slot:1,components:"y"},repeat1:{slot:1,components:"z"},shape2:{slot:1,components:"w"},scale2:{slot:2,components:"x"},repeat2:{slot:2,components:"y"},shape3:{slot:2,components:"z"},scale3:{slot:2,components:"w"},repeat3:{slot:3,components:"x"},blend:{slot:3,components:"y"},speed:{slot:3,components:"z"},smoothing:{slot:3,components:"w"},animMode:{slot:4,components:"x"},tileOffset:{slot:5,components:"xy"},fullResolution:{slot:5,components:"zw"}},openCategories:["general","layer 1"],tiling:"exact",loopLevel:"exact"});var s={modPattern:{glsl:`#version 300 es
 precision highp float;
 
 uniform vec2 resolution;
@@ -309,7 +309,7 @@ fn main(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
 
 	return vec4<f32>(color, 1.0);
 }
-`}},s=`# modPattern
+`}},r=`# modPattern
 
 This effect creates layered geometric patterns using modulo folding operations.
 Three layers of shapes (plus, square, diamond) are combined with configurable
@@ -334,21 +334,21 @@ scales and blend modes to produce complex moir\xE9 and interference patterns.
 |-----------|------|---------|-------|-------------|
 | shape1 | int | plus | plus/square/diamond | Shape type |
 | scale1 | float | 18.0 | 0.1-20 | Scale/frequency of the first layer |
-| repeat1 | float | 5.0 | 0-20 | Repetition multiplier for interference patterns |
+| repeat1 | int | 5 | 0-20 | Repetition multiplier for interference patterns |
 
 ### Layer 2
 | Parameter | Type | Default | Range | Description |
 |-----------|------|---------|-------|-------------|
 | shape2 | int | square | plus/square/diamond | Shape type |
 | scale2 | float | 8.0 | 0.1-10 | Scale/frequency of the second layer |
-| repeat2 | float | 8.0 | 0-10 | Repetition multiplier for interference patterns |
+| repeat2 | int | 8 | 0-10 | Repetition multiplier for interference patterns |
 
 ### Layer 3
 | Parameter | Type | Default | Range | Description |
 |-----------|------|---------|-------|-------------|
 | shape3 | int | diamond | plus/square/diamond | Shape type |
 | scale3 | float | 1.5 | 0.1-20 | Scale/frequency of the third layer |
-| repeat3 | float | 1.5 | 0-5 | Repetition multiplier for interference patterns |
+| repeat3 | int | 2 | 0-5 | Repetition multiplier for interference patterns |
 
 ## Animation Modes
 
@@ -377,7 +377,7 @@ render(o0)
 ### With color palette
 
 \`\`\`
-modPattern(scale1: 6.0, repeat1: 10.0)
+modPattern(scale1: 6.0, repeat1: 10)
   .palette(index: vaporwave)
   .write(o0)
 
@@ -394,4 +394,4 @@ modPattern()
 
 render(o0)
 \`\`\`
-`;if(t&&Object.keys(o).length>0){t.shaders||(t.shaders={});for(let[a,e]of Object.entries(o))t.shaders[a]={...e}}t&&s&&(t.help=s);var f="synth/modPattern",m="synth",d="modPattern",c=t;export{c as default,f as effectId,d as effectName,s as help,m as namespace};
+`;if(n&&Object.keys(s).length>0){n.shaders||(n.shaders={});for(let[o,t]of Object.entries(s))n.shaders[o]={...t}}n&&r&&(n.help=r);var c="synth/modPattern",m="synth",d="modPattern",u=n;export{u as default,c as effectId,d as effectName,r as help,m as namespace};

@@ -1,5 +1,5 @@
 /* synth/navierStokes */
-var t=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var n=new t({name:"Navier-Stokes",func:"navierStokes",tags:["sim"],description:"Stable-fluids Navier-Stokes solver",defaultProgram:`search synth
+var i=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var t=new i({name:"Navier-Stokes",func:"navierStokes",description:"Stable-fluids Navier-Stokes solver",tags:["sim"],globals:{forceTex:{type:"surface",default:"none",unset:"black",ui:{label:"texture",category:"input",control:"surface"}},zoom:{type:"int",default:1,choices:{x1:1,x2:2,x4:4,x8:8,x16:16,x32:32},randChoices:[2,4,8],ui:{label:"zoom",control:"dropdown"}},iterations:{type:"int",default:30,uniform:"iterations",min:4,max:40,ui:{label:"pressure iter",control:"slider",category:"solver"}},smoothing:{type:"int",default:1,uniform:"smoothing",choices:{constant:0,linear:1,hermite:2,catmullRom3x3:3,catmullRom4x4:4,bSpline3x3:5,bSpline4x4:6},ui:{label:"smoothing",control:"dropdown"}},speed:{type:"float",default:100,uniform:"speed",min:5,max:145,ui:{label:"speed",control:"slider"}},dyeDecay:{type:"float",default:98,uniform:"dyeDecay",min:80,max:100,ui:{label:"dye decay",control:"slider",category:"decay"}},velocityDecay:{type:"float",default:99,uniform:"velocityDecay",min:80,max:100,ui:{label:"vel decay",control:"slider",category:"decay"}},inputForce:{type:"float",default:.5,uniform:"inputForce",min:0,max:1,step:.01,randChance:0,ui:{label:"input force",control:"slider",category:"input",enabledBy:{param:"forceTex",neq:"none"}}},inputDye:{type:"float",default:.9,uniform:"inputDye",min:0,max:1,step:.01,randChance:0,ui:{label:"input dye",control:"slider",category:"input",enabledBy:{param:"forceTex",neq:"none"}}},inputIntensity:{type:"float",default:10,uniform:"inputIntensity",min:0,max:100,randChance:0,ui:{label:"input mix",control:"slider",category:"input",enabledBy:{param:"forceTex",neq:"none"}}},resetState:{type:"boolean",default:!1,uniform:"resetState",ui:{control:"button",buttonLabel:"stir",label:"state"}},seed:{type:"int",default:1,uniform:"seed",min:1,max:100,ui:{label:"seed",control:!1}}},passes:[{name:"splat",program:"nsSplat",inputs:{bufTex:"global_ns_velocity",inputTex:"forceTex"},outputs:{fragColor:"global_ns_velocity"}},{name:"advect",program:"nsAdvect",inputs:{bufTex:"global_ns_velocity"},outputs:{fragColor:"global_ns_velocity"}},{name:"divergence",program:"nsDivergence",inputs:{velTex:"global_ns_velocity"},outputs:{fragColor:"global_ns_pressure"}},{name:"pressure",program:"nsPressure",repeat:"iterations",inputs:{bufTex:"global_ns_pressure"},outputs:{fragColor:"global_ns_pressure"}},{name:"gradient",program:"nsGradient",inputs:{velTex:"global_ns_velocity",pressureTex:"global_ns_pressure"},outputs:{fragColor:"global_ns_velocity"}},{name:"smooth",program:"nsSmooth",inputs:{canvasTex:"global_ns_velocity"},outputs:{fragColor:"global_ns_smoothed"}},{name:"render",program:"ns",inputs:{fbTex:"global_ns_smoothed",inputTex:"forceTex"},outputs:{fragColor:"outputTex"}}],textures:{global_ns_velocity:{width:{screenDivide:"zoom",default:4},height:{screenDivide:"zoom",default:4},format:"rgba16f"},global_ns_pressure:{width:{screenDivide:"zoom",default:4},height:{screenDivide:"zoom",default:4},format:"rgba16f"},global_ns_smoothed:{width:"100%",height:"100%"}},uniformLayouts:{nsSplat:{resolution:{slot:0,components:"xy"},seed:{slot:0,components:"w"},speed:{slot:1,components:"x"},inputForce:{slot:1,components:"y"},inputDye:{slot:1,components:"z"},resetState:{slot:1,components:"w"}},nsAdvect:{resolution:{slot:0,components:"xy"},speed:{slot:0,components:"w"},dyeDecay:{slot:1,components:"x"},velocityDecay:{slot:1,components:"y"}},nsSmooth:{resolution:{slot:0,components:"xy"},smoothing:{slot:0,components:"z"}},nsDivergence:{resolution:{slot:0,components:"xy"}},nsPressure:{resolution:{slot:0,components:"xy"}},nsGradient:{resolution:{slot:0,components:"xy"}},ns:{resolution:{slot:0,components:"xy"},inputIntensity:{slot:1,components:"x"},tileOffset:{slot:2,components:"xy"},fullResolution:{slot:2,components:"zw"}}},defaultProgram:`search synth
 
 noise(
   type: hermite,
@@ -10,14 +10,14 @@ noise(
   .write(o0)
 
 navierStokes(
-  tex: read(o0),
+  forceTex: read(o0),
   dyeDecay: 98,
   inputForce: 0.5,
   inputIntensity: 10
 )
   .write(o1)
 
-render(o1)`,uniformLayouts:{nsSplat:{resolution:{slot:0,components:"xy"},seed:{slot:0,components:"w"},speed:{slot:1,components:"x"},inputForce:{slot:1,components:"y"},inputDye:{slot:1,components:"z"},resetState:{slot:1,components:"w"}},nsAdvect:{resolution:{slot:0,components:"xy"},speed:{slot:0,components:"w"},dyeDecay:{slot:1,components:"x"},velocityDecay:{slot:1,components:"y"}},nsSmooth:{resolution:{slot:0,components:"xy"},smoothing:{slot:0,components:"z"}},nsDivergence:{resolution:{slot:0,components:"xy"}},nsPressure:{resolution:{slot:0,components:"xy"}},nsGradient:{resolution:{slot:0,components:"xy"}},ns:{resolution:{slot:0,components:"xy"},inputIntensity:{slot:1,components:"x"},tileOffset:{slot:2,components:"xy"},fullResolution:{slot:2,components:"zw"}}},textures:{global_ns_velocity:{width:{screenDivide:"zoom",default:4},height:{screenDivide:"zoom",default:4},format:"rgba16f"},global_ns_pressure:{width:{screenDivide:"zoom",default:4},height:{screenDivide:"zoom",default:4},format:"rgba16f"},global_ns_smoothed:{width:"100%",height:"100%"}},globals:{tex:{type:"surface",default:"none",ui:{label:"texture",category:"input"}},zoom:{type:"int",default:1,choices:{x1:1,x2:2,x4:4,x8:8,x16:16,x32:32},randChoices:[2,4,8],ui:{label:"zoom",control:"dropdown"}},iterations:{type:"int",default:30,uniform:"iterations",min:4,max:40,ui:{label:"pressure iter",control:"slider",category:"solver"}},smoothing:{type:"int",default:1,uniform:"smoothing",choices:{constant:0,linear:1,hermite:2,catmullRom3x3:3,catmullRom4x4:4,bSpline3x3:5,bSpline4x4:6},ui:{label:"smoothing",control:"dropdown"}},speed:{type:"float",default:100,uniform:"speed",min:5,max:145,ui:{label:"speed",control:"slider"}},dyeDecay:{type:"float",default:98,uniform:"dyeDecay",min:80,max:100,ui:{label:"dye decay",control:"slider",category:"decay"}},velocityDecay:{type:"float",default:99,uniform:"velocityDecay",min:80,max:100,ui:{label:"vel decay",control:"slider",category:"decay"}},inputForce:{type:"float",default:.5,uniform:"inputForce",min:0,max:1,step:.01,randChance:0,ui:{label:"input force",control:"slider",category:"input",enabledBy:{param:"tex",neq:"none"}}},inputDye:{type:"float",default:.9,uniform:"inputDye",min:0,max:1,step:.01,randChance:0,ui:{label:"input dye",control:"slider",category:"input",enabledBy:{param:"tex",neq:"none"}}},inputIntensity:{type:"float",default:10,uniform:"inputIntensity",min:0,max:100,randChance:0,ui:{label:"input mix",control:"slider",category:"input",enabledBy:{param:"tex",neq:"none"}}},resetState:{type:"boolean",default:!1,uniform:"resetState",ui:{control:"button",buttonLabel:"stir",label:"state"}},seed:{type:"int",default:1,uniform:"seed",min:1,max:100,ui:{label:"seed",control:!1}}},passes:[{name:"splat",program:"nsSplat",inputs:{bufTex:"global_ns_velocity",inputTex:"tex"},outputs:{fragColor:"global_ns_velocity"}},{name:"advect",program:"nsAdvect",inputs:{bufTex:"global_ns_velocity"},outputs:{fragColor:"global_ns_velocity"}},{name:"divergence",program:"nsDivergence",inputs:{velTex:"global_ns_velocity"},outputs:{fragColor:"global_ns_pressure"}},{name:"pressure",program:"nsPressure",repeat:"iterations",inputs:{bufTex:"global_ns_pressure"},outputs:{fragColor:"global_ns_pressure"}},{name:"gradient",program:"nsGradient",inputs:{velTex:"global_ns_velocity",pressureTex:"global_ns_pressure"},outputs:{fragColor:"global_ns_velocity"}},{name:"smooth",program:"nsSmooth",inputs:{canvasTex:"global_ns_velocity"},outputs:{fragColor:"global_ns_smoothed"}},{name:"render",program:"ns",inputs:{fbTex:"global_ns_smoothed",inputTex:"tex"},outputs:{fragColor:"outputTex"}}]});var r={ns:{glsl:`#version 300 es
+render(o1)`,tiling:"none",tilingReason:"reads previous-frame fluid simulation state (global_ns_*)",includes:["shared/hash.glsl","shared/hash.wgsl"],paramAliases:{tex:"forceTex"}});var o={ns:{glsl:`#version 300 es
 
 /*
  * Navier-Stokes display pass.
@@ -668,7 +668,7 @@ fn catmull4v(p0: vec4<f32>, p1: vec4<f32>, p2: vec4<f32>, p3: vec4<f32>, t: f32)
 @fragment
 fn main(@builtin(position) pos : vec4<f32>) -> @location(0) vec4<f32> {
     let resolution = uniforms.data[0].xy;
-    let smoothing = i32(uniforms.data[0].z);
+    let smoothing = i32(round(uniforms.data[0].z));
 
     let texSize = vec2<i32>(textureDimensions(canvasTex, 0));
     let texSizeF = vec2<f32>(texSize);
@@ -765,6 +765,75 @@ fn main(@builtin(position) pos : vec4<f32>) -> @location(0) vec4<f32> {
 precision highp float;
 precision highp int;
 
+// Bit-exact 32-bit unsigned integer hash, random, and lattice helpers (GLSL ES 3.00).
+// Shared module shared/hash.glsl. Contains no version directive.
+
+uint nm_hash_u32(uint u) {
+    uint state = u * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+uint nm_hash_uvec2(uvec2 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y));
+}
+
+uint nm_hash_uvec3(uvec3 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z)));
+}
+
+uint nm_hash_uvec4(uvec4 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z ^ nm_hash_u32(v.w))));
+}
+
+uvec3 nm_pcg3d(uvec3 v) {
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> 16u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return v;
+}
+
+float nm_hash_to_unorm(uint h) {
+    return float(h >> 8u) * (1.0 / 16777216.0);
+}
+
+uint nm_seed_u32(int seed) {
+    return uint(seed);
+}
+
+uint nm_rand_u32(uint seed, uint index) {
+    return nm_hash_uvec2(uvec2(seed, index));
+}
+
+float nm_rand_f32(uint seed, uint index) {
+    return nm_hash_to_unorm(nm_rand_u32(seed, index));
+}
+
+int nm_lattice_i32(float x) {
+    return int(floor(x));
+}
+
+ivec2 nm_lattice_ivec2(vec2 p) {
+    return ivec2(floor(p));
+}
+
+ivec3 nm_lattice_ivec3(vec3 p) {
+    return ivec3(floor(p));
+}
+
+uint nm_cell_hash2(ivec2 cell, uint seed) {
+    return nm_hash_uvec3(uvec3(uint(cell.x), uint(cell.y), seed));
+}
+
+uint nm_cell_hash3(ivec3 cell, uint seed) {
+    return nm_hash_uvec4(uvec4(uint(cell.x), uint(cell.y), uint(cell.z), seed));
+}
+
 uniform vec2 resolution;
 uniform int seed;
 uniform float speed;
@@ -778,15 +847,6 @@ uniform sampler2D inputTex;
 out vec4 fragColor;
 
 #define NUM_INIT_VORTICES 9
-
-float hash11(float x) {
-    return fract(sin(x * 12.9898) * 43758.5453);
-}
-
-vec2 hash22(vec2 p) {
-    p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
-    return fract(sin(p) * 43758.5453);
-}
 
 float lum(vec3 c) {
     return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
@@ -805,12 +865,12 @@ void main() {
     if (resetState || bufferEmpty) {
         vec2 vel = vec2(0.0);
         float dye = 0.0;
-        float seedF = float(seed);
+        uint seedU = nm_seed_u32(seed);
         for (int i = 0; i < NUM_INIT_VORTICES; i++) {
-            float idf = float(i);
-            vec2 c = hash22(vec2(idf * 7.31 + 1.0, seedF * 13.7 + idf));
-            float sign = hash11(idf * 4.17 + seedF * 5.9) > 0.5 ? 1.0 : -1.0;
-            float radius = 0.10 + 0.06 * hash11(idf * 2.11 + seedF);
+            uint baseIdx = uint(i) * 4u;
+            vec2 c = vec2(nm_rand_f32(seedU, baseIdx), nm_rand_f32(seedU, baseIdx + 1u));
+            float sign = nm_rand_f32(seedU, baseIdx + 2u) > 0.5 ? 1.0 : -1.0;
+            float radius = 0.10 + 0.06 * nm_rand_f32(seedU, baseIdx + 3u);
 
             vec2 d = uv - c;
             float r2 = dot(d, d);
@@ -854,6 +914,75 @@ void main() {
  * force and dye on subsequent frames. State is rgba16f so velocity is stored unencoded.
  */
 
+// Bit-exact 32-bit unsigned integer hash, random, and lattice helpers (WGSL).
+// Shared module shared/hash.wgsl. Contains no enable or requires directive.
+
+fn nm_hash_u32(u: u32) -> u32 {
+    let state: u32 = u * 747796405u + 2891336453u;
+    let word: u32 = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+fn nm_hash_uvec2(v: vec2<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y));
+}
+
+fn nm_hash_uvec3(v: vec3<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z)));
+}
+
+fn nm_hash_uvec4(v: vec4<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z ^ nm_hash_u32(v.w))));
+}
+
+fn nm_pcg3d(v_in: vec3<u32>) -> vec3<u32> {
+    var v: vec3<u32> = v_in * 1664525u + 1013904223u;
+    v.x = v.x + v.y * v.z;
+    v.y = v.y + v.z * v.x;
+    v.z = v.z + v.x * v.y;
+    v = v ^ (v >> vec3<u32>(16u));
+    v.x = v.x + v.y * v.z;
+    v.y = v.y + v.z * v.x;
+    v.z = v.z + v.x * v.y;
+    return v;
+}
+
+fn nm_hash_to_unorm(h: u32) -> f32 {
+    return f32(h >> 8u) * (1.0 / 16777216.0);
+}
+
+fn nm_seed_u32(seed: i32) -> u32 {
+    return bitcast<u32>(seed);
+}
+
+fn nm_rand_u32(seed: u32, index: u32) -> u32 {
+    return nm_hash_uvec2(vec2<u32>(seed, index));
+}
+
+fn nm_rand_f32(seed: u32, index: u32) -> f32 {
+    return nm_hash_to_unorm(nm_rand_u32(seed, index));
+}
+
+fn nm_lattice_i32(x: f32) -> i32 {
+    return i32(floor(x));
+}
+
+fn nm_lattice_ivec2(p: vec2<f32>) -> vec2<i32> {
+    return vec2<i32>(floor(p));
+}
+
+fn nm_lattice_ivec3(p: vec3<f32>) -> vec3<i32> {
+    return vec3<i32>(floor(p));
+}
+
+fn nm_cell_hash2(cell: vec2<i32>, seed: u32) -> u32 {
+    return nm_hash_uvec3(vec3<u32>(bitcast<u32>(cell.x), bitcast<u32>(cell.y), seed));
+}
+
+fn nm_cell_hash3(cell: vec3<i32>, seed: u32) -> u32 {
+    return nm_hash_uvec4(vec4<u32>(bitcast<u32>(cell.x), bitcast<u32>(cell.y), bitcast<u32>(cell.z), seed));
+}
+
 struct Uniforms {
     // data[0] = (resolution.x, resolution.y, _, seed)
     // data[1] = (speed, inputForce, inputDye, resetState)
@@ -867,22 +996,13 @@ struct Uniforms {
 
 const NUM_INIT_VORTICES : i32 = 9;
 
-fn hash11(x: f32) -> f32 {
-    return fract(sin(x * 12.9898) * 43758.5453);
-}
-
-fn hash22(p: vec2<f32>) -> vec2<f32> {
-    let q = vec2<f32>(dot(p, vec2<f32>(127.1, 311.7)), dot(p, vec2<f32>(269.5, 183.3)));
-    return fract(sin(q) * 43758.5453);
-}
-
 fn lum(c: vec3<f32>) -> f32 {
     return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 }
 
 @fragment
 fn main(@builtin(position) pos : vec4<f32>) -> @location(0) vec4<f32> {
-    let seedF = uniforms.data[0].w;
+    let seedI = i32(round(uniforms.data[0].w));
     let speed = uniforms.data[1].x;
     let inputForce = uniforms.data[1].y;
     let inputDye = uniforms.data[1].z;
@@ -901,12 +1021,13 @@ fn main(@builtin(position) pos : vec4<f32>) -> @location(0) vec4<f32> {
     if (resetState || bufferEmpty) {
         var vel = vec2<f32>(0.0);
         var dye = 0.0;
+        let seedU = nm_seed_u32(seedI);
         for (var i: i32 = 0; i < NUM_INIT_VORTICES; i = i + 1) {
-            let idf = f32(i);
-            let c = hash22(vec2<f32>(idf * 7.31 + 1.0, seedF * 13.7 + idf));
+            let baseIdx = u32(i) * 4u;
+            let c = vec2<f32>(nm_rand_f32(seedU, baseIdx), nm_rand_f32(seedU, baseIdx + 1u));
             var sign = -1.0;
-            if (hash11(idf * 4.17 + seedF * 5.9) > 0.5) { sign = 1.0; }
-            let radius = 0.10 + 0.06 * hash11(idf * 2.11 + seedF);
+            if (nm_rand_f32(seedU, baseIdx + 2u) > 0.5) { sign = 1.0; }
+            let radius = 0.10 + 0.06 * nm_rand_f32(seedU, baseIdx + 3u);
 
             let d = uv - c;
             let r2 = dot(d, d);
@@ -939,7 +1060,7 @@ fn main(@builtin(position) pos : vec4<f32>) -> @location(0) vec4<f32> {
 
     return vec4<f32>(vel, dye, 1.0);
 }
-`}},o=`# navierStokes
+`}},a=`# navierStokes
 
 Stable-fluids Navier-Stokes solver
 
@@ -956,7 +1077,7 @@ pressure gradient so the velocity is divergence-free. Renders the dye channel in
 
 | Parameter | Type | Default | Range | Description |
 |-----------|------|---------|-------|-------------|
-| tex | surface | none | - | Optional input surface |
+| forceTex | surface | none | - | Optional input surface |
 | zoom | int | x4 | x1/x2/x4/x8/x16/x32 | Sim resolution divider |
 | iterations | int | 20 | 4-40 | Jacobi pressure iterations |
 | smoothing | int | linear | constant/linear/hermite/catmullRom3x3/catmullRom4x4/bSpline3x3/bSpline4x4 | Display interpolation |
@@ -975,9 +1096,9 @@ pressure gradient so the velocity is divergence-free. Renders the dye channel in
 noise(seed: 1, ridges: true)
   .write(o0)
 
-navierStokes(tex: read(o0))
+navierStokes(forceTex: read(o0))
   .write(o1)
 
 render(o1)
 \`\`\`
-`;if(n&&Object.keys(r).length>0){n.shaders||(n.shaders={});for(let[i,e]of Object.entries(r))n.shaders[i]={...e}}n&&o&&(n.help=o);var v="synth/navierStokes",x="synth",u="navierStokes",p=n;export{p as default,v as effectId,u as effectName,o as help,x as namespace};
+`;if(t&&Object.keys(o).length>0){t.shaders||(t.shaders={});for(let[r,n]of Object.entries(o))t.shaders[r]={...n}}t&&a&&(t.help=a);var v="synth/navierStokes",f="synth",x="navierStokes",d=t;export{d as default,v as effectId,x as effectName,a as help,f as namespace};

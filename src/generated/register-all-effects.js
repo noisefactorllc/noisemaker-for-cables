@@ -3,243 +3,225 @@ import { createEffectBatchRegistrar } from '../runtime/register-batch.js'
 import { bootCore, finalizeEnums, registerEffectInstance } from '../runtime/register-effect.js'
 
 import effect0 from '../../vendor-cache/effects/classicNoisedeck/bitEffects.js'
-import effect1 from '../../vendor-cache/effects/classicNoisedeck/caustic.js'
-import effect2 from '../../vendor-cache/effects/classicNoisedeck/cellNoise.js'
-import effect3 from '../../vendor-cache/effects/classicNoisedeck/cellRefract.js'
-import effect4 from '../../vendor-cache/effects/classicNoisedeck/coalesce.js'
-import effect5 from '../../vendor-cache/effects/classicNoisedeck/colorLab.js'
-import effect6 from '../../vendor-cache/effects/classicNoisedeck/composite.js'
-import effect7 from '../../vendor-cache/effects/classicNoisedeck/effects.js'
-import effect8 from '../../vendor-cache/effects/classicNoisedeck/fractal.js'
-import effect9 from '../../vendor-cache/effects/classicNoisedeck/glitch.js'
-import effect10 from '../../vendor-cache/effects/classicNoisedeck/kaleido.js'
-import effect11 from '../../vendor-cache/effects/classicNoisedeck/lensDistortion.js'
-import effect12 from '../../vendor-cache/effects/classicNoisedeck/moodscape.js'
-import effect13 from '../../vendor-cache/effects/classicNoisedeck/noise.js'
-import effect14 from '../../vendor-cache/effects/classicNoisedeck/noise3d.js'
-import effect15 from '../../vendor-cache/effects/classicNoisedeck/refract.js'
-import effect16 from '../../vendor-cache/effects/classicNoisedeck/shapeMixer.js'
-import effect17 from '../../vendor-cache/effects/classicNoisedeck/shapes.js'
-import effect18 from '../../vendor-cache/effects/classicNoisedeck/shapes3d.js'
-import effect19 from '../../vendor-cache/effects/classicNoisedeck/splat.js'
-import effect20 from '../../vendor-cache/effects/filter/adjust.js'
-import effect21 from '../../vendor-cache/effects/filter/bloom.js'
-import effect22 from '../../vendor-cache/effects/filter/blur.js'
-import effect23 from '../../vendor-cache/effects/filter/bulge.js'
-import effect24 from '../../vendor-cache/effects/filter/celShading.js'
-import effect25 from '../../vendor-cache/effects/filter/channel.js'
-import effect26 from '../../vendor-cache/effects/filter/chroma.js'
-import effect27 from '../../vendor-cache/effects/filter/chromaticAberration.js'
-import effect28 from '../../vendor-cache/effects/filter/chrome.js'
-import effect29 from '../../vendor-cache/effects/filter/clouds.js'
-import effect30 from '../../vendor-cache/effects/filter/colorReplace.js'
-import effect31 from '../../vendor-cache/effects/filter/convolutionFeedback.js'
-import effect32 from '../../vendor-cache/effects/filter/corrupt.js'
-import effect33 from '../../vendor-cache/effects/filter/craquelure.js'
-import effect34 from '../../vendor-cache/effects/filter/crt.js'
-import effect35 from '../../vendor-cache/effects/filter/degauss.js'
-import effect36 from '../../vendor-cache/effects/filter/deriv.js'
-import effect37 from '../../vendor-cache/effects/filter/directionalBlur.js'
-import effect38 from '../../vendor-cache/effects/filter/dither.js'
-import effect39 from '../../vendor-cache/effects/filter/edge.js'
-import effect40 from '../../vendor-cache/effects/filter/emboss.js'
-import effect41 from '../../vendor-cache/effects/filter/extrude.js'
-import effect42 from '../../vendor-cache/effects/filter/feedback.js'
-import effect43 from '../../vendor-cache/effects/filter/fibers.js'
-import effect44 from '../../vendor-cache/effects/filter/flipMirror.js'
-import effect45 from '../../vendor-cache/effects/filter/fxaa.js'
-import effect46 from '../../vendor-cache/effects/filter/glowingEdge.js'
-import effect47 from '../../vendor-cache/effects/filter/glyphMap.js'
-import effect48 from '../../vendor-cache/effects/filter/grade.js'
-import effect49 from '../../vendor-cache/effects/filter/grain.js'
-import effect50 from '../../vendor-cache/effects/filter/grime.js'
-import effect51 from '../../vendor-cache/effects/filter/halftone.js'
-import effect52 from '../../vendor-cache/effects/filter/hatch.js'
-import effect53 from '../../vendor-cache/effects/filter/highPass.js'
-import effect54 from '../../vendor-cache/effects/filter/historicPalette.js'
-import effect55 from '../../vendor-cache/effects/filter/invert.js'
-import effect56 from '../../vendor-cache/effects/filter/lens.js'
-import effect57 from '../../vendor-cache/effects/filter/lensFlare.js'
-import effect58 from '../../vendor-cache/effects/filter/lensWarp.js'
-import effect59 from '../../vendor-cache/effects/filter/lightLeak.js'
-import effect60 from '../../vendor-cache/effects/filter/lighting.js'
-import effect61 from '../../vendor-cache/effects/filter/lowPoly.js'
-import effect62 from '../../vendor-cache/effects/filter/median.js'
-import effect63 from '../../vendor-cache/effects/filter/morphology.js'
-import effect64 from '../../vendor-cache/effects/filter/mosaicTiles.js'
-import effect65 from '../../vendor-cache/effects/filter/motionBlur.js'
-import effect66 from '../../vendor-cache/effects/filter/normalMap.js'
-import effect67 from '../../vendor-cache/effects/filter/normalize.js'
-import effect68 from '../../vendor-cache/effects/filter/octaveWarp.js'
-import effect69 from '../../vendor-cache/effects/filter/oilPaint.js'
-import effect70 from '../../vendor-cache/effects/filter/osd.js'
-import effect71 from '../../vendor-cache/effects/filter/outline.js'
-import effect72 from '../../vendor-cache/effects/filter/palette.js'
-import effect73 from '../../vendor-cache/effects/filter/parallax.js'
-import effect74 from '../../vendor-cache/effects/filter/patchwork.js'
-import effect75 from '../../vendor-cache/effects/filter/photocopy.js'
-import effect76 from '../../vendor-cache/effects/filter/pinch.js'
-import effect77 from '../../vendor-cache/effects/filter/pixelSort.js'
-import effect78 from '../../vendor-cache/effects/filter/pixels.js'
-import effect79 from '../../vendor-cache/effects/filter/plasticWrap.js'
-import effect80 from '../../vendor-cache/effects/filter/polar.js'
-import effect81 from '../../vendor-cache/effects/filter/pondRipples.js'
-import effect82 from '../../vendor-cache/effects/filter/posterize.js'
-import effect83 from '../../vendor-cache/effects/filter/prismaticAberration.js'
-import effect84 from '../../vendor-cache/effects/filter/reindex.js'
-import effect85 from '../../vendor-cache/effects/filter/relief.js'
-import effect86 from '../../vendor-cache/effects/filter/repeat.js'
-import effect87 from '../../vendor-cache/effects/filter/reverb.js'
-import effect88 from '../../vendor-cache/effects/filter/ridge.js'
-import effect89 from '../../vendor-cache/effects/filter/rotate.js'
-import effect90 from '../../vendor-cache/effects/filter/scale.js'
-import effect91 from '../../vendor-cache/effects/filter/scanlineError.js'
-import effect92 from '../../vendor-cache/effects/filter/scatter.js'
-import effect93 from '../../vendor-cache/effects/filter/scratches.js'
-import effect94 from '../../vendor-cache/effects/filter/scroll.js'
-import effect95 from '../../vendor-cache/effects/filter/seamless.js'
-import effect96 from '../../vendor-cache/effects/filter/sharpen.js'
-import effect97 from '../../vendor-cache/effects/filter/simpleAberration.js'
-import effect98 from '../../vendor-cache/effects/filter/sine.js'
-import effect99 from '../../vendor-cache/effects/filter/skew.js'
-import effect100 from '../../vendor-cache/effects/filter/smooth.js'
-import effect101 from '../../vendor-cache/effects/filter/smoothstep.js'
-import effect102 from '../../vendor-cache/effects/filter/snow.js'
-import effect103 from '../../vendor-cache/effects/filter/sobel.js'
-import effect104 from '../../vendor-cache/effects/filter/spatter.js'
-import effect105 from '../../vendor-cache/effects/filter/spinBlur.js'
-import effect106 from '../../vendor-cache/effects/filter/spiral.js'
-import effect107 from '../../vendor-cache/effects/filter/spookyTicker.js'
-import effect108 from '../../vendor-cache/effects/filter/stamp.js'
-import effect109 from '../../vendor-cache/effects/filter/step.js'
-import effect110 from '../../vendor-cache/effects/filter/stipple.js'
-import effect111 from '../../vendor-cache/effects/filter/strayHair.js'
-import effect112 from '../../vendor-cache/effects/filter/strokes.js'
-import effect113 from '../../vendor-cache/effects/filter/temporalAberration.js'
-import effect114 from '../../vendor-cache/effects/filter/tetraColorArray.js'
-import effect115 from '../../vendor-cache/effects/filter/tetraCosine.js'
-import effect116 from '../../vendor-cache/effects/filter/text.js'
-import effect117 from '../../vendor-cache/effects/filter/texture.js'
-import effect118 from '../../vendor-cache/effects/filter/threshold.js'
-import effect119 from '../../vendor-cache/effects/filter/tile.js'
-import effect120 from '../../vendor-cache/effects/filter/tint.js'
-import effect121 from '../../vendor-cache/effects/filter/translate.js'
-import effect122 from '../../vendor-cache/effects/filter/tunnel.js'
-import effect123 from '../../vendor-cache/effects/filter/unsharpMask.js'
-import effect124 from '../../vendor-cache/effects/filter/vaseline.js'
-import effect125 from '../../vendor-cache/effects/filter/vignette.js'
-import effect126 from '../../vendor-cache/effects/filter/warp.js'
-import effect127 from '../../vendor-cache/effects/filter/watercolor.js'
-import effect128 from '../../vendor-cache/effects/filter/waves.js'
-import effect129 from '../../vendor-cache/effects/filter/wind.js'
-import effect130 from '../../vendor-cache/effects/filter/wobble.js'
-import effect131 from '../../vendor-cache/effects/filter/wormhole.js'
-import effect132 from '../../vendor-cache/effects/filter/zoomBlur.js'
-import effect133 from '../../vendor-cache/effects/filter3d/flow3d.js'
-import effect134 from '../../vendor-cache/effects/filter3d/palette3d.js'
-import effect135 from '../../vendor-cache/effects/mixer/alphaMask.js'
-import effect136 from '../../vendor-cache/effects/mixer/applyMode.js'
-import effect137 from '../../vendor-cache/effects/mixer/blendMode.js'
-import effect138 from '../../vendor-cache/effects/mixer/cellSplit.js'
-import effect139 from '../../vendor-cache/effects/mixer/centerMask.js'
-import effect140 from '../../vendor-cache/effects/mixer/channelCombine.js'
-import effect141 from '../../vendor-cache/effects/mixer/distortion.js'
-import effect142 from '../../vendor-cache/effects/mixer/focusBlur.js'
-import effect143 from '../../vendor-cache/effects/mixer/mashup.js'
-import effect144 from '../../vendor-cache/effects/mixer/patternMix.js'
-import effect145 from '../../vendor-cache/effects/mixer/shadow.js'
-import effect146 from '../../vendor-cache/effects/mixer/shapeMask.js'
-import effect147 from '../../vendor-cache/effects/mixer/split.js'
-import effect148 from '../../vendor-cache/effects/mixer/thresholdMix.js'
-import effect149 from '../../vendor-cache/effects/mixer/uvRemap.js'
-import effect150 from '../../vendor-cache/effects/points/attractor.js'
-import effect151 from '../../vendor-cache/effects/points/buddhabrot.js'
-import effect152 from '../../vendor-cache/effects/points/dla.js'
-import effect153 from '../../vendor-cache/effects/points/flock.js'
-import effect154 from '../../vendor-cache/effects/points/flow.js'
-import effect155 from '../../vendor-cache/effects/points/heightGrid.js'
-import effect156 from '../../vendor-cache/effects/points/hydraulic.js'
-import effect157 from '../../vendor-cache/effects/points/lenia.js'
-import effect158 from '../../vendor-cache/effects/points/life.js'
-import effect159 from '../../vendor-cache/effects/points/physarum.js'
-import effect160 from '../../vendor-cache/effects/points/physical.js'
-import effect161 from '../../vendor-cache/effects/render/loopBegin.js'
-import effect162 from '../../vendor-cache/effects/render/loopEnd.js'
-import effect163 from '../../vendor-cache/effects/render/meshLoader.js'
-import effect164 from '../../vendor-cache/effects/render/meshRender.js'
-import effect165 from '../../vendor-cache/effects/render/pointsBillboardRender.js'
-import effect166 from '../../vendor-cache/effects/render/pointsEmit.js'
-import effect167 from '../../vendor-cache/effects/render/pointsRender.js'
-import effect168 from '../../vendor-cache/effects/render/render3d.js'
-import effect169 from '../../vendor-cache/effects/render/renderCubemap3d.js'
-import effect170 from '../../vendor-cache/effects/render/renderCubemapSurface.js'
-import effect171 from '../../vendor-cache/effects/render/renderLandscape3d.js'
-import effect172 from '../../vendor-cache/effects/render/renderLit3d.js'
-import effect173 from '../../vendor-cache/effects/synth/bitwise.js'
-import effect174 from '../../vendor-cache/effects/synth/cell.js'
-import effect175 from '../../vendor-cache/effects/synth/cellularAutomata.js'
-import effect176 from '../../vendor-cache/effects/synth/curl.js'
-import effect177 from '../../vendor-cache/effects/synth/gabor.js'
-import effect178 from '../../vendor-cache/effects/synth/gradient.js'
-import effect179 from '../../vendor-cache/effects/synth/julia.js'
-import effect180 from '../../vendor-cache/effects/synth/mandala.js'
-import effect181 from '../../vendor-cache/effects/synth/mandelbrot.js'
-import effect182 from '../../vendor-cache/effects/synth/media.js'
-import effect183 from '../../vendor-cache/effects/synth/mnca.js'
-import effect184 from '../../vendor-cache/effects/synth/modPattern.js'
-import effect185 from '../../vendor-cache/effects/synth/navierStokes.js'
-import effect186 from '../../vendor-cache/effects/synth/newton.js'
-import effect187 from '../../vendor-cache/effects/synth/noise.js'
-import effect188 from '../../vendor-cache/effects/synth/osc2d.js'
-import effect189 from '../../vendor-cache/effects/synth/pattern.js'
-import effect190 from '../../vendor-cache/effects/synth/perlin.js'
-import effect191 from '../../vendor-cache/effects/synth/polygon.js'
-import effect192 from '../../vendor-cache/effects/synth/reactionDiffusion.js'
-import effect193 from '../../vendor-cache/effects/synth/remap.js'
-import effect194 from '../../vendor-cache/effects/synth/roll.js'
-import effect195 from '../../vendor-cache/effects/synth/sacredGeometry.js'
-import effect196 from '../../vendor-cache/effects/synth/scope.js'
-import effect197 from '../../vendor-cache/effects/synth/shape.js'
-import effect198 from '../../vendor-cache/effects/synth/solid.js'
-import effect199 from '../../vendor-cache/effects/synth/spectrum.js'
-import effect200 from '../../vendor-cache/effects/synth/subdivide.js'
-import effect201 from '../../vendor-cache/effects/synth/testPattern.js'
-import effect202 from '../../vendor-cache/effects/synth3d/cell3d.js'
-import effect203 from '../../vendor-cache/effects/synth3d/cellularAutomata3d.js'
-import effect204 from '../../vendor-cache/effects/synth3d/flythrough3d.js'
-import effect205 from '../../vendor-cache/effects/synth3d/fractal3d.js'
-import effect206 from '../../vendor-cache/effects/synth3d/heightmap3d.js'
-import effect207 from '../../vendor-cache/effects/synth3d/noise3d.js'
-import effect208 from '../../vendor-cache/effects/synth3d/reactionDiffusion3d.js'
-import effect209 from '../../vendor-cache/effects/synth3d/shape3d.js'
+import effect1 from '../../vendor-cache/effects/classicNoisedeck/colorLab.js'
+import effect2 from '../../vendor-cache/effects/classicNoisedeck/effects.js'
+import effect3 from '../../vendor-cache/effects/classicNoisedeck/fractal.js'
+import effect4 from '../../vendor-cache/effects/classicNoisedeck/glitch.js'
+import effect5 from '../../vendor-cache/effects/classicNoisedeck/lensDistortion.js'
+import effect6 from '../../vendor-cache/effects/classicNoisedeck/shapeMixer.js'
+import effect7 from '../../vendor-cache/effects/classicNoisedeck/shapes3d.js'
+import effect8 from '../../vendor-cache/effects/filter/adjust.js'
+import effect9 from '../../vendor-cache/effects/filter/bloom.js'
+import effect10 from '../../vendor-cache/effects/filter/blur.js'
+import effect11 from '../../vendor-cache/effects/filter/bulge.js'
+import effect12 from '../../vendor-cache/effects/filter/celShading.js'
+import effect13 from '../../vendor-cache/effects/filter/cellRefract.js'
+import effect14 from '../../vendor-cache/effects/filter/channel.js'
+import effect15 from '../../vendor-cache/effects/filter/chroma.js'
+import effect16 from '../../vendor-cache/effects/filter/chromaticAberration.js'
+import effect17 from '../../vendor-cache/effects/filter/chrome.js'
+import effect18 from '../../vendor-cache/effects/filter/clouds.js'
+import effect19 from '../../vendor-cache/effects/filter/colorReplace.js'
+import effect20 from '../../vendor-cache/effects/filter/convolutionFeedback.js'
+import effect21 from '../../vendor-cache/effects/filter/corrupt.js'
+import effect22 from '../../vendor-cache/effects/filter/craquelure.js'
+import effect23 from '../../vendor-cache/effects/filter/crt.js'
+import effect24 from '../../vendor-cache/effects/filter/degauss.js'
+import effect25 from '../../vendor-cache/effects/filter/deriv.js'
+import effect26 from '../../vendor-cache/effects/filter/directionalBlur.js'
+import effect27 from '../../vendor-cache/effects/filter/dither.js'
+import effect28 from '../../vendor-cache/effects/filter/edge.js'
+import effect29 from '../../vendor-cache/effects/filter/emboss.js'
+import effect30 from '../../vendor-cache/effects/filter/extrude.js'
+import effect31 from '../../vendor-cache/effects/filter/feedback.js'
+import effect32 from '../../vendor-cache/effects/filter/fibers.js'
+import effect33 from '../../vendor-cache/effects/filter/flipMirror.js'
+import effect34 from '../../vendor-cache/effects/filter/fxaa.js'
+import effect35 from '../../vendor-cache/effects/filter/glowingEdge.js'
+import effect36 from '../../vendor-cache/effects/filter/glyphMap.js'
+import effect37 from '../../vendor-cache/effects/filter/grade.js'
+import effect38 from '../../vendor-cache/effects/filter/grain.js'
+import effect39 from '../../vendor-cache/effects/filter/grime.js'
+import effect40 from '../../vendor-cache/effects/filter/halftone.js'
+import effect41 from '../../vendor-cache/effects/filter/hatch.js'
+import effect42 from '../../vendor-cache/effects/filter/highPass.js'
+import effect43 from '../../vendor-cache/effects/filter/historicPalette.js'
+import effect44 from '../../vendor-cache/effects/filter/invert.js'
+import effect45 from '../../vendor-cache/effects/filter/kaleido.js'
+import effect46 from '../../vendor-cache/effects/filter/lens.js'
+import effect47 from '../../vendor-cache/effects/filter/lensFlare.js'
+import effect48 from '../../vendor-cache/effects/filter/lensWarp.js'
+import effect49 from '../../vendor-cache/effects/filter/lightLeak.js'
+import effect50 from '../../vendor-cache/effects/filter/lighting.js'
+import effect51 from '../../vendor-cache/effects/filter/lowPoly.js'
+import effect52 from '../../vendor-cache/effects/filter/median.js'
+import effect53 from '../../vendor-cache/effects/filter/morphology.js'
+import effect54 from '../../vendor-cache/effects/filter/mosaicTiles.js'
+import effect55 from '../../vendor-cache/effects/filter/motionBlur.js'
+import effect56 from '../../vendor-cache/effects/filter/normalMap.js'
+import effect57 from '../../vendor-cache/effects/filter/normalize.js'
+import effect58 from '../../vendor-cache/effects/filter/octaveWarp.js'
+import effect59 from '../../vendor-cache/effects/filter/oilPaint.js'
+import effect60 from '../../vendor-cache/effects/filter/osd.js'
+import effect61 from '../../vendor-cache/effects/filter/outline.js'
+import effect62 from '../../vendor-cache/effects/filter/palette.js'
+import effect63 from '../../vendor-cache/effects/filter/parallax.js'
+import effect64 from '../../vendor-cache/effects/filter/patchwork.js'
+import effect65 from '../../vendor-cache/effects/filter/photocopy.js'
+import effect66 from '../../vendor-cache/effects/filter/pinch.js'
+import effect67 from '../../vendor-cache/effects/filter/pixelSort.js'
+import effect68 from '../../vendor-cache/effects/filter/pixels.js'
+import effect69 from '../../vendor-cache/effects/filter/plasticWrap.js'
+import effect70 from '../../vendor-cache/effects/filter/polar.js'
+import effect71 from '../../vendor-cache/effects/filter/pondRipples.js'
+import effect72 from '../../vendor-cache/effects/filter/posterize.js'
+import effect73 from '../../vendor-cache/effects/filter/prismaticAberration.js'
+import effect74 from '../../vendor-cache/effects/filter/refract.js'
+import effect75 from '../../vendor-cache/effects/filter/reindex.js'
+import effect76 from '../../vendor-cache/effects/filter/relief.js'
+import effect77 from '../../vendor-cache/effects/filter/repeat.js'
+import effect78 from '../../vendor-cache/effects/filter/reverb.js'
+import effect79 from '../../vendor-cache/effects/filter/ridge.js'
+import effect80 from '../../vendor-cache/effects/filter/rotate.js'
+import effect81 from '../../vendor-cache/effects/filter/scale.js'
+import effect82 from '../../vendor-cache/effects/filter/scanlineError.js'
+import effect83 from '../../vendor-cache/effects/filter/scatter.js'
+import effect84 from '../../vendor-cache/effects/filter/scratches.js'
+import effect85 from '../../vendor-cache/effects/filter/scroll.js'
+import effect86 from '../../vendor-cache/effects/filter/seamless.js'
+import effect87 from '../../vendor-cache/effects/filter/sharpen.js'
+import effect88 from '../../vendor-cache/effects/filter/simpleAberration.js'
+import effect89 from '../../vendor-cache/effects/filter/sine.js'
+import effect90 from '../../vendor-cache/effects/filter/skew.js'
+import effect91 from '../../vendor-cache/effects/filter/smooth.js'
+import effect92 from '../../vendor-cache/effects/filter/smoothstep.js'
+import effect93 from '../../vendor-cache/effects/filter/snow.js'
+import effect94 from '../../vendor-cache/effects/filter/sobel.js'
+import effect95 from '../../vendor-cache/effects/filter/spatter.js'
+import effect96 from '../../vendor-cache/effects/filter/spinBlur.js'
+import effect97 from '../../vendor-cache/effects/filter/spiral.js'
+import effect98 from '../../vendor-cache/effects/filter/spookyTicker.js'
+import effect99 from '../../vendor-cache/effects/filter/stamp.js'
+import effect100 from '../../vendor-cache/effects/filter/step.js'
+import effect101 from '../../vendor-cache/effects/filter/stipple.js'
+import effect102 from '../../vendor-cache/effects/filter/strayHair.js'
+import effect103 from '../../vendor-cache/effects/filter/strokes.js'
+import effect104 from '../../vendor-cache/effects/filter/temporalAberration.js'
+import effect105 from '../../vendor-cache/effects/filter/tetraColorArray.js'
+import effect106 from '../../vendor-cache/effects/filter/tetraCosine.js'
+import effect107 from '../../vendor-cache/effects/filter/text.js'
+import effect108 from '../../vendor-cache/effects/filter/texture.js'
+import effect109 from '../../vendor-cache/effects/filter/threshold.js'
+import effect110 from '../../vendor-cache/effects/filter/tile.js'
+import effect111 from '../../vendor-cache/effects/filter/tint.js'
+import effect112 from '../../vendor-cache/effects/filter/translate.js'
+import effect113 from '../../vendor-cache/effects/filter/tunnel.js'
+import effect114 from '../../vendor-cache/effects/filter/unsharpMask.js'
+import effect115 from '../../vendor-cache/effects/filter/vaseline.js'
+import effect116 from '../../vendor-cache/effects/filter/vignette.js'
+import effect117 from '../../vendor-cache/effects/filter/warp.js'
+import effect118 from '../../vendor-cache/effects/filter/watercolor.js'
+import effect119 from '../../vendor-cache/effects/filter/waves.js'
+import effect120 from '../../vendor-cache/effects/filter/wind.js'
+import effect121 from '../../vendor-cache/effects/filter/wobble.js'
+import effect122 from '../../vendor-cache/effects/filter/wormhole.js'
+import effect123 from '../../vendor-cache/effects/filter/zoomBlur.js'
+import effect124 from '../../vendor-cache/effects/filter3d/flow3d.js'
+import effect125 from '../../vendor-cache/effects/filter3d/palette3d.js'
+import effect126 from '../../vendor-cache/effects/mixer/alphaMask.js'
+import effect127 from '../../vendor-cache/effects/mixer/applyMode.js'
+import effect128 from '../../vendor-cache/effects/mixer/blendMode.js'
+import effect129 from '../../vendor-cache/effects/mixer/cellSplit.js'
+import effect130 from '../../vendor-cache/effects/mixer/centerMask.js'
+import effect131 from '../../vendor-cache/effects/mixer/channelCombine.js'
+import effect132 from '../../vendor-cache/effects/mixer/coalesce.js'
+import effect133 from '../../vendor-cache/effects/mixer/composite.js'
+import effect134 from '../../vendor-cache/effects/mixer/distortion.js'
+import effect135 from '../../vendor-cache/effects/mixer/focusBlur.js'
+import effect136 from '../../vendor-cache/effects/mixer/mashup.js'
+import effect137 from '../../vendor-cache/effects/mixer/patternMix.js'
+import effect138 from '../../vendor-cache/effects/mixer/shadow.js'
+import effect139 from '../../vendor-cache/effects/mixer/shapeMask.js'
+import effect140 from '../../vendor-cache/effects/mixer/split.js'
+import effect141 from '../../vendor-cache/effects/mixer/thresholdMix.js'
+import effect142 from '../../vendor-cache/effects/mixer/uvRemap.js'
+import effect143 from '../../vendor-cache/effects/points/attractor.js'
+import effect144 from '../../vendor-cache/effects/points/buddhabrot.js'
+import effect145 from '../../vendor-cache/effects/points/dla.js'
+import effect146 from '../../vendor-cache/effects/points/flock.js'
+import effect147 from '../../vendor-cache/effects/points/flow.js'
+import effect148 from '../../vendor-cache/effects/points/heightGrid.js'
+import effect149 from '../../vendor-cache/effects/points/hydraulic.js'
+import effect150 from '../../vendor-cache/effects/points/lenia.js'
+import effect151 from '../../vendor-cache/effects/points/life.js'
+import effect152 from '../../vendor-cache/effects/points/physarum.js'
+import effect153 from '../../vendor-cache/effects/points/physical.js'
+import effect154 from '../../vendor-cache/effects/render/loopBegin.js'
+import effect155 from '../../vendor-cache/effects/render/loopEnd.js'
+import effect156 from '../../vendor-cache/effects/render/meshLoader.js'
+import effect157 from '../../vendor-cache/effects/render/meshRender.js'
+import effect158 from '../../vendor-cache/effects/render/pointsBillboardRender.js'
+import effect159 from '../../vendor-cache/effects/render/pointsEmit.js'
+import effect160 from '../../vendor-cache/effects/render/pointsRender.js'
+import effect161 from '../../vendor-cache/effects/render/render3d.js'
+import effect162 from '../../vendor-cache/effects/render/renderCubemap3d.js'
+import effect163 from '../../vendor-cache/effects/render/renderCubemapSurface.js'
+import effect164 from '../../vendor-cache/effects/render/renderLandscape3d.js'
+import effect165 from '../../vendor-cache/effects/render/renderLit3d.js'
+import effect166 from '../../vendor-cache/effects/synth/bitwise.js'
+import effect167 from '../../vendor-cache/effects/synth/cell.js'
+import effect168 from '../../vendor-cache/effects/synth/cellularAutomata.js'
+import effect169 from '../../vendor-cache/effects/synth/curl.js'
+import effect170 from '../../vendor-cache/effects/synth/gabor.js'
+import effect171 from '../../vendor-cache/effects/synth/gradient.js'
+import effect172 from '../../vendor-cache/effects/synth/julia.js'
+import effect173 from '../../vendor-cache/effects/synth/mandala.js'
+import effect174 from '../../vendor-cache/effects/synth/mandelbrot.js'
+import effect175 from '../../vendor-cache/effects/synth/media.js'
+import effect176 from '../../vendor-cache/effects/synth/mnca.js'
+import effect177 from '../../vendor-cache/effects/synth/modPattern.js'
+import effect178 from '../../vendor-cache/effects/synth/navierStokes.js'
+import effect179 from '../../vendor-cache/effects/synth/newton.js'
+import effect180 from '../../vendor-cache/effects/synth/noise.js'
+import effect181 from '../../vendor-cache/effects/synth/osc2d.js'
+import effect182 from '../../vendor-cache/effects/synth/pattern.js'
+import effect183 from '../../vendor-cache/effects/synth/perlin.js'
+import effect184 from '../../vendor-cache/effects/synth/polygon.js'
+import effect185 from '../../vendor-cache/effects/synth/reactionDiffusion.js'
+import effect186 from '../../vendor-cache/effects/synth/remap.js'
+import effect187 from '../../vendor-cache/effects/synth/roll.js'
+import effect188 from '../../vendor-cache/effects/synth/sacredGeometry.js'
+import effect189 from '../../vendor-cache/effects/synth/scope.js'
+import effect190 from '../../vendor-cache/effects/synth/shape.js'
+import effect191 from '../../vendor-cache/effects/synth/solid.js'
+import effect192 from '../../vendor-cache/effects/synth/spectrum.js'
+import effect193 from '../../vendor-cache/effects/synth/subdivide.js'
+import effect194 from '../../vendor-cache/effects/synth/testPattern.js'
+import effect195 from '../../vendor-cache/effects/synth3d/cell3d.js'
+import effect196 from '../../vendor-cache/effects/synth3d/cellularAutomata3d.js'
+import effect197 from '../../vendor-cache/effects/synth3d/flythrough3d.js'
+import effect198 from '../../vendor-cache/effects/synth3d/fractal3d.js'
+import effect199 from '../../vendor-cache/effects/synth3d/heightmap3d.js'
+import effect200 from '../../vendor-cache/effects/synth3d/noise3d.js'
+import effect201 from '../../vendor-cache/effects/synth3d/reactionDiffusion3d.js'
+import effect202 from '../../vendor-cache/effects/synth3d/shape3d.js'
 
-export const effectCount = 210
+export const effectCount = 203
 export const effectIds = Object.freeze([
   'classicNoisedeck/bitEffects',
-  'classicNoisedeck/caustic',
-  'classicNoisedeck/cellNoise',
-  'classicNoisedeck/cellRefract',
-  'classicNoisedeck/coalesce',
   'classicNoisedeck/colorLab',
-  'classicNoisedeck/composite',
   'classicNoisedeck/effects',
   'classicNoisedeck/fractal',
   'classicNoisedeck/glitch',
-  'classicNoisedeck/kaleido',
   'classicNoisedeck/lensDistortion',
-  'classicNoisedeck/moodscape',
-  'classicNoisedeck/noise',
-  'classicNoisedeck/noise3d',
-  'classicNoisedeck/refract',
   'classicNoisedeck/shapeMixer',
-  'classicNoisedeck/shapes',
   'classicNoisedeck/shapes3d',
-  'classicNoisedeck/splat',
   'filter/adjust',
   'filter/bloom',
   'filter/blur',
   'filter/bulge',
   'filter/celShading',
+  'filter/cellRefract',
   'filter/channel',
   'filter/chroma',
   'filter/chromaticAberration',
@@ -271,6 +253,7 @@ export const effectIds = Object.freeze([
   'filter/highPass',
   'filter/historicPalette',
   'filter/invert',
+  'filter/kaleido',
   'filter/lens',
   'filter/lensFlare',
   'filter/lensWarp',
@@ -299,6 +282,7 @@ export const effectIds = Object.freeze([
   'filter/pondRipples',
   'filter/posterize',
   'filter/prismaticAberration',
+  'filter/refract',
   'filter/reindex',
   'filter/relief',
   'filter/repeat',
@@ -356,6 +340,8 @@ export const effectIds = Object.freeze([
   'mixer/cellSplit',
   'mixer/centerMask',
   'mixer/channelCombine',
+  'mixer/coalesce',
+  'mixer/composite',
   'mixer/distortion',
   'mixer/focusBlur',
   'mixer/mashup',
@@ -429,215 +415,208 @@ export const effectIds = Object.freeze([
 
 const effects = [
   ['classicNoisedeck/bitEffects', effect0],
-  ['classicNoisedeck/caustic', effect1],
-  ['classicNoisedeck/cellNoise', effect2],
-  ['classicNoisedeck/cellRefract', effect3],
-  ['classicNoisedeck/coalesce', effect4],
-  ['classicNoisedeck/colorLab', effect5],
-  ['classicNoisedeck/composite', effect6],
-  ['classicNoisedeck/effects', effect7],
-  ['classicNoisedeck/fractal', effect8],
-  ['classicNoisedeck/glitch', effect9],
-  ['classicNoisedeck/kaleido', effect10],
-  ['classicNoisedeck/lensDistortion', effect11],
-  ['classicNoisedeck/moodscape', effect12],
-  ['classicNoisedeck/noise', effect13],
-  ['classicNoisedeck/noise3d', effect14],
-  ['classicNoisedeck/refract', effect15],
-  ['classicNoisedeck/shapeMixer', effect16],
-  ['classicNoisedeck/shapes', effect17],
-  ['classicNoisedeck/shapes3d', effect18],
-  ['classicNoisedeck/splat', effect19],
-  ['filter/adjust', effect20],
-  ['filter/bloom', effect21],
-  ['filter/blur', effect22],
-  ['filter/bulge', effect23],
-  ['filter/celShading', effect24],
-  ['filter/channel', effect25],
-  ['filter/chroma', effect26],
-  ['filter/chromaticAberration', effect27],
-  ['filter/chrome', effect28],
-  ['filter/clouds', effect29],
-  ['filter/colorReplace', effect30],
-  ['filter/convolutionFeedback', effect31],
-  ['filter/corrupt', effect32],
-  ['filter/craquelure', effect33],
-  ['filter/crt', effect34],
-  ['filter/degauss', effect35],
-  ['filter/deriv', effect36],
-  ['filter/directionalBlur', effect37],
-  ['filter/dither', effect38],
-  ['filter/edge', effect39],
-  ['filter/emboss', effect40],
-  ['filter/extrude', effect41],
-  ['filter/feedback', effect42],
-  ['filter/fibers', effect43],
-  ['filter/flipMirror', effect44],
-  ['filter/fxaa', effect45],
-  ['filter/glowingEdge', effect46],
-  ['filter/glyphMap', effect47],
-  ['filter/grade', effect48],
-  ['filter/grain', effect49],
-  ['filter/grime', effect50],
-  ['filter/halftone', effect51],
-  ['filter/hatch', effect52],
-  ['filter/highPass', effect53],
-  ['filter/historicPalette', effect54],
-  ['filter/invert', effect55],
-  ['filter/lens', effect56],
-  ['filter/lensFlare', effect57],
-  ['filter/lensWarp', effect58],
-  ['filter/lightLeak', effect59],
-  ['filter/lighting', effect60],
-  ['filter/lowPoly', effect61],
-  ['filter/median', effect62],
-  ['filter/morphology', effect63],
-  ['filter/mosaicTiles', effect64],
-  ['filter/motionBlur', effect65],
-  ['filter/normalMap', effect66],
-  ['filter/normalize', effect67],
-  ['filter/octaveWarp', effect68],
-  ['filter/oilPaint', effect69],
-  ['filter/osd', effect70],
-  ['filter/outline', effect71],
-  ['filter/palette', effect72],
-  ['filter/parallax', effect73],
-  ['filter/patchwork', effect74],
-  ['filter/photocopy', effect75],
-  ['filter/pinch', effect76],
-  ['filter/pixelSort', effect77],
-  ['filter/pixels', effect78],
-  ['filter/plasticWrap', effect79],
-  ['filter/polar', effect80],
-  ['filter/pondRipples', effect81],
-  ['filter/posterize', effect82],
-  ['filter/prismaticAberration', effect83],
-  ['filter/reindex', effect84],
-  ['filter/relief', effect85],
-  ['filter/repeat', effect86],
-  ['filter/reverb', effect87],
-  ['filter/ridge', effect88],
-  ['filter/rotate', effect89],
-  ['filter/scale', effect90],
-  ['filter/scanlineError', effect91],
-  ['filter/scatter', effect92],
-  ['filter/scratches', effect93],
-  ['filter/scroll', effect94],
-  ['filter/seamless', effect95],
-  ['filter/sharpen', effect96],
-  ['filter/simpleAberration', effect97],
-  ['filter/sine', effect98],
-  ['filter/skew', effect99],
-  ['filter/smooth', effect100],
-  ['filter/smoothstep', effect101],
-  ['filter/snow', effect102],
-  ['filter/sobel', effect103],
-  ['filter/spatter', effect104],
-  ['filter/spinBlur', effect105],
-  ['filter/spiral', effect106],
-  ['filter/spookyTicker', effect107],
-  ['filter/stamp', effect108],
-  ['filter/step', effect109],
-  ['filter/stipple', effect110],
-  ['filter/strayHair', effect111],
-  ['filter/strokes', effect112],
-  ['filter/temporalAberration', effect113],
-  ['filter/tetraColorArray', effect114],
-  ['filter/tetraCosine', effect115],
-  ['filter/text', effect116],
-  ['filter/texture', effect117],
-  ['filter/threshold', effect118],
-  ['filter/tile', effect119],
-  ['filter/tint', effect120],
-  ['filter/translate', effect121],
-  ['filter/tunnel', effect122],
-  ['filter/unsharpMask', effect123],
-  ['filter/vaseline', effect124],
-  ['filter/vignette', effect125],
-  ['filter/warp', effect126],
-  ['filter/watercolor', effect127],
-  ['filter/waves', effect128],
-  ['filter/wind', effect129],
-  ['filter/wobble', effect130],
-  ['filter/wormhole', effect131],
-  ['filter/zoomBlur', effect132],
-  ['filter3d/flow3d', effect133],
-  ['filter3d/palette3d', effect134],
-  ['mixer/alphaMask', effect135],
-  ['mixer/applyMode', effect136],
-  ['mixer/blendMode', effect137],
-  ['mixer/cellSplit', effect138],
-  ['mixer/centerMask', effect139],
-  ['mixer/channelCombine', effect140],
-  ['mixer/distortion', effect141],
-  ['mixer/focusBlur', effect142],
-  ['mixer/mashup', effect143],
-  ['mixer/patternMix', effect144],
-  ['mixer/shadow', effect145],
-  ['mixer/shapeMask', effect146],
-  ['mixer/split', effect147],
-  ['mixer/thresholdMix', effect148],
-  ['mixer/uvRemap', effect149],
-  ['points/attractor', effect150],
-  ['points/buddhabrot', effect151],
-  ['points/dla', effect152],
-  ['points/flock', effect153],
-  ['points/flow', effect154],
-  ['points/heightGrid', effect155],
-  ['points/hydraulic', effect156],
-  ['points/lenia', effect157],
-  ['points/life', effect158],
-  ['points/physarum', effect159],
-  ['points/physical', effect160],
-  ['render/loopBegin', effect161],
-  ['render/loopEnd', effect162],
-  ['render/meshLoader', effect163],
-  ['render/meshRender', effect164],
-  ['render/pointsBillboardRender', effect165],
-  ['render/pointsEmit', effect166],
-  ['render/pointsRender', effect167],
-  ['render/render3d', effect168],
-  ['render/renderCubemap3d', effect169],
-  ['render/renderCubemapSurface', effect170],
-  ['render/renderLandscape3d', effect171],
-  ['render/renderLit3d', effect172],
-  ['synth/bitwise', effect173],
-  ['synth/cell', effect174],
-  ['synth/cellularAutomata', effect175],
-  ['synth/curl', effect176],
-  ['synth/gabor', effect177],
-  ['synth/gradient', effect178],
-  ['synth/julia', effect179],
-  ['synth/mandala', effect180],
-  ['synth/mandelbrot', effect181],
-  ['synth/media', effect182],
-  ['synth/mnca', effect183],
-  ['synth/modPattern', effect184],
-  ['synth/navierStokes', effect185],
-  ['synth/newton', effect186],
-  ['synth/noise', effect187],
-  ['synth/osc2d', effect188],
-  ['synth/pattern', effect189],
-  ['synth/perlin', effect190],
-  ['synth/polygon', effect191],
-  ['synth/reactionDiffusion', effect192],
-  ['synth/remap', effect193],
-  ['synth/roll', effect194],
-  ['synth/sacredGeometry', effect195],
-  ['synth/scope', effect196],
-  ['synth/shape', effect197],
-  ['synth/solid', effect198],
-  ['synth/spectrum', effect199],
-  ['synth/subdivide', effect200],
-  ['synth/testPattern', effect201],
-  ['synth3d/cell3d', effect202],
-  ['synth3d/cellularAutomata3d', effect203],
-  ['synth3d/flythrough3d', effect204],
-  ['synth3d/fractal3d', effect205],
-  ['synth3d/heightmap3d', effect206],
-  ['synth3d/noise3d', effect207],
-  ['synth3d/reactionDiffusion3d', effect208],
-  ['synth3d/shape3d', effect209],
+  ['classicNoisedeck/colorLab', effect1],
+  ['classicNoisedeck/effects', effect2],
+  ['classicNoisedeck/fractal', effect3],
+  ['classicNoisedeck/glitch', effect4],
+  ['classicNoisedeck/lensDistortion', effect5],
+  ['classicNoisedeck/shapeMixer', effect6],
+  ['classicNoisedeck/shapes3d', effect7],
+  ['filter/adjust', effect8],
+  ['filter/bloom', effect9],
+  ['filter/blur', effect10],
+  ['filter/bulge', effect11],
+  ['filter/celShading', effect12],
+  ['filter/cellRefract', effect13],
+  ['filter/channel', effect14],
+  ['filter/chroma', effect15],
+  ['filter/chromaticAberration', effect16],
+  ['filter/chrome', effect17],
+  ['filter/clouds', effect18],
+  ['filter/colorReplace', effect19],
+  ['filter/convolutionFeedback', effect20],
+  ['filter/corrupt', effect21],
+  ['filter/craquelure', effect22],
+  ['filter/crt', effect23],
+  ['filter/degauss', effect24],
+  ['filter/deriv', effect25],
+  ['filter/directionalBlur', effect26],
+  ['filter/dither', effect27],
+  ['filter/edge', effect28],
+  ['filter/emboss', effect29],
+  ['filter/extrude', effect30],
+  ['filter/feedback', effect31],
+  ['filter/fibers', effect32],
+  ['filter/flipMirror', effect33],
+  ['filter/fxaa', effect34],
+  ['filter/glowingEdge', effect35],
+  ['filter/glyphMap', effect36],
+  ['filter/grade', effect37],
+  ['filter/grain', effect38],
+  ['filter/grime', effect39],
+  ['filter/halftone', effect40],
+  ['filter/hatch', effect41],
+  ['filter/highPass', effect42],
+  ['filter/historicPalette', effect43],
+  ['filter/invert', effect44],
+  ['filter/kaleido', effect45],
+  ['filter/lens', effect46],
+  ['filter/lensFlare', effect47],
+  ['filter/lensWarp', effect48],
+  ['filter/lightLeak', effect49],
+  ['filter/lighting', effect50],
+  ['filter/lowPoly', effect51],
+  ['filter/median', effect52],
+  ['filter/morphology', effect53],
+  ['filter/mosaicTiles', effect54],
+  ['filter/motionBlur', effect55],
+  ['filter/normalMap', effect56],
+  ['filter/normalize', effect57],
+  ['filter/octaveWarp', effect58],
+  ['filter/oilPaint', effect59],
+  ['filter/osd', effect60],
+  ['filter/outline', effect61],
+  ['filter/palette', effect62],
+  ['filter/parallax', effect63],
+  ['filter/patchwork', effect64],
+  ['filter/photocopy', effect65],
+  ['filter/pinch', effect66],
+  ['filter/pixelSort', effect67],
+  ['filter/pixels', effect68],
+  ['filter/plasticWrap', effect69],
+  ['filter/polar', effect70],
+  ['filter/pondRipples', effect71],
+  ['filter/posterize', effect72],
+  ['filter/prismaticAberration', effect73],
+  ['filter/refract', effect74],
+  ['filter/reindex', effect75],
+  ['filter/relief', effect76],
+  ['filter/repeat', effect77],
+  ['filter/reverb', effect78],
+  ['filter/ridge', effect79],
+  ['filter/rotate', effect80],
+  ['filter/scale', effect81],
+  ['filter/scanlineError', effect82],
+  ['filter/scatter', effect83],
+  ['filter/scratches', effect84],
+  ['filter/scroll', effect85],
+  ['filter/seamless', effect86],
+  ['filter/sharpen', effect87],
+  ['filter/simpleAberration', effect88],
+  ['filter/sine', effect89],
+  ['filter/skew', effect90],
+  ['filter/smooth', effect91],
+  ['filter/smoothstep', effect92],
+  ['filter/snow', effect93],
+  ['filter/sobel', effect94],
+  ['filter/spatter', effect95],
+  ['filter/spinBlur', effect96],
+  ['filter/spiral', effect97],
+  ['filter/spookyTicker', effect98],
+  ['filter/stamp', effect99],
+  ['filter/step', effect100],
+  ['filter/stipple', effect101],
+  ['filter/strayHair', effect102],
+  ['filter/strokes', effect103],
+  ['filter/temporalAberration', effect104],
+  ['filter/tetraColorArray', effect105],
+  ['filter/tetraCosine', effect106],
+  ['filter/text', effect107],
+  ['filter/texture', effect108],
+  ['filter/threshold', effect109],
+  ['filter/tile', effect110],
+  ['filter/tint', effect111],
+  ['filter/translate', effect112],
+  ['filter/tunnel', effect113],
+  ['filter/unsharpMask', effect114],
+  ['filter/vaseline', effect115],
+  ['filter/vignette', effect116],
+  ['filter/warp', effect117],
+  ['filter/watercolor', effect118],
+  ['filter/waves', effect119],
+  ['filter/wind', effect120],
+  ['filter/wobble', effect121],
+  ['filter/wormhole', effect122],
+  ['filter/zoomBlur', effect123],
+  ['filter3d/flow3d', effect124],
+  ['filter3d/palette3d', effect125],
+  ['mixer/alphaMask', effect126],
+  ['mixer/applyMode', effect127],
+  ['mixer/blendMode', effect128],
+  ['mixer/cellSplit', effect129],
+  ['mixer/centerMask', effect130],
+  ['mixer/channelCombine', effect131],
+  ['mixer/coalesce', effect132],
+  ['mixer/composite', effect133],
+  ['mixer/distortion', effect134],
+  ['mixer/focusBlur', effect135],
+  ['mixer/mashup', effect136],
+  ['mixer/patternMix', effect137],
+  ['mixer/shadow', effect138],
+  ['mixer/shapeMask', effect139],
+  ['mixer/split', effect140],
+  ['mixer/thresholdMix', effect141],
+  ['mixer/uvRemap', effect142],
+  ['points/attractor', effect143],
+  ['points/buddhabrot', effect144],
+  ['points/dla', effect145],
+  ['points/flock', effect146],
+  ['points/flow', effect147],
+  ['points/heightGrid', effect148],
+  ['points/hydraulic', effect149],
+  ['points/lenia', effect150],
+  ['points/life', effect151],
+  ['points/physarum', effect152],
+  ['points/physical', effect153],
+  ['render/loopBegin', effect154],
+  ['render/loopEnd', effect155],
+  ['render/meshLoader', effect156],
+  ['render/meshRender', effect157],
+  ['render/pointsBillboardRender', effect158],
+  ['render/pointsEmit', effect159],
+  ['render/pointsRender', effect160],
+  ['render/render3d', effect161],
+  ['render/renderCubemap3d', effect162],
+  ['render/renderCubemapSurface', effect163],
+  ['render/renderLandscape3d', effect164],
+  ['render/renderLit3d', effect165],
+  ['synth/bitwise', effect166],
+  ['synth/cell', effect167],
+  ['synth/cellularAutomata', effect168],
+  ['synth/curl', effect169],
+  ['synth/gabor', effect170],
+  ['synth/gradient', effect171],
+  ['synth/julia', effect172],
+  ['synth/mandala', effect173],
+  ['synth/mandelbrot', effect174],
+  ['synth/media', effect175],
+  ['synth/mnca', effect176],
+  ['synth/modPattern', effect177],
+  ['synth/navierStokes', effect178],
+  ['synth/newton', effect179],
+  ['synth/noise', effect180],
+  ['synth/osc2d', effect181],
+  ['synth/pattern', effect182],
+  ['synth/perlin', effect183],
+  ['synth/polygon', effect184],
+  ['synth/reactionDiffusion', effect185],
+  ['synth/remap', effect186],
+  ['synth/roll', effect187],
+  ['synth/sacredGeometry', effect188],
+  ['synth/scope', effect189],
+  ['synth/shape', effect190],
+  ['synth/solid', effect191],
+  ['synth/spectrum', effect192],
+  ['synth/subdivide', effect193],
+  ['synth/testPattern', effect194],
+  ['synth3d/cell3d', effect195],
+  ['synth3d/cellularAutomata3d', effect196],
+  ['synth3d/flythrough3d', effect197],
+  ['synth3d/fractal3d', effect198],
+  ['synth3d/heightmap3d', effect199],
+  ['synth3d/noise3d', effect200],
+  ['synth3d/reactionDiffusion3d', effect201],
+  ['synth3d/shape3d', effect202],
 ]
 
 const registerEffectBatch = createEffectBatchRegistrar(effects, {

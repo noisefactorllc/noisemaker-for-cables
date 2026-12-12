@@ -11,7 +11,7 @@ const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const options = {
   cacheRoot: resolve(projectRoot, 'vendor-cache'),
   lockPath: resolve(projectRoot, 'vendor.lock.json'),
-  sourceBaseUrl: 'https://shaders.noisedeck.app/1.5.0/',
+  sourceBaseUrl: 'https://shaders.noisedeck.app/2.0.0-pre.22/',
 }
 
 async function derivationRecord() {
@@ -34,12 +34,7 @@ async function main() {
       async fetchImplementation(url) {
         const response = await fetch(url)
         if (url !== coreSources.release.url || !response.ok) return response
-        const baseResponse = await fetch(coreSources.base.url)
-        if (!baseResponse.ok) throw Error(`Stable core base download: HTTP ${baseResponse.status}`)
-        return new Response(deriveStableCore(
-          Buffer.from(await baseResponse.arrayBuffer()),
-          Buffer.from(await response.arrayBuffer()),
-        ))
+        return new Response(deriveStableCore(Buffer.from(await response.arrayBuffer())))
       },
     })
     lock.coreDerivation = await derivationRecord()

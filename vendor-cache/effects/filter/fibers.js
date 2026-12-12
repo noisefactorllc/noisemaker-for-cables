@@ -1,43 +1,172 @@
 /* filter/fibers */
-var C=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var I=Math.PI*2,F=class{constructor(e){this.state=(e>>>0)*747796405+2891336453>>>0}next(){this.state=this.state*747796405+2891336453>>>0;let e=(this.state>>>(this.state>>>28)+4^this.state)*277803737>>>0;return(e>>>22^e)>>>0}float(){return this.next()/4294967295}int(e,t){return e+this.next()%(t-e+1)}normal(e=0,t=1){let n=Math.max(this.float(),1e-10),r=this.float();return e+t*Math.sqrt(-2*Math.log(n))*Math.cos(I*r)}};function X(s,e,t,n){let r=Math.ceil(t)+2,x=Math.ceil(t)+2,o=new Float32Array(r*x);for(let i=0;i<o.length;i++)o[i]=n.float();let p=new Float32Array(s*e);for(let i=0;i<e;i++)for(let y=0;y<s;y++){let m=y/s*t,d=i/e*t,u=Math.floor(m),a=Math.floor(d),v=m-u,c=d-a,l=v*v*(3-2*v),T=c*c*(3-2*c),g=o[a*r+u],A=o[a*r+u+1],P=o[(a+1)*r+u],w=o[(a+1)*r+u+1];p[i*s+y]=(g*(1-l)+A*l)*(1-T)+(P*(1-l)+w*l)*T}return p}async function S(s,e){let{width:t,height:n,seed:r,density:x,kink:o,stride:p,strideDeviation:i,duration:y,behavior:m,flowFreq:d,colorFn:u,lineWidth:a,isCancelled:v,onProgress:c}=e,l=new F(r),T=Math.min(t,n),g=Math.max(t,n),A=g/1024,P=X(t,n,d,new F(r*31337)),w=Math.max(1,Math.floor(g*x)),k=l.float()*I,R=[];for(let f=0;f<w;f++)R.push({x:l.float()*t,y:l.float()*n,stride:l.normal(p,i)*A,rot:m==="obedient"?k:l.float()*I,color:u(l,f)});let U=Math.max(1,Math.floor(Math.sqrt(T)*y));s.lineCap="round",s.lineJoin="round",s.lineWidth=a;for(let f=0;f<w;f++){if(v())return;let b=R[f],{r:G,g:$,b:q,a:H}=b.color,D=b.x,O=b.y;for(let M=0;M<U;M++){let V=U>1?M/(U-1):1,Y=1-Math.abs(1-V*2),J=Math.floor((D%t+t)%t),N=Math.floor((O%n+n)%n),_=P[N*t+J]*I*o;m==="obedient"?_+=k:_+=b.rot;let B=D+Math.sin(_)*b.stride,E=O+Math.cos(_)*b.stride;s.strokeStyle=`rgba(${G}, ${$}, ${q}, ${H*Y})`,s.beginPath(),s.moveTo(D,O),s.lineTo(B,E),s.stroke(),D=B,O=E}f%3===0&&(await new Promise(M=>setTimeout(M,0)),c&&c(s.canvas))}c&&c(s.canvas)}var L=class extends C{constructor(){super({name:"Fibers",namespace:"filter",func:"fibers",tags:["noise"],description:"Chaotic fiber texture overlay",globals:{density:{type:"float",default:.5,uniform:"density",min:0,max:1,step:.01,ui:{label:"density",control:"slider"}},seed:{type:"int",default:1,uniform:"seed",min:1,max:100,step:1,ui:{label:"seed",control:"slider"}},alpha:{type:"float",default:.5,uniform:"alpha",min:0,max:1,step:.01,ui:{label:"alpha",control:"slider"}}},defaultProgram:`search filter, synth
+var f=Object.defineProperty;var l=(i,n,e)=>n in i?f(i,n,{enumerable:!0,configurable:!0,writable:!0,value:e}):i[n]=e;var t=(i,n,e)=>l(i,typeof n!="symbol"?n+"":n,e);var a=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var u=class extends a{constructor(){super(...arguments);t(this,"name","Fibers");t(this,"namespace","filter");t(this,"func","fibers");t(this,"description","Chaotic fiber texture overlay");t(this,"tags",["noise"]);t(this,"globals",{density:{type:"float",default:.5,uniform:"density",min:0,max:1,step:.01,ui:{label:"density",control:"slider"}},seed:{type:"int",default:1,uniform:"seed",min:1,max:100,step:1,ui:{label:"seed",control:"slider"}},alpha:{type:"float",default:.5,uniform:"alpha",min:0,max:1,step:.01,ui:{label:"alpha",control:"slider"}}});t(this,"passes",[{name:"main",program:"fibers",inputs:{inputTex:"inputTex"},uniforms:{density:"density",seed:"seed",alpha:"alpha"},outputs:{fragColor:"outputTex"}}]);t(this,"defaultProgram",`search filter, synth
 
 solid(color: #000000)
 .fibers(density: 1)
-.write(o0)`,textures:{overlayTex:{width:"screen",height:"screen",format:"rgba8"}},passes:[{name:"blend",program:"fibersBlend",inputs:{inputTex:"inputTex",overlayTex:"overlayTex"},uniforms:{alpha:"alpha"},outputs:{fragColor:"outputTex"}}]})}async asyncInit({updateTexture:e,width:t,height:n,params:r,isCancelled:x}){let o=document.createElement("canvas");o.width=t,o.height=n;let p=o.getContext("2d",{willReadFrequently:!0});p.clearRect(0,0,t,n),e("overlayTex",o);let i=r.seed||1,m=.5+(r.density!==void 0?r.density:.5)*2;for(let d=0;d<4;d++){if(x())return;let u=i*1e3+d*137;await S(p,{width:t,height:n,seed:u,density:m,kink:5+u%5,stride:.75,strideDeviation:.125,duration:1,behavior:"chaotic",flowFreq:4,lineWidth:Math.max(1.5,t/384),colorFn:a=>({r:Math.floor(a.float()*200+55),g:Math.floor(a.float()*200+55),b:Math.floor(a.float()*200+55),a:.5}),isCancelled:x,onProgress:a=>e("overlayTex",a)})}}},h=new L;var W={fibersBlend:{glsl:`#version 300 es
+.write(o0)`);t(this,"tiling","exact");t(this,"loopLevel","exact")}},s=new u;var r={fibers:{glsl:`#version 300 es
 precision highp float;
+precision highp int;
+
+uint nm_hash_u32(uint x) {
+    uint h = (x ^ (x >> 15u)) * 0x85ebca6bu;
+    return h ^ (h >> 13u);
+}
+
+uint nm_seed_u32(int s) {
+    return uint(s);
+}
+
+ivec2 nm_lattice_ivec2(vec2 p) {
+    return ivec2(floor(p));
+}
 
 uniform sampler2D inputTex;
-uniform sampler2D overlayTex;
+uniform float density;
+uniform int seed;
 uniform float alpha;
+uniform vec2 tileOffset;
+uniform vec2 fullResolution;
 
 out vec4 fragColor;
 
-void main() {
-    ivec2 coord = ivec2(gl_FragCoord.xy);
-    vec4 base = texelFetch(inputTex, coord, 0);
-    vec4 overlay = texelFetch(overlayTex, coord, 0);
+vec4 evalFiber(vec2 gp, uint seedSalt, uint spawnThresh) {
+    ivec2 cell = nm_lattice_ivec2(gp);
+    uint cellKey = (uint(cell.x) & 0xffffu) | (uint(cell.y) << 16u);
+    uint h0 = nm_hash_u32(cellKey ^ seedSalt);
+    if ((h0 & 0xffu) > spawnThresh) {
+        return vec4(0.0);
+    }
 
-    float a = overlay.a * alpha;
-    vec3 result = base.rgb * (1.0 - a) + overlay.rgb * a;
-    fragColor = vec4(result, base.a);
+    vec2 dp = fract(gp) - vec2(
+        0.39 + float((h0 >> 19u) & 63u) * (0.22 / 63.0),
+        0.39 + float(h0 >> 25u) * (0.22 / 127.0)
+    );
+    vec2 q = (h0 & 0x100u) != 0u ? dp.yx : dp;
+    float sgn = (h0 & 0x200u) != 0u ? 1.0 : -1.0;
+    float u = (h0 & 0x400u) != 0u ? (q.x + sgn * q.y) * 0.707107 : q.x;
+    float v = (h0 & 0x400u) != 0u ? (q.y - sgn * q.x) * 0.707107 : q.y;
+
+    float halfLen = 0.18 + float((h0 >> 11u) & 7u) * 0.015;
+    float bend = float((h0 >> 14u) & 7u) * 0.16 - 0.56;
+    float tilt = float((h0 >> 17u) & 7u) * 0.10 - 0.35;
+    float nd = abs(v - ((bend * u + tilt) * u - bend * 0.02)) * 12.5;
+    float cov = clamp((1.0 - nd) * 1.9, 0.0, 1.0) * clamp((halfLen - abs(u)) * 6.5, 0.0, 1.0);
+    if (cov <= 0.0) {
+        return vec4(0.0);
+    }
+
+    uint hC = nm_hash_u32(h0 ^ 0x13198a2eu);
+    float bright = 0.92 + float(hC >> 24u) * (0.28 / 255.0);
+    vec3 rgb = clamp(vec3(
+        75.0 + float(hC & 0xffu) * (180.0 / 255.0),
+        75.0 + float((hC >> 8u) & 0xffu) * (180.0 / 255.0),
+        75.0 + float((hC >> 16u) & 0xffu) * (180.0 / 255.0)
+    ) * (bright / 255.0), vec3(0.0), vec3(1.0));
+    float a = clamp(cov * 0.92, 0.0, 1.0);
+    return vec4(rgb * a, a);
 }
-`,wgsl:`// binding(0) deliberately unused \u2014 sampler declared previously was dead
-// (only textureLoad is used below, which doesn't need a sampler).
-@group(0) @binding(1) var inputTex : texture_2d<f32>;
-@group(0) @binding(2) var overlayTex : texture_2d<f32>;
-@group(0) @binding(3) var<uniform> alpha : f32;
+
+void main() {
+    vec4 base = texelFetch(inputTex, ivec2(gl_FragCoord.xy), 0);
+    vec2 p = (gl_FragCoord.xy + tileOffset) * (1.0 / max(min(fullResolution.x, fullResolution.y), 1.0));
+    uint spawnThresh = uint(64.0 + clamp(density, 0.0, 1.0) * 166.0);
+    uint s = nm_seed_u32(seed) * 0x6c8e9cf5u;
+
+    vec4 f0 = evalFiber(p * 34.0, s ^ 0x243f6a88u, spawnThresh);
+    vec2 pRot = vec2(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y);
+    vec4 f1 = evalFiber(pRot * 37.0, s ^ 0x85ebca6bu, spawnThresh);
+
+    float accAlpha = f1.a + f0.a * (1.0 - f1.a);
+    if (accAlpha <= 0.0) {
+        fragColor = base;
+        return;
+    }
+    float aVal = max(alpha, 0.0);
+    vec3 accRgb = f1.rgb + f0.rgb * (1.0 - f1.a);
+    fragColor = vec4(base.rgb * (1.0 - accAlpha * aVal) + accRgb * aVal, base.a);
+}
+`,wgsl:`fn nm_hash_u32(x: u32) -> u32 {
+    let h: u32 = (x ^ (x >> 15u)) * 0x85ebca6bu;
+    return h ^ (h >> 13u);
+}
+
+fn nm_seed_u32(s: i32) -> u32 {
+    return bitcast<u32>(s);
+}
+
+fn nm_lattice_ivec2(p: vec2<f32>) -> vec2<i32> {
+    return vec2<i32>(floor(p));
+}
+
+struct Uniforms {
+    density: f32,
+    alpha: f32,
+    seed: i32,
+    _pad0: i32,
+    tileOffset: vec2<f32>,
+    fullResolution: vec2<f32>,
+};
+
+@group(0) @binding(0) var inputTex: texture_2d<f32>;
+@group(0) @binding(1) var<uniform> uniforms: Uniforms;
+
+fn evalFiber(gp: vec2<f32>, seedSalt: u32, spawnThresh: u32) -> vec4<f32> {
+    let cell = nm_lattice_ivec2(gp);
+    let cellKey = (bitcast<u32>(cell.x) & 0xffffu) | (bitcast<u32>(cell.y) << 16u);
+    let h0 = nm_hash_u32(cellKey ^ seedSalt);
+    if ((h0 & 0xffu) > spawnThresh) {
+        return vec4<f32>(0.0);
+    }
+
+    let dp = fract(gp) - vec2<f32>(
+        0.39 + f32((h0 >> 19u) & 63u) * (0.22 / 63.0),
+        0.39 + f32(h0 >> 25u) * (0.22 / 127.0)
+    );
+    let q = select(dp, dp.yx, (h0 & 0x100u) != 0u);
+    let sgn = select(-1.0, 1.0, (h0 & 0x200u) != 0u);
+    let u = select(q.x, (q.x + sgn * q.y) * 0.707107, (h0 & 0x400u) != 0u);
+    let v = select(q.y, (q.y - sgn * q.x) * 0.707107, (h0 & 0x400u) != 0u);
+
+    let halfLen = 0.18 + f32((h0 >> 11u) & 7u) * 0.015;
+    let bend = f32((h0 >> 14u) & 7u) * 0.16 - 0.56;
+    let tilt = f32((h0 >> 17u) & 7u) * 0.10 - 0.35;
+    let nd = abs(v - ((bend * u + tilt) * u - bend * 0.02)) * 12.5;
+    let cov = clamp((1.0 - nd) * 1.9, 0.0, 1.0) * clamp((halfLen - abs(u)) * 6.5, 0.0, 1.0);
+    if (cov <= 0.0) {
+        return vec4<f32>(0.0);
+    }
+
+    let hC = nm_hash_u32(h0 ^ 0x13198a2eu);
+    let bright = 0.92 + f32(hC >> 24u) * (0.28 / 255.0);
+    let rgb = clamp(vec3<f32>(
+        75.0 + f32(hC & 0xffu) * (180.0 / 255.0),
+        75.0 + f32((hC >> 8u) & 0xffu) * (180.0 / 255.0),
+        75.0 + f32((hC >> 16u) & 0xffu) * (180.0 / 255.0)
+    ) * (bright / 255.0), vec3<f32>(0.0), vec3<f32>(1.0));
+    let a = clamp(cov * 0.92, 0.0, 1.0);
+    return vec4<f32>(rgb * a, a);
+}
 
 @fragment
-fn main(@builtin(position) pos : vec4<f32>) -> @location(0) vec4<f32> {
-    let coord = vec2<i32>(i32(pos.x), i32(pos.y));
-    let base = textureLoad(inputTex, coord, 0);
-    let overlay = textureLoad(overlayTex, coord, 0);
+fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    let base = textureLoad(inputTex, vec2<i32>(pos.xy), 0);
+    let p = (pos.xy + uniforms.tileOffset) * (1.0 / max(min(uniforms.fullResolution.x, uniforms.fullResolution.y), 1.0));
+    let spawnThresh = u32(64.0 + clamp(uniforms.density, 0.0, 1.0) * 166.0);
+    let s = nm_seed_u32(uniforms.seed) * 0x6c8e9cf5u;
 
-    let a = overlay.a * alpha;
-    let result = base.rgb * (1.0 - a) + overlay.rgb * a;
-    return vec4<f32>(result, base.a);
+    let f0 = evalFiber(p * 34.0, s ^ 0x243f6a88u, spawnThresh);
+    let pRot = vec2<f32>(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y);
+    let f1 = evalFiber(pRot * 37.0, s ^ 0x85ebca6bu, spawnThresh);
+
+    let accAlpha = f1.a + f0.a * (1.0 - f1.a);
+    if (accAlpha <= 0.0) {
+        return base;
+    }
+    let alpha = max(uniforms.alpha, 0.0);
+    let accRgb = f1.rgb + f0.rgb * (1.0 - f1.a);
+    return vec4<f32>(base.rgb * (1.0 - accAlpha * alpha) + accRgb * alpha, base.a);
 }
-`}},j=`# fibers
+`}},o=`# fibers
 
 Chaotic fiber texture overlay
 
@@ -60,4 +189,4 @@ noise(seed: 1, ridges: true)
 
 render(o0)
 \`\`\`
-`;if(h&&Object.keys(W).length>0){h.shaders||(h.shaders={});for(let[s,e]of Object.entries(W))h.shaders[s]={...e}}h&&j&&(h.help=j);var ne="filter/fibers",re="filter",oe="fibers",ae=h;export{ae as default,ne as effectId,oe as effectName,j as help,re as namespace};
+`;if(s&&Object.keys(r).length>0){s.shaders||(s.shaders={});for(let[i,n]of Object.entries(r))s.shaders[i]={...n}}s&&o&&(s.help=o);var m="filter/fibers",b="filter",y="fibers",v=s;export{v as default,m as effectId,y as effectName,o as help,b as namespace};

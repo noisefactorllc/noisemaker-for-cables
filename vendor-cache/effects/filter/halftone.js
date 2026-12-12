@@ -1,5 +1,5 @@
 /* filter/halftone */
-var t=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var n=new t({name:"Halftone",namespace:"filter",func:"halftone",tags:["color","pixel","artist"],description:"Rotated-screen halftone reproduction with subtractive color rosettes or monochrome dot, line, and circle screens",globals:{mode:{type:"int",default:0,define:"MODE",choices:{color:0,mono:1},ui:{label:"mode",control:"dropdown"}},pattern:{type:"int",default:0,define:"PATTERN",choices:{dot:0,line:1,circle:2},ui:{label:"pattern",control:"dropdown",enabledBy:{param:"mode",eq:1}}},frequency:{type:"float",default:24,uniform:"frequency",min:4,max:128,ui:{label:"frequency",control:"slider"}},cyanAngle:{type:"float",default:108,uniform:"cyanAngle",min:-180,max:180,ui:{label:"cyan angle",control:"slider",enabledBy:{param:"mode",eq:0}}},magentaAngle:{type:"float",default:162,uniform:"magentaAngle",min:-180,max:180,ui:{label:"magenta angle",control:"slider",enabledBy:{param:"mode",eq:0}}},yellowAngle:{type:"float",default:90,uniform:"yellowAngle",min:-180,max:180,ui:{label:"yellow angle",control:"slider",enabledBy:{param:"mode",eq:0}}},blackAngle:{type:"float",default:45,uniform:"blackAngle",min:-180,max:180,ui:{label:"black angle",control:"slider",enabledBy:{param:"mode",eq:0}}},monoAngle:{type:"float",default:45,uniform:"monoAngle",min:-180,max:180,ui:{label:"mono angle",control:"slider",enabledBy:{and:[{param:"mode",eq:1},{param:"pattern",in:[0,1]}]}}},sharpness:{type:"float",default:80,uniform:"sharpness",min:0,max:100,ui:{label:"sharpness",control:"slider"}},inkColor:{type:"color",default:[.05,.05,.05],uniform:"inkColor",ui:{label:"ink color",control:"color",enabledBy:{param:"mode",eq:1}}},paperColor:{type:"color",default:[.98,.96,.9],uniform:"paperColor",ui:{label:"paper color",control:"color",enabledBy:{param:"mode",eq:1}}}},passes:[{name:"render",program:"halftone",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}]});var r={halftone:{glsl:`/*
+var o=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var t=new o({name:"Halftone",namespace:"filter",func:"halftone",description:"Rotated-screen halftone reproduction with subtractive color rosettes or monochrome dot, line, and circle screens",tags:["color","pixel","artist"],globals:{mode:{type:"int",default:0,define:"MODE",choices:{color:0,mono:1},ui:{label:"mode",control:"dropdown"}},pattern:{type:"int",default:0,define:"PATTERN",choices:{dot:0,line:1,circle:2},ui:{label:"pattern",control:"dropdown",enabledBy:{param:"mode",eq:1}}},frequency:{type:"float",default:24,uniform:"frequency",min:4,max:128,ui:{label:"frequency",control:"slider"}},cyanAngle:{type:"float",default:108,uniform:"cyanAngle",min:-180,max:180,ui:{label:"cyan angle",control:"slider",enabledBy:{param:"mode",eq:0}}},magentaAngle:{type:"float",default:162,uniform:"magentaAngle",min:-180,max:180,ui:{label:"magenta angle",control:"slider",enabledBy:{param:"mode",eq:0}}},yellowAngle:{type:"float",default:90,uniform:"yellowAngle",min:-180,max:180,ui:{label:"yellow angle",control:"slider",enabledBy:{param:"mode",eq:0}}},blackAngle:{type:"float",default:45,uniform:"blackAngle",min:-180,max:180,ui:{label:"black angle",control:"slider",enabledBy:{param:"mode",eq:0}}},monoAngle:{type:"float",default:45,uniform:"monoAngle",min:-180,max:180,ui:{label:"mono angle",control:"slider",enabledBy:{and:[{param:"mode",eq:1},{param:"pattern",in:[0,1]}]}}},sharpness:{type:"float",default:80,uniform:"sharpness",min:0,max:100,ui:{label:"sharpness",control:"slider"}},inkColor:{type:"color",default:[.05,.05,.05],uniform:"inkColor",ui:{label:"ink color",control:"color",enabledBy:{param:"mode",eq:1}}},paperColor:{type:"color",default:[.98,.96,.9],uniform:"paperColor",ui:{label:"paper color",control:"color",enabledBy:{param:"mode",eq:1}}}},passes:[{name:"render",program:"halftone",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}],tiling:"overlap",samplingRadius:{param:"frequency",scale:.75,add:2},loopLevel:"exact"});var r={halftone:{glsl:`/*
  * Halftone - rotated subtractive color screens and monochrome patterns.
  *
  * Screen geometry: global (tile-aware) pixel coordinates are rotated by
@@ -94,12 +94,18 @@ vec2 rotate2D(vec2 v, float angleDeg) {
     return mat2(co, -si, si, co) * v;
 }
 
-vec3 boxBlur3(vec2 uv, vec2 texel) {
+// 3x3 box blur in full-image UV coordinates, resolved to integer tile texels
+// via texelFetch so non-power-of-two padded tiles never divide by tile size
+// while one-pass sampling remains bit-identical to fullResolution sampling.
+vec3 boxBlur3(vec2 fullUV, vec2 fullSize, vec2 fullTexel, ivec2 maxCoord) {
+    ivec2 offsetI = ivec2(tileOffset);
     vec3 sum = vec3(0.0);
     for (int y = -1; y <= 1; y++) {
         for (int x = -1; x <= 1; x++) {
-            vec2 o = vec2(float(x), float(y)) * texel;
-            sum += texture(inputTex, clamp(uv + o, 0.0, 1.0)).rgb;
+            vec2 o = vec2(float(x), float(y)) * fullTexel;
+            vec2 sampleUV = clamp(fullUV + o, 0.0, 1.0);
+            ivec2 coord = clamp(ivec2(floor(sampleUV * fullSize)) - offsetI, ivec2(0), maxCoord);
+            sum += texelFetch(inputTex, coord, 0).rgb;
         }
     }
     return sum / 9.0;
@@ -110,11 +116,11 @@ vec3 boxBlur3(vec2 uv, vec2 texel) {
 // angleDeg) / frequency). Sampling the cell CENTER instead of the
 // current fragment gives every dot in the cell one flat size - see file
 // header.
-vec3 cellSampleFromRuv(vec2 ruv, float angleDeg, vec2 texel) {
+vec3 cellSampleFromRuv(vec2 ruv, float angleDeg, vec2 fullSize, vec2 fullTexel, ivec2 maxCoord) {
     vec2 cellId = floor(ruv) + 0.5;
     vec2 cellCenterGc = rotate2D(cellId * frequency, -angleDeg);
-    vec2 cellUV = clamp((cellCenterGc - tileOffset) / resolution, 0.0, 1.0);
-    return boxBlur3(cellUV, texel);
+    vec2 cellUV = clamp(cellCenterGc / fullSize, 0.0, 1.0);
+    return boxBlur3(cellUV, fullSize, fullTexel, maxCoord);
 }
 
 // Antialiased ink coverage (1 = full ink, 0 = bare paper) for a spot
@@ -155,10 +161,12 @@ float roundDotCoverage(vec2 offset, float value, float sharpnessPct) {
 }
 
 void main() {
+    ivec2 texDims = textureSize(inputTex, 0);
+    ivec2 maxCoord = texDims - ivec2(1);
+    vec2 fullSize = fullResolution.x > 0.0 ? fullResolution : vec2(texDims);
+    vec2 fullTexel = 1.0 / fullSize;
     vec2 globalCoord = gl_FragCoord.xy + tileOffset;
-    vec2 uv = gl_FragCoord.xy / resolution;
-    vec2 texel = 1.0 / resolution;
-    float alpha = texture(inputTex, uv).a;
+    float alpha = texelFetch(inputTex, clamp(ivec2(gl_FragCoord.xy), ivec2(0), maxCoord), 0).a;
 
 #if MODE == 0
     // Subtractive color halftone.
@@ -166,10 +174,10 @@ void main() {
     vec2 ruvM = rotate2D(globalCoord, magentaAngle) / frequency;
     vec2 ruvY = rotate2D(globalCoord, yellowAngle) / frequency;
     vec2 ruvK = rotate2D(globalCoord, blackAngle) / frequency;
-    float valC = rgbToCmyk(cellSampleFromRuv(ruvC, cyanAngle, texel)).r;
-    float valM = rgbToCmyk(cellSampleFromRuv(ruvM, magentaAngle, texel)).g;
-    float valY = rgbToCmyk(cellSampleFromRuv(ruvY, yellowAngle, texel)).b;
-    float valK = rgbToCmyk(cellSampleFromRuv(ruvK, blackAngle, texel)).a;
+    float valC = rgbToCmyk(cellSampleFromRuv(ruvC, cyanAngle, fullSize, fullTexel, maxCoord)).r;
+    float valM = rgbToCmyk(cellSampleFromRuv(ruvM, magentaAngle, fullSize, fullTexel, maxCoord)).g;
+    float valY = rgbToCmyk(cellSampleFromRuv(ruvY, yellowAngle, fullSize, fullTexel, maxCoord)).b;
+    float valK = rgbToCmyk(cellSampleFromRuv(ruvK, blackAngle, fullSize, fullTexel, maxCoord)).a;
     float inkC = roundDotCoverage(fract(ruvC) - 0.5, valC, sharpness);
     float inkM = roundDotCoverage(fract(ruvM) - 0.5, valM, sharpness);
     float inkY = roundDotCoverage(fract(ruvY) - 0.5, valY, sharpness);
@@ -184,13 +192,13 @@ void main() {
     vec2 dotOffset = vec2(0.0);
 #if PATTERN == 2
     // circle: concentric rings from the fixed image center, unrotated.
-    vec2 center = fullResolution * 0.5;
-    value = 1.0 - lum(boxBlur3(uv, texel));
+    vec2 center = fullSize * 0.5;
+    value = 1.0 - lum(boxBlur3(globalCoord / fullSize, fullSize, fullTexel, maxCoord));
     float rd = length(globalCoord - center) / frequency;
     d = abs(fract(rd) - 0.5);
 #else
     vec2 ruv = rotate2D(globalCoord, monoAngle) / frequency;
-    value = 1.0 - lum(cellSampleFromRuv(ruv, monoAngle, texel));
+    value = 1.0 - lum(cellSampleFromRuv(ruv, monoAngle, fullSize, fullTexel, maxCoord));
     vec2 off = fract(ruv) - 0.5;
     dotOffset = off;
     // 1 = line, else dot
@@ -268,12 +276,18 @@ fn rotate2D(v: vec2<f32>, angleDeg: f32) -> vec2<f32> {
     return vec2<f32>(co * v.x + si * v.y, -si * v.x + co * v.y);
 }
 
-fn boxBlur3(uv: vec2<f32>, texel: vec2<f32>) -> vec3<f32> {
+// 3x3 box blur in full-image UV coordinates, resolved to integer tile texels
+// via textureLoad so non-power-of-two padded tiles never divide by tile size
+// while one-pass sampling remains bit-identical to fullResolution sampling.
+fn boxBlur3(fullUV: vec2<f32>, fullSize: vec2<f32>, fullTexel: vec2<f32>, maxCoord: vec2<i32>) -> vec3<f32> {
+    let offsetI = vec2<i32>(uniforms.tileOffset);
     var sum = vec3<f32>(0.0);
     for (var y = -1; y <= 1; y++) {
         for (var x = -1; x <= 1; x++) {
-            let o = vec2<f32>(f32(x), f32(y)) * texel;
-            sum += textureSample(inputTex, inputSampler, clamp(uv + o, vec2<f32>(0.0), vec2<f32>(1.0))).rgb;
+            let o = vec2<f32>(f32(x), f32(y)) * fullTexel;
+            let sampleUV = clamp(fullUV + o, vec2<f32>(0.0), vec2<f32>(1.0));
+            let coord = clamp(vec2<i32>(floor(sampleUV * fullSize)) - offsetI, vec2<i32>(0), maxCoord);
+            sum += textureLoad(inputTex, coord, 0).rgb;
         }
     }
     return sum / 9.0;
@@ -282,12 +296,11 @@ fn boxBlur3(uv: vec2<f32>, texel: vec2<f32>) -> vec3<f32> {
 // Blurred RGB sampled at the center of the rotated screen cell whose
 // already-rotated-and-scaled coordinate is \`ruv\` (= rotate2D(gc,
 // angleDeg) / frequency).
-fn cellSampleFromRuv(ruv: vec2<f32>, angleDeg: f32, texel: vec2<f32>) -> vec3<f32> {
-    let texSize = vec2<f32>(textureDimensions(inputTex));
+fn cellSampleFromRuv(ruv: vec2<f32>, angleDeg: f32, fullSize: vec2<f32>, fullTexel: vec2<f32>, maxCoord: vec2<i32>) -> vec3<f32> {
     let cellId = floor(ruv) + 0.5;
     let cellCenterGc = rotate2D(cellId * uniforms.frequency, -angleDeg);
-    let cellUV = clamp((cellCenterGc - uniforms.tileOffset) / texSize, vec2<f32>(0.0), vec2<f32>(1.0));
-    return boxBlur3(cellUV, texel);
+    let cellUV = clamp(cellCenterGc / fullSize, vec2<f32>(0.0), vec2<f32>(1.0));
+    return boxBlur3(cellUV, fullSize, fullTexel, maxCoord);
 }
 
 fn halftoneCoverage(d: f32, value: f32, sharpnessPct: f32) -> f32 {
@@ -324,12 +337,13 @@ fn roundDotCoverage(offset: vec2<f32>, value: f32, sharpnessPct: f32) -> f32 {
 
 @fragment
 fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
-    let texSize = vec2<f32>(textureDimensions(inputTex));
+    let texDims = vec2<i32>(textureDimensions(inputTex));
+    let maxCoord = texDims - vec2<i32>(1);
+    let texSize = vec2<f32>(texDims);
     let fullSize = select(texSize, uniforms.fullResolution, uniforms.fullResolution.x > 0.0);
+    let fullTexel = 1.0 / fullSize;
     let globalCoord = pos.xy + uniforms.tileOffset;
-    let uv = pos.xy / texSize;
-    let texel = 1.0 / texSize;
-    let alpha = textureSample(inputTex, inputSampler, uv).a;
+    let alpha = textureLoad(inputTex, clamp(vec2<i32>(pos.xy), vec2<i32>(0), maxCoord), 0).a;
 
     if (MODE == 0) {
         // Subtractive color halftone.
@@ -337,10 +351,10 @@ fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         let ruvM = rotate2D(globalCoord, uniforms.magentaAngle) / uniforms.frequency;
         let ruvY = rotate2D(globalCoord, uniforms.yellowAngle) / uniforms.frequency;
         let ruvK = rotate2D(globalCoord, uniforms.blackAngle) / uniforms.frequency;
-        let valC = rgbToCmyk(cellSampleFromRuv(ruvC, uniforms.cyanAngle, texel)).r;
-        let valM = rgbToCmyk(cellSampleFromRuv(ruvM, uniforms.magentaAngle, texel)).g;
-        let valY = rgbToCmyk(cellSampleFromRuv(ruvY, uniforms.yellowAngle, texel)).b;
-        let valK = rgbToCmyk(cellSampleFromRuv(ruvK, uniforms.blackAngle, texel)).a;
+        let valC = rgbToCmyk(cellSampleFromRuv(ruvC, uniforms.cyanAngle, fullSize, fullTexel, maxCoord)).r;
+        let valM = rgbToCmyk(cellSampleFromRuv(ruvM, uniforms.magentaAngle, fullSize, fullTexel, maxCoord)).g;
+        let valY = rgbToCmyk(cellSampleFromRuv(ruvY, uniforms.yellowAngle, fullSize, fullTexel, maxCoord)).b;
+        let valK = rgbToCmyk(cellSampleFromRuv(ruvK, uniforms.blackAngle, fullSize, fullTexel, maxCoord)).a;
         let inkC = roundDotCoverage(fract(ruvC) - 0.5, valC, uniforms.sharpness);
         let inkM = roundDotCoverage(fract(ruvM) - 0.5, valM, uniforms.sharpness);
         let inkY = roundDotCoverage(fract(ruvY) - 0.5, valY, uniforms.sharpness);
@@ -356,12 +370,12 @@ fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     if (PATTERN == 2) {
         // circle: concentric rings from the fixed image center, unrotated.
         let center = fullSize * 0.5;
-        value = 1.0 - lum(boxBlur3(uv, texel));
+        value = 1.0 - lum(boxBlur3(globalCoord / fullSize, fullSize, fullTexel, maxCoord));
         let rd = length(globalCoord - center) / uniforms.frequency;
         d = abs(fract(rd) - 0.5);
     } else {
         let ruv = rotate2D(globalCoord, uniforms.monoAngle) / uniforms.frequency;
-        value = 1.0 - lum(cellSampleFromRuv(ruv, uniforms.monoAngle, texel));
+        value = 1.0 - lum(cellSampleFromRuv(ruv, uniforms.monoAngle, fullSize, fullTexel, maxCoord));
         let off = fract(ruv) - 0.5;
         dotOffset = off;
         d = select(length(off), abs(off.y), PATTERN == 1); // 1 = line, else dot
@@ -410,4 +424,4 @@ noise(seed: 1, ridges: true)
 
 render(o0)
 \`\`\`
-`;if(n&&Object.keys(r).length>0){n.shaders||(n.shaders={});for(let[o,e]of Object.entries(r))n.shaders[o]={...e}}n&&a&&(n.help=a);var f="filter/halftone",u="filter",d="halftone",m=n;export{m as default,f as effectId,d as effectName,a as help,u as namespace};
+`;if(t&&Object.keys(r).length>0){t.shaders||(t.shaders={});for(let[l,n]of Object.entries(r))t.shaders[l]={...n}}t&&a&&(t.help=a);var u="filter/halftone",d="filter",m="halftone",p=t;export{p as default,u as effectId,m as effectName,a as help,d as namespace};

@@ -212,39 +212,106 @@ test('canonical parameters compile where mixing a retired name fails identically
   assert.deepEqual(canonicalActual.warnings, [])
 })
 
-test('legacy aliases do not leak into a same-named effect in another namespace', async () => {
-  installTestDomShim()
-  const dsl = `search classicNoisedeck\n\nnoise(xScale: 50, yScale: 50)\n  .write(o0)\n\nrender(o0)`
-  const { compileProgram } = await import('../src/runtime/engine.js')
-  const reference = await createReferenceCompiler()
-
-  const expected = await captureWarnings(() => reference.compileGraph(dsl))
-  const actual = await captureWarnings(() => compileProgram(dsl))
-
-  assert.deepEqual(normalizeCompilerValue(actual.value), normalizeCompilerValue(expected.value))
-  assert.deepEqual(actual.warnings, expected.warnings)
-  assert.deepEqual(actual.warnings, [])
+test('no parameter alias can leak into a same-named effect in another namespace', async () => {
+  // Aliases register under the effect function name. When two namespaces
+  // shared a function name (classicNoisedeck/noise and synth/noise), a legacy
+  // alias of one could reach the other. The locked catalog names each effect
+  // function in one namespace only, so a catalog refresh that adds a shared
+  // name fails here and needs its own leak case.
+  const manifest = JSON.parse(
+    await readFile(new URL('../vendor-cache/effects/manifest.json', import.meta.url), 'utf8'),
+  )
+  const namespaces = new Map()
+  for (const effectId of Object.keys(manifest)) {
+    const module = await import(`../vendor-cache/effects/${effectId}.js`)
+    const definition =
+      typeof module.default === 'function' ? new module.default() : module.default
+    const func = definition.func || effectId.split('/').at(-1)
+    namespaces.set(func, [...(namespaces.get(func) || []), effectId])
+  }
+  assert.deepEqual([...namespaces.values()].filter((ids) => ids.length > 1), [])
 })
+
+// The catalog program of the aliased effect, with the canonical parameter
+// written under the given name. A volume or geometry parameter that the
+// catalog program leaves at its default is written with its default name.
+function aliasProgram(program, func, newName, name, spec) {
+  const authored = new RegExp(`\\b${newName}(\\s*:)`)
+  if (authored.test(program)) return program.replace(authored, `${name}$1`)
+  const value = { geometry: 'geo0', volume: 'vol0' }[spec?.type]
+  assert.ok(value, `${func} has no alias fixture value for ${newName}`)
+  return program.replace(new RegExp(`\\b${func}\\((\\s*\\))?`), (_, empty) =>
+    empty ? `${func}(${name}: ${value})` : `${func}(${name}: ${value}, `)
+}
 
 test('every vendored parameter alias compiles identically in the port and the pinned reference', async () => {
   installTestDomShim()
   const { parameterAliases } = await loadCompatibilityCases()
+  const { createCatalogProgram } = await import('../parity/catalog-inputs.js')
   const { compileProgram } = await import('../src/runtime/engine.js')
   const reference = await createReferenceCompiler()
 
   assert.deepEqual(
     parameterAliases.map(({ effectId, oldName, newName }) => [effectId, oldName, newName]),
     [
+      ['filter/lighting', 'heightMap', 'heightTex'],
+      ['filter/parallax', 'heightMap', 'heightTex'],
+      ['mixer/alphaMask', 'tex', 'blendTex'],
+      ['mixer/applyMode', 'tex', 'blendTex'],
+      ['mixer/blendMode', 'tex', 'blendTex'],
+      ['mixer/cellSplit', 'tex', 'blendTex'],
+      ['mixer/centerMask', 'tex', 'blendTex'],
+      ['mixer/coalesce', 'tex', 'blendTex'],
+      ['mixer/composite', 'tex', 'blendTex'],
+      ['mixer/distortion', 'tex', 'displacementTex'],
+      ['mixer/focusBlur', 'tex', 'depthTex'],
+      ['mixer/mashup', 'source', 'baseTex'],
+      ['mixer/mashup', 'layer0_tex', 'layer0Tex'],
+      ['mixer/mashup', 'layer1_tex', 'layer1Tex'],
+      ['mixer/mashup', 'layer2_tex', 'layer2Tex'],
+      ['mixer/mashup', 'layer3_tex', 'layer3Tex'],
+      ['mixer/mashup', 'layer4_tex', 'layer4Tex'],
+      ['mixer/mashup', 'layer5_tex', 'layer5Tex'],
+      ['mixer/mashup', 'layer6_tex', 'layer6Tex'],
+      ['mixer/mashup', 'layer7_tex', 'layer7Tex'],
+      ['mixer/patternMix', 'tex', 'blendTex'],
+      ['mixer/shadow', 'tex', 'blendTex'],
+      ['mixer/shapeMask', 'tex', 'blendTex'],
+      ['mixer/split', 'tex', 'blendTex'],
+      ['mixer/thresholdMix', 'tex', 'blendTex'],
+      ['mixer/uvRemap', 'tex', 'uvTex'],
       ['points/dla', 'fieldTex', 'heightTex'],
       ['points/flow', 'fieldTex', 'heightTex'],
       ['points/physarum', 'fieldTex', 'heightTex'],
+      ['render/pointsBillboardRender', 'tex', 'spriteTex'],
+      ['synth/cellularAutomata', 'tex', 'seedTex'],
+      ['synth/mnca', 'tex', 'seedTex'],
+      ['synth/navierStokes', 'tex', 'forceTex'],
+      ['synth/reactionDiffusion', 'tex', 'seedTex'],
+      ['synth/remap', 'zone0_tex', 'zone0Tex'],
+      ['synth/remap', 'zone1_tex', 'zone1Tex'],
+      ['synth/remap', 'zone2_tex', 'zone2Tex'],
+      ['synth/remap', 'zone3_tex', 'zone3Tex'],
+      ['synth/remap', 'zone4_tex', 'zone4Tex'],
+      ['synth/remap', 'zone5_tex', 'zone5Tex'],
+      ['synth/remap', 'zone6_tex', 'zone6Tex'],
+      ['synth/remap', 'zone7_tex', 'zone7Tex'],
+      ['synth/subdivide', 'tex', 'colorTex'],
+      ['synth3d/cellularAutomata3d', 'source', 'seedVol'],
+      ['synth3d/cellularAutomata3d', 'geoSource', 'seedGeo'],
+      ['synth3d/heightmap3d', 'tex', 'colorTex'],
+      ['synth3d/reactionDiffusion3d', 'source', 'seedVol'],
+      ['synth3d/reactionDiffusion3d', 'geoSource', 'seedGeo'],
     ],
   )
 
-  for (const { effectId, oldName, newName } of parameterAliases) {
-    const effect = effectId.split('/').at(-1)
+  for (const { definition, effectId, func, metadata, oldName, newName } of parameterAliases) {
+    const program = createCatalogProgram({ effectId, definition, metadata })
+    const dslFor = (name) =>
+      aliasProgram(program, func, newName, name, definition.globals?.[newName])
     for (const name of [oldName, newName]) {
-      const dsl = `search synth, points, render\n\nperlin()\n  .${effect}(${name}: 3)\n  .pointsRender()\n  .write(o0)\n\nrender(o0)`
+      const dsl = dslFor(name)
+      assert.match(dsl, new RegExp(`\\b${name}\\s*:`), `${effectId} ${name} fixture`)
       const expected = await captureOutcome(() => reference.compileGraph(dsl))
       const actual = await captureOutcome(() => compileProgram(dsl))
       assert.equal(expected.threw, actual.threw, `${effectId} ${name}`)
@@ -257,12 +324,12 @@ test('every vendored parameter alias compiles identically in the port and the pi
       }
       assert.deepEqual(actual.warnings, expected.warnings, `${effectId} ${name} warnings`)
     }
-    const retiredDsl = `search synth, points, render\n\nperlin()\n  .${effect}(${oldName}: 3)\n  .pointsRender()\n  .write(o0)\n\nrender(o0)`
+    const retiredDsl = dslFor(oldName)
     const retiredExpected = await captureOutcome(() => reference.compileGraph(retiredDsl))
     const retiredActual = await captureOutcome(() => compileProgram(retiredDsl))
     assert.ok(
       retiredActual.warnings.includes(
-        `[noisemaker] S007: param '${oldName}' is deprecated, use '${newName}' instead. Aliases will be removed on 2027-06-01.`,
+        `[noisemaker] S007: param '${oldName}' is deprecated, use '${newName}' instead. Aliases will be removed on 2028-06-01.`,
       ),
       `${effectId} did not emit its alias deprecation warning`,
     )
@@ -337,10 +404,10 @@ test('full Polymorphic corpus matches the separately instantiated pinned compile
     media: [/\bmedia\(/],
     mesh: [/\bmeshLoader\(/, /\.meshRender\(/],
     'named-subchain-and-outputs': [/\.subchain\(/, /\.write\(o0\)/, /\.write\(o1\)/, /\.write\(o2\)/, /read\(o0\)/],
-    'navier-stokes': [/\bnavierStokes\(/, /tex:\s*read\(o0\)/],
+    'navier-stokes': [/\bnavierStokes\(/, /forceTex:\s*read\(o0\)/],
     'points-agents': [/\.pointsEmit\(/, /\.life\(/, /\.pointsRender\(/],
-    'reaction-diffusion': [/\breactionDiffusion\(/, /tex:\s*read\(o0\)/],
-    'remap-ubo': [/\bremap\(/, /zoneCount:\s*2/, /zone0_tex:\s*read\(o0\)/, /zone1_tex:\s*read\(o1\)/],
+    'reaction-diffusion': [/\breactionDiffusion\(/, /seedTex:\s*read\(o0\)/],
+    'remap-ubo': [/\bremap\(/, /zoneCount:\s*2/, /zone0Tex:\s*read\(o0\)/, /zone1Tex:\s*read\(o1\)/],
     starter: [/\bsolid\(/, /color:\s*#336699/],
     'volume-cubemap': [/\.write3d\(/, /\bread3d\(/, /\.renderCubemap3d\(/],
   }
@@ -890,7 +957,7 @@ test('valid search directives retain namespace order, keyword namespaces, and co
   assert.deepEqual(result.searchNamespaces, ['render', 'synth', 'synth'])
   assert.deepEqual(result.diagnostics, [])
   assert.deepEqual(result.plans[0].chain, [
-    { op: 'synth.diagProbe', args: {}, from: null, temp: 0 },
+    { op: 'synth.diagProbe', args: {}, from: null, temp: 0, occurrence: 'diagProbe_1', keyName: 'diagProbe_1' },
     { op: '_write', args: { tex: { kind: 'output', name: 'o0' } }, from: 0, temp: 1, builtin: true },
   ])
   assert.deepEqual(Object.keys(result).sort(), ['diagnostics', 'plans', 'render', 'searchNamespaces', 'vars'])
@@ -1199,7 +1266,7 @@ test('valid subchains preserve permissive arguments, defaults, body and compiled
     assert.deepEqual(result.plans[0].chain, [
       { op: '_read', args: { tex: { kind: 'output', name: 'o0' } }, from: null, temp: 0, builtin: true },
       { op: '_subchain_begin', args: { name, id }, from: 0, temp: 1, builtin: true },
-      { op: 'synth.diagFilter', args: {}, from: 1, temp: 2 },
+      { op: 'synth.diagFilter', args: {}, from: 1, temp: 2, occurrence: 'diagFilter_1', keyName: 'diagFilter_1' },
       { op: '_subchain_end', args: { name, id }, from: 2, temp: 3, builtin: true },
       { op: '_write', args: { tex: { kind: 'output', name: 'o1' } }, from: 3, temp: 4, builtin: true },
     ])

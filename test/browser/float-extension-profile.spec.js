@@ -23,11 +23,11 @@ test('every effect renders and matches its reference without OES_texture_float_l
   }, HIDDEN)
 
   const report = { failures: [], preflight: { failures: [] }, results: [] }
-  for (let start = 0; start < 210; start += 40) {
+  for (let start = 0; start < 203; start += 40) {
     expect(await loadHarness(page)).toBe('object')
     const batch = await page.evaluate(
       ({ end, start }) => window.task9Harness.runFullCatalog({ end, start }),
-      { end: Math.min(210, start + 40), start },
+      { end: Math.min(203, start + 40), start },
     )
     report.failures.push(...batch.failures)
     report.preflight.failures.push(...batch.preflight.failures)
@@ -38,7 +38,7 @@ test('every effect renders and matches its reference without OES_texture_float_l
     document.createElement('canvas').getContext('webgl2').getSupportedExtensions())
   for (const name of HIDDEN) expect(offered).not.toContain(name)
   expectCleanDiagnostics(report)
-  expect(report.results).toHaveLength(210)
+  expect(report.results).toHaveLength(203)
   const unmatched = report.results
     .filter((result) => !(
       result.rendered && result.compared && result.finite &&

@@ -1,5 +1,5 @@
 /* synth/newton */
-var t=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var n=new t({name:"Newton",namespace:"synth",func:"newton",tags:["fractal"],description:"Newton fractal explorer with deep zoom",uniformLayout:{resolution:{slot:0,components:"xy"},time:{slot:0,components:"z"},degree:{slot:0,components:"w"},relaxation:{slot:1,components:"x"},iterations:{slot:1,components:"y"},tolerance:{slot:1,components:"z"},poi:{slot:1,components:"w"},centerHiX:{slot:2,components:"x"},centerHiY:{slot:2,components:"y"},centerLoX:{slot:2,components:"z"},centerLoY:{slot:2,components:"w"},zoomSpeed:{slot:3,components:"x"},zoomDepth:{slot:3,components:"y"},degreeSpeed:{slot:3,components:"z"},degreeRange:{slot:3,components:"w"},relaxSpeed:{slot:4,components:"x"},relaxRange:{slot:4,components:"y"},rotation:{slot:4,components:"z"},outputMode:{slot:5,components:"x"},invert:{slot:5,components:"y"},tileOffset:{slot:6,components:"xy"},fullResolution:{slot:6,components:"zw"}},globals:{poi:{type:"int",default:5,uniform:"poi",choices:{manual:0,hexWeb6:5,octoFlower8:6,pentaSpiral5:4,spiralJunction3:2,starCenter5:3,triplePoint3:1},ui:{label:"preset",control:"dropdown",category:"fractal"}},outputMode:{type:"int",default:2,uniform:"outputMode",choices:{blended:2,iteration:0,rootIndex:1},ui:{label:"output mode",control:"dropdown",category:"fractal"}},iterations:{type:"int",default:100,min:10,max:500,randMax:200,uniform:"iterations",ui:{label:"iterations",control:"slider",category:"fractal"}},degree:{type:"int",default:3,min:3,max:8,uniform:"degree",ui:{label:"degree",control:"slider",category:"fractal",enabledBy:{param:"poi",eq:0}}},relaxation:{type:"float",default:1,min:.5,max:2,step:.01,uniform:"relaxation",ui:{label:"relaxation",control:"slider",category:"fractal"}},tolerance:{type:"float",default:.001,min:1e-4,max:.01,step:1e-4,uniform:"tolerance",ui:{label:"tolerance",control:"slider",category:"fractal"}},centerX:{type:"float",default:0,min:-3,max:3,step:.001,randChance:0,uniform:"centerHiX",ui:{label:"center x",control:"slider",category:"navigation"}},centerY:{type:"float",default:0,min:-3,max:3,step:.001,randChance:0,uniform:"centerHiY",ui:{label:"center y",control:"slider",category:"navigation"}},rotation:{type:"float",default:0,min:-180,max:180,step:.1,randChance:0,uniform:"rotation",ui:{label:"rotation",control:"slider",category:"navigation"}},zoomSpeed:{type:"float",default:0,min:0,max:5,step:.01,zero:0,randChance:0,uniform:"zoomSpeed",ui:{label:"zoom speed",control:"slider",category:"animation",enabledBy:{param:"zoomDepth",gt:0}}},zoomDepth:{type:"float",default:0,min:0,max:14,step:.001,randChance:0,uniform:"zoomDepth",ui:{label:"zoom depth",control:"slider",category:"animation"}},degreeSpeed:{type:"float",default:0,min:0,max:1,step:.01,randChance:0,uniform:"degreeSpeed",ui:{label:"degree speed",control:"slider",category:"animation",enabledBy:{param:"poi",eq:0}}},degreeRange:{type:"float",default:0,min:0,max:3,step:.01,randChance:0,uniform:"degreeRange",ui:{label:"degree range",control:"slider",category:"animation",enabledBy:{param:"poi",eq:0}}},relaxSpeed:{type:"float",default:0,min:0,max:1,step:.01,randChance:0,uniform:"relaxSpeed",ui:{label:"relax speed",control:"slider",category:"animation"}},relaxRange:{type:"float",default:0,min:0,max:.5,step:.01,randChance:0,uniform:"relaxRange",ui:{label:"relax range",control:"slider",category:"animation"}},invert:{type:"boolean",default:!1,uniform:"invert",ui:{label:"invert",control:"checkbox",category:"output"}}},openCategories:["fractal","animation"],passes:[{name:"render",program:"newton",inputs:{},outputs:{fragColor:"outputTex"}}]});var r={newton:{glsl:`/*
+var o=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var t=new o({name:"Newton",namespace:"synth",func:"newton",description:"Newton fractal explorer with deep zoom",tags:["fractal"],globals:{poi:{type:"int",default:5,uniform:"poi",choices:{manual:0,hexWeb6:5,octoFlower8:6,pentaSpiral5:4,spiralJunction3:2,starCenter5:3,triplePoint3:1},ui:{label:"preset",control:"dropdown",category:"fractal"}},outputMode:{type:"int",default:2,uniform:"outputMode",choices:{blended:2,iteration:0,rootIndex:1},ui:{label:"output mode",control:"dropdown",category:"fractal"}},iterations:{type:"int",default:100,min:10,max:500,randMax:200,uniform:"iterations",ui:{label:"iterations",control:"slider",category:"fractal"}},degree:{type:"int",default:3,min:3,max:8,uniform:"degree",ui:{label:"degree",control:"slider",category:"fractal",enabledBy:{param:"poi",eq:0}}},relaxation:{type:"float",default:1,min:.5,max:2,step:.01,uniform:"relaxation",ui:{label:"relaxation",control:"slider",category:"fractal"}},tolerance:{type:"float",default:.001,min:1e-4,max:.01,step:1e-4,uniform:"tolerance",ui:{label:"tolerance",control:"slider",category:"fractal"}},centerX:{type:"float",default:0,min:-3,max:3,step:.001,randChance:0,uniform:"centerHiX",ui:{label:"center x",control:"slider",category:"navigation"}},centerY:{type:"float",default:0,min:-3,max:3,step:.001,randChance:0,uniform:"centerHiY",ui:{label:"center y",control:"slider",category:"navigation"}},rotation:{type:"float",default:0,min:-180,max:180,step:.1,randChance:0,uniform:"rotation",ui:{label:"rotation",control:"slider",category:"navigation"}},zoomSpeed:{type:"float",default:0,min:0,max:5,step:.01,zero:0,randChance:0,uniform:"zoomSpeed",ui:{label:"zoom speed",control:"slider",category:"animation",enabledBy:{param:"zoomDepth",gt:0}}},zoomDepth:{type:"float",default:0,min:0,max:14,step:.001,randChance:0,uniform:"zoomDepth",ui:{label:"zoom depth",control:"slider",category:"animation"}},degreeSpeed:{type:"float",default:0,min:0,max:1,step:.01,randChance:0,uniform:"degreeSpeed",ui:{label:"degree speed",control:"slider",category:"animation",enabledBy:{param:"poi",eq:0}}},degreeRange:{type:"float",default:0,min:0,max:3,step:.01,randChance:0,uniform:"degreeRange",ui:{label:"degree range",control:"slider",category:"animation",enabledBy:{param:"poi",eq:0}}},relaxSpeed:{type:"float",default:0,min:0,max:1,step:.01,randChance:0,uniform:"relaxSpeed",ui:{label:"relax speed",control:"slider",category:"animation"}},relaxRange:{type:"float",default:0,min:0,max:.5,step:.01,randChance:0,uniform:"relaxRange",ui:{label:"relax range",control:"slider",category:"animation"}},invert:{type:"boolean",default:!1,uniform:"invert",ui:{label:"invert",control:"checkbox",category:"output"}}},passes:[{name:"render",program:"newton",inputs:{},outputs:{fragColor:"outputTex"}}],uniformLayout:{resolution:{slot:0,components:"xy"},time:{slot:0,components:"z"},degree:{slot:0,components:"w"},relaxation:{slot:1,components:"x"},iterations:{slot:1,components:"y"},tolerance:{slot:1,components:"z"},poi:{slot:1,components:"w"},centerHiX:{slot:2,components:"x"},centerHiY:{slot:2,components:"y"},centerLoX:{slot:2,components:"z"},centerLoY:{slot:2,components:"w"},zoomSpeed:{slot:3,components:"x"},zoomDepth:{slot:3,components:"y"},degreeSpeed:{slot:3,components:"z"},degreeRange:{slot:3,components:"w"},relaxSpeed:{slot:4,components:"x"},relaxRange:{slot:4,components:"y"},rotation:{slot:4,components:"z"},outputMode:{slot:5,components:"x"},invert:{slot:5,components:"y"},tileOffset:{slot:6,components:"xy"},fullResolution:{slot:6,components:"zw"}},openCategories:["fractal","animation"],tiling:"exact"});var a={newton:{glsl:`/*
  * Newton fractal explorer
  *
  * Newton-Raphson root finding for z^n - 1 with:
@@ -55,28 +55,36 @@ const float PHI = 1.6180339887;
 // Two float32s (hi, lo) represent hi + lo with ~15 digits of precision.
 // ============================================================================
 
+// Prevent fast-math optimization from algebraically folding or fusing
+// Dekker/Knuth error-free transformations without clamping finite values.
+// For any non-negative render width the XOR mask is zero, preserving the
+// bit encoding of every finite float32 value under GLSL ES 3.00.
+float pin(float x) {
+    return uintBitsToFloat(floatBitsToUint(x) ^ uint(resolution.x < 0.0));
+}
+
 vec2 df64_quick_two_sum(float a, float b) {
-    float s = a + b;
-    float e = b - (s - a);
+    float s = pin(a + b);
+    float e = pin(b - pin(s - a));
     return vec2(s, e);
 }
 
 vec2 df64_two_sum(float a, float b) {
-    float s = a + b;
-    float v = s - a;
-    float e = (a - (s - v)) + (b - v);
+    float s = pin(a + b);
+    float v = pin(s - a);
+    float e = pin(pin(a - pin(s - v)) + pin(b - v));
     return vec2(s, e);
 }
 
 vec2 df64_two_prod(float a, float b) {
-    float p = a * b;
-    float ca = 4097.0 * a;
-    float ah = ca - (ca - a);
-    float al = a - ah;
-    float cb = 4097.0 * b;
-    float bh = cb - (cb - b);
-    float bl = b - bh;
-    float e = ((ah * bh - p) + ah * bl + al * bh) + al * bl;
+    float p = pin(a * b);
+    float ca = pin(4097.0 * a);
+    float ah = pin(ca - pin(ca - a));
+    float al = pin(a - ah);
+    float cb = pin(4097.0 * b);
+    float bh = pin(cb - pin(cb - b));
+    float bl = pin(b - bh);
+    float e = pin(pin(pin(pin(ah * bh) - p) + pin(ah * bl)) + pin(al * bh)) + pin(al * bl);
     return vec2(p, e);
 }
 
@@ -675,7 +683,7 @@ fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
 
     return vec4<f32>(vec3<f32>(value), 1.0);
 }
-`}},a=`# newton
+`}},i=`# newton
 
 Newton fractal explorer with deep zoom, variable polynomial degree, relaxation control, and curated points of interest
 
@@ -710,4 +718,4 @@ newton()
 
 render(o0)
 \`\`\`
-`;if(n&&Object.keys(r).length>0){n.shaders||(n.shaders={});for(let[o,e]of Object.entries(r))n.shaders[o]={...e}}n&&a&&(n.help=a);var s="synth/newton",c="synth",m="newton",u=n;export{u as default,s as effectId,m as effectName,a as help,c as namespace};
+`;if(t&&Object.keys(a).length>0){t.shaders||(t.shaders={});for(let[r,n]of Object.entries(a))t.shaders[r]={...n}}t&&i&&(t.help=i);var c="synth/newton",u="synth",m="newton",p=t;export{p as default,c as effectId,m as effectName,i as help,u as namespace};

@@ -28,7 +28,7 @@ test.describe.serial('Task 9 full catalog sorted sweep', () => {
     })
   })
 
-  test('all 210 effects compile and link; executable effects render finite pixels that match the independent reference and copy exactly', async ({ page }, testInfo) => {
+  test('all 203 effects compile and link; executable effects render finite pixels that match the independent reference and copy exactly', async ({ page }, testInfo) => {
     test.setTimeout(1_800_000)
     const report = {
       comparedCount: 0,
@@ -41,11 +41,11 @@ test.describe.serial('Task 9 full catalog sorted sweep', () => {
       results: [],
     }
     const batchSize = 40
-    for (let start = 0; start < 210; start += batchSize) {
+    for (let start = 0; start < 203; start += batchSize) {
       expect(await loadHarness(page)).toBe('object')
       const batch = await page.evaluate(
         ({ end, start }) => window.task9Harness.runFullCatalog({ end, start }),
-        { end: Math.min(210, start + batchSize), start },
+        { end: Math.min(203, start + batchSize), start },
       )
       report.effectCount = batch.effectCount
       report.effectNames = batch.effectNames

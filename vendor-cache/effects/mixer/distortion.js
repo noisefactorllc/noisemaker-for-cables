@@ -1,12 +1,12 @@
 /* mixer/distortion */
-var t=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var n=new t({name:"Distortion",namespace:"mixer",func:"distortion",tags:["blend","distort"],description:"Displace, reflect, and refract with two surfaces",globals:{tex:{type:"surface",default:"none",ui:{label:"source b"}},mapSource:{type:"int",default:1,uniform:"mapSource",choices:{sourceA:0,sourceB:1},ui:{label:"map source",control:"dropdown"}},mode:{type:"int",default:1,uniform:"mode",choices:{displace:0,refract:1,reflect:2},ui:{label:"mode",control:"dropdown"}},intensity:{type:"float",default:50,uniform:"intensity",min:0,max:100,ui:{label:"intensity",control:"slider"}},wrap:{type:"int",default:0,uniform:"wrap",choices:{clamp:2,mirror:0,repeat:1},randChoices:[0,1],ui:{label:"wrap",control:"dropdown"}},smoothing:{type:"float",default:1,uniform:"smoothing",min:1,max:100,ui:{label:"smoothing",control:"slider",enabledBy:{param:"mode",neq:0}}},aberration:{type:"float",default:0,uniform:"aberration",min:0,max:25,ui:{label:"aberration",control:"slider",enabledBy:{param:"mode",eq:2}}},antialias:{type:"boolean",default:!1,uniform:"antialias",ui:{label:"antialias",control:"checkbox"}}},defaultProgram:`search mixer, synth
+var r=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var t=new r({name:"Distortion",namespace:"mixer",func:"distortion",description:"Displace, reflect, and refract with two surfaces",tags:["blend","distort"],globals:{displacementTex:{type:"surface",default:"none",unset:"black",ui:{label:"source b",control:"surface",category:"input"}},mapSource:{type:"int",default:1,uniform:"mapSource",choices:{sourceA:0,sourceB:1},ui:{label:"map source",control:"dropdown"}},mode:{type:"int",default:1,uniform:"mode",choices:{displace:0,refract:1,reflect:2},ui:{label:"mode",control:"dropdown"}},intensity:{type:"float",default:50,uniform:"intensity",min:0,max:100,ui:{label:"intensity",control:"slider"}},wrap:{type:"int",default:0,uniform:"wrap",choices:{clamp:2,mirror:0,repeat:1},randChoices:[0,1],ui:{label:"wrap",control:"dropdown"}},smoothing:{type:"float",default:1,uniform:"smoothing",min:1,max:100,ui:{label:"smoothing",control:"slider",enabledBy:{param:"mode",neq:0}}},aberration:{type:"float",default:0,uniform:"aberration",min:0,max:25,ui:{label:"aberration",control:"slider",enabledBy:{param:"mode",eq:2}}},antialias:{type:"boolean",default:!1,uniform:"antialias",ui:{label:"antialias",control:"checkbox"}}},passes:[{name:"render",program:"distortion",inputs:{inputTex:"inputTex",tex:"displacementTex"},outputs:{fragColor:"outputTex"}}],defaultProgram:`search mixer, synth
 
 cell()
 .write(o0)
 
 noise(ridges: true)
-.distortion(tex: read(o0))
-.write(o1)`,passes:[{name:"render",program:"distortion",inputs:{inputTex:"inputTex",tex:"tex"},outputs:{fragColor:"outputTex"}}]});var a={distortion:{glsl:`/*
+.distortion(displacementTex: read(o0))
+.write(o1)`,tiling:"none",tilingReason:"default refract mode displaces UV coordinates by normal.xy * intensity * 0.0125 (up to 0.625 of the full frame) and wraps across full-frame edges (distortion.glsl:127-128)",loopLevel:"exact",paramAliases:{tex:"displacementTex"}});var o={distortion:{glsl:`/*
  * Distortion mixer shader
  * Applies displacement, reflection, and refraction effects between two surfaces
  * Uses Sobel convolution to calculate surface normals from luminosity
@@ -542,7 +542,7 @@ fn main(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     
     return color;
 }
-`}},o=`# distortion
+`}},i=`# distortion
 
 Displace, reflect, and refract with two surfaces
 
@@ -554,7 +554,7 @@ Applies displacement, reflection, and refraction effects between two surfaces us
 
 | Parameter | Type | Default | Range | Description |
 |-----------|------|---------|-------|-------------|
-| tex | surface | none | - | Source B |
+| displacementTex | surface | none | - | Source B |
 | mode | int | refract | displace/refract/reflect | Mode |
 | mapSource | int | sourceB | sourceA/sourceB | Map source |
 | intensity | float | 50 | 0-100 | Intensity |
@@ -579,9 +579,9 @@ noise(seed: 1, ridges: true)
   .write(o0)
 
 noise(seed: 2, ridges: true)
-  .distortion(tex: read(o0))
+  .distortion(displacementTex: read(o0))
   .write(o1)
 
 render(o1)
 \`\`\`
-`;if(n&&Object.keys(a).length>0){n.shaders||(n.shaders={});for(let[r,e]of Object.entries(a))n.shaders[r]={...e}}n&&o&&(n.help=o);var u="mixer/distortion",c="mixer",f="distortion",m=n;export{m as default,u as effectId,f as effectName,o as help,c as namespace};
+`;if(t&&Object.keys(o).length>0){t.shaders||(t.shaders={});for(let[a,n]of Object.entries(o))t.shaders[a]={...n}}t&&i&&(t.help=i);var c="mixer/distortion",f="mixer",m="distortion",x=t;export{x as default,c as effectId,m as effectName,i as help,f as namespace};

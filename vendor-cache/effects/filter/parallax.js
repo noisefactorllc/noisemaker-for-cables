@@ -1,9 +1,9 @@
 /* filter/parallax */
-var n=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var t=new n({name:"Parallax",namespace:"filter",func:"parallax",tags:["distort"],description:"Pseudo-3D perspective shift from a height map",globals:{heightMap:{type:"surface",default:"inputTex",ui:{label:"height map",category:"general"}},direction:{type:"vec3",default:[.5,.5,1],uniform:"direction",ui:{label:"direction",control:"vector3",category:"general"}},pivot:{type:"float",default:0,uniform:"pivot",min:0,max:1,step:.01,ui:{label:"pivot",control:"slider",category:"general"}}},defaultProgram:`search filter, synth
+var i=class{constructor(t={}){this.state={},this.uniforms={};let e=t&&typeof t=="object"?t:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(t){return this._configOnUpdate?this._configOnUpdate.call(this,t):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(t){return this._configAsyncInit?this._configAsyncInit.call(this,t):Promise.resolve()}};var n=new i({name:"Parallax",namespace:"filter",func:"parallax",description:"Pseudo-3D perspective shift from a height map",tags:["distort"],globals:{heightTex:{type:"surface",default:"inputTex",unset:"chain",ui:{label:"height map",category:"input",control:"surface"}},direction:{type:"vec3",default:[.5,.5,1],uniform:"direction",ui:{label:"direction",control:"vector3",category:"general"}},pivot:{type:"float",default:0,uniform:"pivot",min:0,max:1,step:.01,ui:{label:"pivot",control:"slider",category:"general"}}},passes:[{name:"render",program:"parallax",inputs:{inputTex:"inputTex",heightMap:"heightTex"},outputs:{fragColor:"outputTex"}}],defaultProgram:`search filter, synth
 
 noise(ridges: true)
 .parallax()
-.write(o0)`,passes:[{name:"render",program:"parallax",inputs:{inputTex:"inputTex",heightMap:"heightMap"},outputs:{fragColor:"outputTex"}}]});var r={parallax:{glsl:`/*
+.write(o0)`,tiling:"none",tilingReason:"displaces parallax occlusion samples by resolution-proportional UV shifts",loopLevel:"exact",paramAliases:{heightMap:"heightTex"}});var r={parallax:{glsl:`/*
  * Pseudo-3D perspective shift driven by a height map
  * Ray-marched parallax occlusion mapping with a configurable pivot height
  */
@@ -185,7 +185,7 @@ Re-projects the input as if the height map extruded it into relief viewed from a
 
 | Parameter | Type | Default | Range | Description |
 |-----------|------|---------|-------|-------------|
-| heightMap | surface | inputTex | - | Height map |
+| heightTex | surface | inputTex | - | Height map |
 | direction | vec3 | 0.5,0.5,1 | - | Direction |
 | pivot | float | 0 | 0-1 | Pivot |
 
@@ -193,7 +193,7 @@ Re-projects the input as if the height map extruded it into relief viewed from a
 
 - **direction** is the viewer angle: straight down (0,0,1) means no shift, glancing angles maximize it
 - **pivot** picks the height plane that stays anchored: 0 locks the ground and features rise out of it, 1 locks the peaks and valleys sink inward
-- With the default **heightMap** the input acts as its own height map (bright = tall)
+- With the default **heightTex** the input acts as its own height map (bright = tall)
 
 ## Usage
 
@@ -201,9 +201,12 @@ Re-projects the input as if the height map extruded it into relief viewed from a
 search filter, synth
 
 noise(seed: 1, ridges: true)
-  .parallax()
   .write(o0)
 
-render(o0)
+noise(seed: 2, ridges: true)
+  .parallax(heightTex: read(o0))
+  .write(o1)
+
+render(o1)
 \`\`\`
-`;if(t&&Object.keys(r).length>0){t.shaders||(t.shaders={});for(let[i,e]of Object.entries(r))t.shaders[i]={...e}}t&&s&&(t.help=s);var f="filter/parallax",p="filter",h="parallax",c=t;export{c as default,f as effectId,h as effectName,s as help,p as namespace};
+`;if(n&&Object.keys(r).length>0){n.shaders||(n.shaders={});for(let[o,t]of Object.entries(r))n.shaders[o]={...t}}n&&s&&(n.help=s);var p="filter/parallax",h="filter",c="parallax",g=n;export{g as default,p as effectId,c as effectName,s as help,h as namespace};

@@ -1,12 +1,12 @@
 /* mixer/shadow */
-var o=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var n=new o({name:"Shadow",namespace:"mixer",func:"shadow",tags:["color"],openCategories:["general","shadow"],description:"Cast a shadow or glow from one input onto another",globals:{tex:{type:"surface",default:"none",ui:{label:"source b"}},maskSource:{type:"int",default:0,uniform:"maskSource",choices:{sourceA:0,sourceB:1},ui:{label:"mask source",control:"dropdown"}},sourceChannel:{type:"int",default:0,uniform:"sourceChannel",choices:{red:0,green:1,blue:2,alpha:3},ui:{label:"channel",control:"dropdown"}},threshold:{type:"float",default:.5,uniform:"threshold",min:0,max:1,randMin:.25,randMax:.75,ui:{label:"threshold",control:"slider"}},color:{type:"color",default:[0,0,0],uniform:"color",ui:{label:"color",control:"color",category:"shadow"}},blur:{type:"float",default:1,uniform:"blur",min:0,max:3,zero:0,ui:{label:"blur",control:"slider",category:"shadow"}},spread:{type:"float",default:0,uniform:"spread",min:0,max:1,randMax:.5,ui:{label:"spread",control:"slider",category:"shadow"}},offsetX:{type:"float",default:.1,uniform:"offsetX",min:-1,max:1,randMin:-.2,randMax:.2,zero:0,ui:{label:"offset x",control:"slider",category:"offset"}},offsetY:{type:"float",default:-.1,uniform:"offsetY",min:-1,max:1,randMin:-.2,randMax:.2,zero:0,ui:{label:"offset y",control:"slider",category:"offset"}},wrap:{type:"int",default:1,uniform:"wrap",choices:{hide:0,mirror:1,repeat:2,clamp:3},ui:{label:"wrap",control:"dropdown",category:"offset"}}},defaultProgram:`search mixer, synth
+var t=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var o=new t({name:"Shadow",namespace:"mixer",func:"shadow",description:"Cast a shadow or glow from one input onto another",tags:["color"],globals:{blendTex:{type:"surface",default:"none",unset:"black",ui:{label:"source b",control:"surface",category:"input"}},maskSource:{type:"int",default:0,uniform:"maskSource",choices:{sourceA:0,sourceB:1},ui:{label:"mask source",control:"dropdown"}},sourceChannel:{type:"int",default:0,uniform:"sourceChannel",choices:{red:0,green:1,blue:2,alpha:3},ui:{label:"channel",control:"dropdown"}},threshold:{type:"float",default:.5,uniform:"threshold",min:0,max:1,randMin:.25,randMax:.75,ui:{label:"threshold",control:"slider"}},color:{type:"color",default:[0,0,0],uniform:"color",ui:{label:"color",control:"color",category:"shadow"}},blur:{type:"float",default:1,uniform:"blur",min:0,max:3,zero:0,ui:{label:"blur",control:"slider",category:"shadow"}},spread:{type:"float",default:0,uniform:"spread",min:0,max:1,randMax:.5,ui:{label:"spread",control:"slider",category:"shadow"}},offsetX:{type:"float",default:.1,uniform:"offsetX",min:-1,max:1,randMin:-.2,randMax:.2,zero:0,ui:{label:"offset x",control:"slider",category:"offset"}},offsetY:{type:"float",default:-.1,uniform:"offsetY",min:-1,max:1,randMin:-.2,randMax:.2,zero:0,ui:{label:"offset y",control:"slider",category:"offset"}},wrap:{type:"int",default:1,uniform:"wrap",choices:{hide:0,mirror:1,repeat:2,clamp:3},ui:{label:"wrap",control:"dropdown",category:"offset"}}},passes:[{name:"render",program:"shadow",inputs:{inputTex:"inputTex",tex:"blendTex"},outputs:{fragColor:"outputTex"}}],openCategories:["general","shadow"],defaultProgram:`search mixer, synth
 
 noise(scaleX: 100, scaleY: 100)
 .write(o0)
 
 noise(ridges: true, colorMode: mono)
-.shadow(tex: read(o0))
-.write(o1)`,passes:[{name:"render",program:"shadow",inputs:{inputTex:"inputTex",tex:"tex"},outputs:{fragColor:"outputTex"}}]});var a={shadow:{glsl:`/*
+.shadow(blendTex: read(o0))
+.write(o1)`,tiling:"none",tilingReason:"offsets shadow mask sampling by resolution-proportional UV offsets",loopLevel:"exact",paramAliases:{tex:"blendTex"}});var r={shadow:{glsl:`/*
  * Shadow / Glow mixer shader
  *
  * Uses one input as a mask to cast an offset, blurred shadow or glow
@@ -254,7 +254,7 @@ fn main(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
 
     return vec4<f32>(result, baseColor.a);
 }
-`}},r=`# shadow
+`}},s=`# shadow
 
 Cast a shadow or glow from one input onto another
 
@@ -264,7 +264,7 @@ Uses one input as a mask to generate an offset, blurred shadow that composites o
 
 | Parameter | Type | Default | Range | Description |
 |-----------|------|---------|-------|-------------|
-| tex | surface | none | \u2014 | Source B input surface |
+| blendTex | surface | none | \u2014 | Source B input surface |
 | maskSource | int | sourceA | dropdown | Which input provides the mask shape (sourceA or sourceB) |
 | sourceChannel | int | red | dropdown | Channel to read from mask (red, green, blue, alpha) |
 | threshold | float | 0.5 | 0-1 | Cutoff for the mask \u2014 values above become shadow, below are ignored |
@@ -284,9 +284,9 @@ noise(seed: 1, ridges: true)
   .write(o0)
 
 noise(seed: 2, ridges: true)
-  .shadow(tex: read(o0))
+  .shadow(blendTex: read(o0))
   .write(o1)
 
 render(o1)
 \`\`\`
-`;if(n&&Object.keys(a).length>0){n.shaders||(n.shaders={});for(let[t,e]of Object.entries(a))n.shaders[t]={...e}}n&&r&&(n.help=r);var f="mixer/shadow",d="mixer",h="shadow",p=n;export{p as default,f as effectId,h as effectName,r as help,d as namespace};
+`;if(o&&Object.keys(r).length>0){o.shaders||(o.shaders={});for(let[a,n]of Object.entries(r))o.shaders[a]={...n}}o&&s&&(o.help=s);var d="mixer/shadow",c="mixer",p="shadow",h=o;export{h as default,d as effectId,p as effectName,s as help,c as namespace};

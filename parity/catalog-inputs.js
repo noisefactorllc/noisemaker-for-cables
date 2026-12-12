@@ -33,6 +33,20 @@ function surfaceInputNames(definition) {
     .map(([name]) => name)
 }
 
+// The camera statement is experimental program camera syntax, which this
+// port's stable core does not have. A catalog default program keeps its other
+// statements and renders with the default camera.
+function withoutCameraStatement(program) {
+  return program.replace(/^camera\([^\n]*\)\n/gm, '')
+}
+
+// A default program can only open a chain with a starter effect. A processor
+// default program that opens a chain with the effect itself does not compile,
+// so the catalog uses the generated surface fixture for it instead.
+function defaultProgramChainsEffect(program, func, isStarter) {
+  return isStarter || new RegExp(`\\.${func}\\s*\\(`).test(program)
+}
+
 function defaultProgramWiresSurfaces(program, names) {
   return names.every((name) => new RegExp(`\\b${name}\\s*:\\s*read\\s*\\(`).test(program))
 }
@@ -63,7 +77,7 @@ function remapProgram() {
     const left = index / colors.length
     const right = (index + 1) / colors.length
     return [
-      `zone${index}_tex: read(o${index})`,
+      `zone${index}Tex: read(o${index})`,
       `zone${index}_count: 4`,
       `zone${index}_v0: [${left}, 0, ${right}, 0]`,
       `zone${index}_v1: [${right}, 1, ${left}, 1]`,
@@ -78,9 +92,9 @@ function mashupProgram() {
     .map((color, index) => `solid(color: ${color}).write(o${index})`)
     .join('\n\n')
   const layers = colors
-    .map((_, index) => `layer${index}_tex: read(o${index})`)
+    .map((_, index) => `layer${index}Tex: read(o${index})`)
     .join(',\n  ')
-  return `search synth, mixer\n\n${seeds}\n\nmashup(\n  source: read(o0),\n  layers: 8,\n  ${layers}\n)\n  .write(o0)\n\nrender(o0)`
+  return `search synth, mixer\n\n${seeds}\n\nmashup(\n  baseTex: read(o0),\n  layers: 8,\n  ${layers}\n)\n  .write(o0)\n\nrender(o0)`
 }
 
 const SPECIAL_PROGRAMS = {
@@ -88,9 +102,9 @@ const SPECIAL_PROGRAMS = {
   'render/loopEnd': `search synth, filter, render\n\nnoise()\n  .loopBegin()\n  .warp()\n  .loopEnd()\n  .write(o0)\n\nrender(o0)`,
   'render/meshLoader': `search render\n\nmeshLoader()\n  .meshRender()\n  .write(o0)\n\nrender(o0)`,
   'render/meshRender': `search render\n\nmeshLoader()\n  .meshRender()\n  .write(o0)\n\nrender(o0)`,
-  'render/pointsEmit': `search synth, points, render\n\nperlin()\n  .pointsEmit(stateSize: x64)\n  .pointsRender()\n  .write(o0)\n\nrender(o0)`,
+  'render/pointsEmit': `search synth, points, render\n\nsolid(color: #ffffff)\n  .write(o0)\n\nperlin()\n  .write(o1)\n\nperlin()\n  .pointsEmit(stateSize: x64, heightTex: read(o1), diffuseTex: read(o0))\n  .heightGrid()\n  .pointsRender()\n  .write(o2)\n\nrender(o2)`,
   'render/pointsRender': `search synth, points, render\n\nperlin()\n  .pointsEmit(stateSize: x64)\n  .pointsRender()\n  .write(o0)\n\nrender(o0)`,
-  'render/pointsBillboardRender': `search synth, points, render\n\nsolid(color: #ffffff)\n  .write(o0)\n\nperlin()\n  .pointsEmit(stateSize: x64)\n  .pointsBillboardRender(tex: read(o0))\n  .write(o1)\n\nrender(o1)`,
+  'render/pointsBillboardRender': `search synth, points, render\n\nsolid(color: #ffffff)\n  .write(o0)\n\nperlin()\n  .pointsEmit(stateSize: x64)\n  .pointsBillboardRender(spriteTex: read(o0))\n  .write(o1)\n\nrender(o1)`,
 }
 
 export function createCatalogProgram({ effectId, definition, metadata = {} }) {
@@ -108,9 +122,10 @@ export function createCatalogProgram({ effectId, definition, metadata = {} }) {
 
   if (
     definition.defaultProgram &&
+    defaultProgramChainsEffect(definition.defaultProgram, func, Boolean(metadata.starter)) &&
     (surfaces.length === 0 || defaultProgramWiresSurfaces(definition.defaultProgram, surfaces))
   ) {
-    return appendPresentation(definition.defaultProgram)
+    return appendPresentation(withoutCameraStatement(definition.defaultProgram))
   }
   if (surfaces.length > 0) {
     return surfaceInputProgram(namespace, func, surfaces, Boolean(metadata.starter))

@@ -1,5 +1,5 @@
 /* filter/glyphMap */
-var t=class{constructor(n={}){this.state={},this.uniforms={},n.name&&(this.name=n.name),n.namespace&&(this.namespace=n.namespace),n.func&&(this.func=n.func),n.description&&(this.description=n.description),n.tags&&(this.tags=n.tags),n.globals&&(this.globals=n.globals),n.passes&&(this.passes=n.passes),n.textures&&(this.textures=n.textures),n.textures3d&&(this.textures3d=n.textures3d),n.shaders&&(this.shaders=n.shaders),n.externalTexture&&(this.externalTexture=n.externalTexture),n.externalMesh&&(this.externalMesh=n.externalMesh),n.builtinMeshes&&(this.builtinMeshes=n.builtinMeshes),n.outputTex3d&&(this.outputTex3d=n.outputTex3d),n.outputGeo&&(this.outputGeo=n.outputGeo),n.uniformLayout&&(this.uniformLayout=n.uniformLayout),n.uniformLayouts&&(this.uniformLayouts=n.uniformLayouts),n.paramAliases&&(this.paramAliases=n.paramAliases),n.openCategories&&(this.openCategories=n.openCategories),n.defaultProgram&&(this.defaultProgram=n.defaultProgram),n.hidden&&(this.hidden=!0),n.deprecatedBy&&(this.deprecatedBy=n.deprecatedBy),n.onInit&&(this._configOnInit=n.onInit),n.onUpdate&&(this._configOnUpdate=n.onUpdate),n.onDestroy&&(this._configOnDestroy=n.onDestroy),n.asyncInit&&(this._configAsyncInit=n.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var e=new t({name:"Glyph Map",namespace:"filter",func:"glyphMap",tags:["color","pixel"],description:"ASCII/glyph art conversion using procedural glyphs",globals:{cellSize:{type:"int",default:16,uniform:"cellSize",min:4,max:32,ui:{label:"cell size",control:"slider"}},seed:{type:"int",default:1,uniform:"seed",min:1,max:100,ui:{label:"seed",control:"slider"}},colorMode:{type:"int",default:1,uniform:"colorMode",choices:{mono:0,rgb:1},ui:{label:"color mode",control:"dropdown"}}},passes:[{name:"render",program:"glyphMap",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}]});var i={glyphMap:{glsl:`/*
+var i=class{constructor(e={}){this.state={},this.uniforms={};let n=e&&typeof e=="object"?e:{};n.name&&(this.name=n.name),n.namespace&&(this.namespace=n.namespace),n.func&&(this.func=n.func),n.description&&(this.description=n.description),n.tags&&(this.tags=n.tags),n.globals&&(this.globals=n.globals),n.passes&&(this.passes=n.passes),n.textures&&(this.textures=n.textures),n.textures3d&&(this.textures3d=n.textures3d),n.shaders&&(this.shaders=n.shaders),n.externalTexture&&(this.externalTexture=n.externalTexture),n.externalMesh&&(this.externalMesh=n.externalMesh),n.builtinMeshes&&(this.builtinMeshes=n.builtinMeshes),n.outputTex&&(this.outputTex=n.outputTex),n.outputTex3d&&(this.outputTex3d=n.outputTex3d),n.outputGeo&&(this.outputGeo=n.outputGeo),n.outputXyz&&(this.outputXyz=n.outputXyz),n.outputVel&&(this.outputVel=n.outputVel),n.outputRgba&&(this.outputRgba=n.outputRgba),n.cooperatingGroups&&(this.cooperatingGroups=n.cooperatingGroups),n.uniformLayout&&(this.uniformLayout=n.uniformLayout),n.uniformLayouts&&(this.uniformLayouts=n.uniformLayouts),n.paramAliases&&(this.paramAliases=n.paramAliases),n.openCategories&&(this.openCategories=n.openCategories),n.defaultProgram&&(this.defaultProgram=n.defaultProgram),n.hidden&&(this.hidden=!0),n.deprecatedBy&&(this.deprecatedBy=n.deprecatedBy),n.tiling!==void 0&&(this.tiling=n.tiling),n.tilingReason!==void 0&&(this.tilingReason=n.tilingReason),n.samplingRadius!==void 0&&(this.samplingRadius=n.samplingRadius),n.loopLevel!==void 0&&(this.loopLevel=n.loopLevel),typeof n.starter=="boolean"&&Object.defineProperty(this,"starter",{value:n.starter,writable:!0,configurable:!0,enumerable:!1}),n.onInit&&(this._configOnInit=n.onInit),n.onUpdate&&(this._configOnUpdate=n.onUpdate),n.onDestroy&&(this._configOnDestroy=n.onDestroy),n.asyncInit&&(this._configAsyncInit=n.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var t=new i({name:"Glyph Map",namespace:"filter",func:"glyphMap",description:"ASCII/glyph art conversion using procedural glyphs",tags:["color","pixel"],globals:{cellSize:{type:"int",default:16,uniform:"cellSize",min:4,max:32,ui:{label:"cell size",control:"slider"}},seed:{type:"int",default:1,uniform:"seed",min:1,max:100,ui:{label:"seed",control:"slider"}},colorMode:{type:"int",default:1,uniform:"colorMode",choices:{mono:0,rgb:1},ui:{label:"color mode",control:"dropdown"}}},passes:[{name:"render",program:"glyphMap",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}],tiling:"overlap",samplingRadius:{param:"cellSize",renderScale:!0},loopLevel:"exact"});var l={glyphMap:{glsl:`/*
  * Glyph Map effect
  * Converts image to ASCII/glyph art using hardcoded 5x7 glyph bitmaps
  * ordered by density. Each cell maps input brightness to a glyph.
@@ -296,18 +296,25 @@ float glyphPixel(int g, int x, int y) {
     return float(bit);
 }
 
+// Sample inputTex at a global pixel coordinate via integer texel coordinates
+// (matching inputTex's nearest-neighbor sampling without dividing by the
+// tile's texture size, which rounds differently on non-power-of-two tiles).
+vec4 sampleInputAt(vec2 globalPx, ivec2 texSize) {
+    ivec2 maxCoord = texSize - ivec2(1);
+    ivec2 coord = clamp(ivec2(floor(globalPx)) - ivec2(tileOffset), ivec2(0), maxCoord);
+    return texelFetch(inputTex, coord, 0);
+}
+
 void main() {
     ivec2 texSize = textureSize(inputTex, 0);
     vec2 resolution = vec2(texSize);
     vec2 pixelCoord = gl_FragCoord.xy + tileOffset;
 
     int cs = max(int(float(cellSize) * renderScale), 1);
-    // Cell-size cap and the edge clamp below apply only when tiling, so
-    // normal-size output is byte-identical to the pre-tile-aware shader
-    // (zero baseline regression for all parameters).
-    // Tiling is detected from the full-image size differing from the local
-    // render size. tileOffset alone cannot detect tiling: the origin tile's
-    // offset is (0, 0), the same value the runtime writes when not tiling.
+    // Cell-size cap applies only when tiling, so normal-size output matches
+    // the pre-tile-aware shader for all parameters. Tiling is detected from
+    // the full-image size differing from the local render size: tileOffset
+    // alone cannot detect tiling because the origin tile's offset is (0, 0).
     bool isTileRendering = any(notEqual(fullResolution, resolution));
     if (isTileRendering) { cs = min(cs, 512); }
     float csf = float(cs);
@@ -321,9 +328,7 @@ void main() {
     gx = clamp(gx, 0, 4);
 
     vec2 cellCenter = (cellIndex + 0.5) * csf;
-    vec2 sampleUV = (cellCenter - tileOffset) / resolution;
-    if (isTileRendering) { sampleUV = clamp(sampleUV, 0.0, 1.0); }
-    vec4 srcColor = texture(inputTex, sampleUV);
+    vec4 srcColor = sampleInputAt(cellCenter, texSize);
 
     float luma = dot(srcColor.rgb, vec3(0.299, 0.587, 0.114));
 
@@ -506,22 +511,27 @@ fn glyphPixel(g: i32, x: i32, y: i32) -> f32 {
     return f32(bit);
 }
 
+// Sample inputTex at a global pixel coordinate via integer texel coordinates
+// (matching inputTex's nearest-neighbor sampling without dividing by the
+// tile's texture size, which rounds differently on non-power-of-two tiles).
+fn sampleInputAt(globalPx: vec2<f32>, texDims: vec2<i32>) -> vec4<f32> {
+    let maxCoord = texDims - vec2<i32>(1);
+    let coord = clamp(vec2<i32>(floor(globalPx)) - vec2<i32>(uniforms.tileOffset), vec2<i32>(0), maxCoord);
+    return textureLoad(inputTex, coord, 0);
+}
+
 @fragment
 fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
-    let texSize = vec2<f32>(textureDimensions(inputTex));
+    let texDims = vec2<i32>(textureDimensions(inputTex));
+    let texSize = vec2<f32>(texDims);
     let tileOffset = uniforms.tileOffset;
     // Tiling is detected from the full-image size differing from the local
     // render size. tileOffset alone cannot detect tiling: the origin tile's
     // offset is (0, 0), the same value the runtime writes when not tiling.
     let isTile = any(uniforms.fullResolution != texSize);
-    // Non-tiling path is byte-identical to the previous shader. When tiling,
-    // mirror glsl/glyphMap.glsl: global pixel grid + renderScale-scaled cell
-    // (clamped to 512) so cells align across tiles. The renderScale multiply
-    // is unconditional, matching the GLSL at every tile including the origin.
-    var pixelCoord = pos.xy;
+    let pixelCoord = pos.xy + tileOffset;
     var cs = max(i32(f32(uniforms.cellSize) * uniforms.renderScale), 1);
     if (isTile) {
-        pixelCoord = pos.xy + tileOffset;
         cs = min(cs, 512);
     }
     let csf = f32(cs);
@@ -538,11 +548,7 @@ fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
 
     // Sample the center of the cell for brightness
     let cellCenter = (cellIndex + 0.5) * csf;
-    var sampleUV = cellCenter / texSize;
-    if (isTile) {
-        sampleUV = clamp((cellCenter - tileOffset) / texSize, vec2<f32>(0.0), vec2<f32>(1.0));
-    }
-    let srcColor = textureSample(inputTex, inputSampler, sampleUV);
+    let srcColor = sampleInputAt(cellCenter, texDims);
 
     // Compute luminance
     let luma = dot(srcColor.rgb, vec3<f32>(0.299, 0.587, 0.114));
@@ -568,7 +574,7 @@ fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         return vec4<f32>(vec3<f32>(glyphVal), 1.0);
     }
 }
-`}},l=`# glyphMap
+`}},o=`# glyphMap
 
 ASCII/glyph art conversion using procedural glyphs
 
@@ -591,4 +597,4 @@ noise(seed: 1, ridges: true)
 
 render(o0)
 \`\`\`
-`;if(e&&Object.keys(i).length>0){e.shaders||(e.shaders={});for(let[r,n]of Object.entries(i))e.shaders[r]={...n}}e&&l&&(e.help=l);var a="filter/glyphMap",p="filter",u="glyphMap",h=e;export{h as default,a as effectId,u as effectName,l as help,p as namespace};
+`;if(t&&Object.keys(l).length>0){t.shaders||(t.shaders={});for(let[r,e]of Object.entries(l))t.shaders[r]={...e}}t&&o&&(t.help=o);var y="filter/glyphMap",p="filter",c="glyphMap",h=t;export{h as default,y as effectId,c as effectName,o as help,p as namespace};

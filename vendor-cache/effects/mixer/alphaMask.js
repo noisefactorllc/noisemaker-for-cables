@@ -1,13 +1,13 @@
 /* mixer/alphaMask */
-var n=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var t=new n({name:"Alpha Mask",namespace:"mixer",func:"alphaMask",tags:["blend"],description:"Alpha transparency blend",globals:{tex:{type:"surface",default:"none",ui:{label:"source b"}},baseTex:{type:"surface",default:"none",ui:{label:"mask background",enabledBy:{param:"maskMode",eq:!0}}},mix:{type:"float",default:0,uniform:"mixAmt",min:-100,max:100,ui:{label:"mix",control:"slider",enabledBy:{param:"maskMode",eq:!1}}},maskMode:{type:"boolean",default:!1,uniform:"maskMode",ui:{label:"grayscale mask",control:"checkbox"}}},defaultProgram:`search mixer, synth
+var o=class{constructor(t={}){this.state={},this.uniforms={};let e=t&&typeof t=="object"?t:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(t){return this._configOnUpdate?this._configOnUpdate.call(this,t):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(t){return this._configAsyncInit?this._configAsyncInit.call(this,t):Promise.resolve()}};var n=new o({name:"Alpha Mask",namespace:"mixer",func:"alphaMask",description:"Alpha transparency blend",tags:["blend"],globals:{blendTex:{type:"surface",default:"none",unset:"black",ui:{label:"source b",control:"surface",category:"input"}},baseTex:{type:"surface",default:"none",unset:"black",ui:{label:"mask background",enabledBy:{param:"maskMode",eq:!0},control:"surface",category:"input"}},mix:{type:"float",default:0,uniform:"mixAmt",min:-100,max:100,ui:{label:"mix",control:"slider",enabledBy:{param:"maskMode",eq:!1}}},maskMode:{type:"boolean",default:!1,uniform:"maskMode",ui:{label:"grayscale mask",control:"checkbox"}}},passes:[{name:"render",program:"alphaMask",inputs:{inputTex:"inputTex",tex:"blendTex",baseTex:"baseTex"},uniforms:{mixAmt:"mix",maskMode:"maskMode"},outputs:{fragColor:"outputTex"}}],defaultProgram:`search mixer, synth
 
 polygon(smooth: 0, bgAlpha: 0)
   .write(o0)
 
  noise(scaleX: 100, scaleY: 100)
-  .alphaMask(tex: read(o0))
+  .alphaMask(blendTex: read(o0))
   .write(o1)
-`,passes:[{name:"render",program:"alphaMask",inputs:{inputTex:"inputTex",tex:"tex",baseTex:"baseTex"},uniforms:{mixAmt:"mix",maskMode:"maskMode"},outputs:{fragColor:"outputTex"}}]});var o={alphaMask:{glsl:`#version 300 es
+`,tiling:"exact",loopLevel:"exact",paramAliases:{tex:"blendTex"}});var r={alphaMask:{glsl:`#version 300 es
 precision highp float;
 
 uniform sampler2D inputTex;
@@ -99,7 +99,7 @@ Alpha transparency blend
 
 | Parameter | Type | Default | Range | Description |
 |-----------|------|---------|-------|-------------|
-| tex | surface | none | - | Source B |
+| blendTex | surface | none | - | Source B |
 | baseTex | surface | none | - | Background for grayscale masking; transparent by default. The mask interpolates premultiplied RGBA between this background and the input. |
 | mix | float | 0 | -100-100 | Mix |
 | maskMode | boolean | false | - | Use the mask's grayscale luminance instead of its alpha |
@@ -113,9 +113,9 @@ noise(seed: 1, ridges: true)
   .write(o0)
 
 noise(seed: 2, ridges: true)
-  .alphaMask(tex: read(o0))
+  .alphaMask(blendTex: read(o0))
   .write(o1)
 
 render(o1)
 \`\`\`
-`;if(t&&Object.keys(o).length>0){t.shaders||(t.shaders={});for(let[r,e]of Object.entries(o))t.shaders[r]={...e}}t&&a&&(t.help=a);var p="mixer/alphaMask",m="mixer",c="alphaMask",f=t;export{f as default,p as effectId,c as effectName,a as help,m as namespace};
+`;if(n&&Object.keys(r).length>0){n.shaders||(n.shaders={});for(let[i,t]of Object.entries(r))n.shaders[i]={...t}}n&&a&&(n.help=a);var f="mixer/alphaMask",p="mixer",m="alphaMask",d=n;export{d as default,f as effectId,m as effectName,a as help,p as namespace};

@@ -31,7 +31,7 @@ valid graph.
 For media, connect any ordinary Cables texture to **Input Texture** and use:
 
 ```text
-search synth, classicNoisedeck
+search synth, filter
 
 media()
   .kaleido()

@@ -1,49 +1,130 @@
 /* filter/strayHair */
-var C=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var I=Math.PI*2,S=class{constructor(e){this.state=(e>>>0)*747796405+2891336453>>>0}next(){this.state=this.state*747796405+2891336453>>>0;let e=(this.state>>>(this.state>>>28)+4^this.state)*277803737>>>0;return(e>>>22^e)>>>0}float(){return this.next()/4294967295}int(e,t){return e+this.next()%(t-e+1)}normal(e=0,t=1){let r=Math.max(this.float(),1e-10),n=this.float();return e+t*Math.sqrt(-2*Math.log(r))*Math.cos(I*n)}};function N(s,e,t,r){let n=Math.ceil(t)+2,v=Math.ceil(t)+2,a=new Float32Array(n*v);for(let o=0;o<a.length;o++)a[o]=r.float();let p=new Float32Array(s*e);for(let o=0;o<e;o++)for(let d=0;d<s;d++){let u=d/s*t,l=o/e*t,y=Math.floor(u),m=Math.floor(l),b=u-y,c=l-m,i=b*b*(3-2*b),T=c*c*(3-2*c),g=a[m*n+y],F=a[m*n+y+1],A=a[(m+1)*n+y],w=a[(m+1)*n+y+1];p[o*s+d]=(g*(1-i)+F*i)*(1-T)+(A*(1-i)+w*i)*T}return p}async function z(s,e){let{width:t,height:r,seed:n,density:v,kink:a,stride:p,strideDeviation:o,duration:d,behavior:u,flowFreq:l,colorFn:y,lineWidth:m,isCancelled:b,onProgress:c}=e,i=new S(n),T=Math.min(t,r),g=Math.max(t,r),F=g/1024,A=N(t,r,l,new S(n*31337)),w=Math.max(1,Math.floor(g*v)),U=i.float()*I,L=[];for(let h=0;h<w;h++)L.push({x:i.float()*t,y:i.float()*r,stride:i.normal(p,o)*F,rot:u==="obedient"?U:i.float()*I,color:y(i,h)});let P=Math.max(1,Math.floor(Math.sqrt(T)*d));s.lineCap="round",s.lineJoin="round",s.lineWidth=m;for(let h=0;h<w;h++){if(b())return;let x=L[h],{r:W,g:j,b:G,a:$}=x.color,O=x.x,D=x.y;for(let M=0;M<P;M++){let q=P>1?M/(P-1):1,V=1-Math.abs(1-q*2),Y=Math.floor((O%t+t)%t),J=Math.floor((D%r+r)%r),_=A[J*t+Y]*I*a;u==="obedient"?_+=U:_+=x.rot;let k=O+Math.sin(_)*x.stride,R=D+Math.cos(_)*x.stride;s.strokeStyle=`rgba(${W}, ${j}, ${G}, ${$*V})`,s.beginPath(),s.moveTo(O,D),s.lineTo(k,R),s.stroke(),O=k,D=R}h%3===0&&(await new Promise(M=>setTimeout(M,0)),c&&c(s.canvas))}c&&c(s.canvas)}var H=class extends C{constructor(){super({name:"Stray Hair",namespace:"filter",func:"strayHair",tags:["noise"],description:"Stray hair overlay",globals:{density:{type:"float",default:.5,uniform:"density",min:0,max:1,step:.01,ui:{label:"density",control:"slider"}},seed:{type:"int",default:1,uniform:"seed",min:1,max:100,step:1,ui:{label:"seed",control:"slider"}},alpha:{type:"float",default:.5,uniform:"alpha",min:0,max:1,step:.01,ui:{label:"alpha",control:"slider"}}},defaultProgram:`search filter, synth
+var f=Object.defineProperty;var l=(i,t,e)=>t in i?f(i,t,{enumerable:!0,configurable:!0,writable:!0,value:e}):i[t]=e;var n=(i,t,e)=>l(i,typeof t!="symbol"?t+"":t,e);var a=class{constructor(t={}){this.state={},this.uniforms={};let e=t&&typeof t=="object"?t:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(t){return this._configOnUpdate?this._configOnUpdate.call(this,t):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(t){return this._configAsyncInit?this._configAsyncInit.call(this,t):Promise.resolve()}};var u=class extends a{constructor(){super(...arguments);n(this,"name","Stray Hair");n(this,"namespace","filter");n(this,"func","strayHair");n(this,"description","Stray hair overlay");n(this,"tags",["noise"]);n(this,"globals",{density:{type:"float",default:.5,uniform:"density",min:0,max:1,step:.01,ui:{label:"density",control:"slider"}},seed:{type:"int",default:1,uniform:"seed",min:1,max:100,step:1,ui:{label:"seed",control:"slider"}},alpha:{type:"float",default:.5,uniform:"alpha",min:0,max:1,step:.01,ui:{label:"alpha",control:"slider"}}});n(this,"passes",[{name:"main",program:"strayHair",inputs:{inputTex:"inputTex"},uniforms:{density:"density",seed:"seed",alpha:"alpha"},outputs:{fragColor:"outputTex"}}]);n(this,"defaultProgram",`search filter, synth
 
 perlin(scale: 100)
   .strayHair(density: 1, alpha: 1)
-  .write(o0)`,textures:{overlayTex:{width:"screen",height:"screen",format:"rgba8"}},passes:[{name:"blend",program:"strayHairBlend",inputs:{inputTex:"inputTex",overlayTex:"overlayTex"},uniforms:{alpha:"alpha"},outputs:{fragColor:"outputTex"}}]})}async asyncInit({updateTexture:e,width:t,height:r,params:n,isCancelled:v}){let a=document.createElement("canvas");a.width=t,a.height=r;let p=a.getContext("2d",{willReadFrequently:!0});p.clearRect(0,0,t,r),e("overlayTex",a);let o=n.seed||1,d=n.density!==void 0?n.density:.5,u=o*1e3+42;await z(p,{width:t,height:r,seed:u,density:.001+d*.004,kink:5+u%45,stride:.5,strideDeviation:.25,duration:8+u%8,behavior:"unruly",flowFreq:4,lineWidth:Math.max(1,t/400),colorFn:l=>({r:Math.floor(l.float()*30),g:Math.floor(l.float()*30),b:Math.floor(l.float()*30),a:.666}),isCancelled:v,onProgress:l=>e("overlayTex",l)})}},f=new H;var B={strayHairBlend:{glsl:`#version 300 es
+  .write(o0)`);n(this,"tiling","exact");n(this,"loopLevel","exact")}},s=new u;var o={strayHair:{glsl:`#version 300 es
 precision highp float;
+precision highp int;
+
+uint nm_hash_u32(uint x) {
+    uint h = (x ^ (x >> 15u)) * 0x85ebca6bu;
+    return h ^ (h >> 13u);
+}
+
+uint nm_seed_u32(int s) {
+    return uint(s);
+}
 
 uniform sampler2D inputTex;
-uniform sampler2D overlayTex;
+uniform float density;
 uniform float alpha;
-
-uniform ivec2 tileOffset;
-uniform ivec2 fullResolution;
-uniform float renderScale;
+uniform int seed;
+uniform vec2 tileOffset;
+uniform vec2 fullResolution;
 
 out vec4 fragColor;
 
 void main() {
-    ivec2 coord = ivec2(gl_FragCoord.xy);
-    ivec2 baseSize = textureSize(inputTex, 0);
-    ivec2 overlaySize = textureSize(overlayTex, 0);
-    
-    vec4 base = texelFetch(inputTex, clamp(coord, ivec2(0), baseSize - 1), 0);
-    vec4 overlay = texelFetch(overlayTex, clamp(coord, ivec2(0), overlaySize - 1), 0);
+    vec4 base = texelFetch(inputTex, ivec2(gl_FragCoord.xy), 0);
+    vec2 fullRes = fullResolution;
+    float rPx = 0.114 * max(min(fullRes.x, fullRes.y), 1.0);
+    vec2 p = gl_FragCoord.xy + tileOffset;
+    uint s = nm_seed_u32(seed) * 0x9e3779b1u;
 
-    float a = overlay.a * alpha;
-    vec3 result = base.rgb * (1.0 - a) + overlay.rgb * a;
-    fragColor = vec4(result, base.a);
-}`,wgsl:`// binding(0) deliberately unused \u2014 sampler declared previously was dead
-// (only textureLoad is used below, which doesn't need a sampler).
-@group(0) @binding(1) var inputTex : texture_2d<f32>;
-@group(0) @binding(2) var overlayTex : texture_2d<f32>;
-@group(0) @binding(3) var<uniform> alpha : f32;
+    uint h = nm_hash_u32(s ^ 0x243f6a88u);
+    vec2 dp = p - fullRes * (vec2(0.13) + vec2(float(h & 0xffu), float((h >> 8u) & 0xffu)) * (0.74 / 255.0));
+    float m = max(abs(dp.x), abs(dp.y));
+
+    if (density > 0.55) {
+        uint h1 = nm_hash_u32(s ^ 0x85ebca6bu);
+        vec2 t1 = p - fullRes * (vec2(0.13) + vec2(float(h1 & 0xffu), float((h1 >> 8u) & 0xffu)) * (0.74 / 255.0));
+        float m1 = max(abs(t1.x), abs(t1.y));
+        bool k1 = m1 < m;
+        dp = k1 ? t1 : dp;
+        h = k1 ? h1 : h;
+        m = min(m, m1);
+    }
+    if (m >= rPx) {
+        fragColor = base;
+        return;
+    }
+
+    dp = dp * (0.114 / rPx);
+    vec2 q = (h & 0x10000u) != 0u ? dp.yx : dp;
+    float sgn = (h & 0x20000u) != 0u ? 1.0 : -1.0;
+    float u = (h & 0x40000u) != 0u ? (q.x + sgn * q.y) * 0.707107 : q.x;
+    float v = (h & 0x40000u) != 0u ? (q.y - sgn * q.x) * 0.707107 : q.y;
+
+    float b = float((h >> 19u) & 15u) * 0.55 - 4.125;
+    float t = float((h >> 23u) & 15u) * 0.056 - 0.42;
+    float halfLen = 0.068 + float((h >> 27u) & 7u) * 0.005;
+    float invR = min(420.0, (0.72 / 0.114) * rPx);
+    float nd = abs(v - ((b * u + t) * u - b * 0.0022)) * invR;
+    float outA = max(1.0 - nd, 0.0) * clamp((halfLen - abs(u)) * 18.0, 0.0, 1.0) * 0.85 * max(alpha, 0.0);
+    fragColor = vec4(mix(base.rgb, vec3(0.05), outA), base.a);
+}
+`,wgsl:`fn nm_hash_u32(x: u32) -> u32 {
+    let h: u32 = (x ^ (x >> 15u)) * 0x85ebca6bu;
+    return h ^ (h >> 13u);
+}
+
+fn nm_seed_u32(s: i32) -> u32 {
+    return bitcast<u32>(s);
+}
+
+struct Uniforms {
+    density: f32,
+    alpha: f32,
+    seed: i32,
+    _pad0: i32,
+    tileOffset: vec2<f32>,
+    fullResolution: vec2<f32>,
+};
+
+@group(0) @binding(0) var inputTex: texture_2d<f32>;
+@group(0) @binding(1) var<uniform> uniforms: Uniforms;
 
 @fragment
-fn main(@builtin(position) pos : vec4<f32>) -> @location(0) vec4<f32> {
-    let coord = vec2<i32>(i32(pos.x), i32(pos.y));
-    let base = textureLoad(inputTex, coord, 0);
-    let overlay = textureLoad(overlayTex, coord, 0);
+fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    let base = textureLoad(inputTex, vec2<i32>(pos.xy), 0);
+    let fullRes = uniforms.fullResolution;
+    let rPx = 0.114 * max(min(fullRes.x, fullRes.y), 1.0);
+    let p = pos.xy + uniforms.tileOffset;
+    let s = nm_seed_u32(uniforms.seed) * 0x9e3779b1u;
 
-    let a = overlay.a * alpha;
-    let result = base.rgb * (1.0 - a) + overlay.rgb * a;
-    return vec4<f32>(result, base.a);
+    var h = nm_hash_u32(s ^ 0x243f6a88u);
+    var dp = p - fullRes * (vec2<f32>(0.13) + vec2<f32>(f32(h & 0xffu), f32((h >> 8u) & 0xffu)) * (0.74 / 255.0));
+    var m = max(abs(dp.x), abs(dp.y));
+
+    if (uniforms.density > 0.55) {
+        let h1 = nm_hash_u32(s ^ 0x85ebca6bu);
+        let t1 = p - fullRes * (vec2<f32>(0.13) + vec2<f32>(f32(h1 & 0xffu), f32((h1 >> 8u) & 0xffu)) * (0.74 / 255.0));
+        let m1 = max(abs(t1.x), abs(t1.y));
+        let k1 = m1 < m;
+        dp = select(dp, t1, k1);
+        h = select(h, h1, k1);
+        m = min(m, m1);
+    }
+    if (m >= rPx) {
+        return base;
+    }
+
+    dp = dp * (0.114 / rPx);
+    let q = select(dp, dp.yx, (h & 0x10000u) != 0u);
+    let sgn = select(-1.0, 1.0, (h & 0x20000u) != 0u);
+    let u = select(q.x, (q.x + sgn * q.y) * 0.707107, (h & 0x40000u) != 0u);
+    let v = select(q.y, (q.y - sgn * q.x) * 0.707107, (h & 0x40000u) != 0u);
+
+    let b = f32((h >> 19u) & 15u) * 0.55 - 4.125;
+    let t = f32((h >> 23u) & 15u) * 0.056 - 0.42;
+    let halfLen = 0.068 + f32((h >> 27u) & 7u) * 0.005;
+    let invR = min(420.0, (0.72 / 0.114) * rPx);
+    let nd = abs(v - ((b * u + t) * u - b * 0.0022)) * invR;
+    let outA = max(1.0 - nd, 0.0) * clamp((halfLen - abs(u)) * 18.0, 0.0, 1.0) * 0.85 * max(uniforms.alpha, 0.0);
+    return vec4<f32>(mix(base.rgb, vec3<f32>(0.05), outA), base.a);
 }
-`}},E=`# strayHair
+`}},r=`# strayHair
 
 Stray hair overlay
 
@@ -66,4 +147,4 @@ noise(seed: 1, ridges: true)
 
 render(o0)
 \`\`\`
-`;if(f&&Object.keys(B).length>0){f.shaders||(f.shaders={});for(let[s,e]of Object.entries(B))f.shaders[s]={...e}}f&&E&&(f.help=E);var re="filter/strayHair",ne="filter",ae="strayHair",oe=f;export{oe as default,re as effectId,ae as effectName,E as help,ne as namespace};
+`;if(s&&Object.keys(o).length>0){s.shaders||(s.shaders={});for(let[i,t]of Object.entries(o))s.shaders[i]={...t}}s&&r&&(s.help=r);var y="filter/strayHair",g="filter",b="strayHair",v=s;export{v as default,y as effectId,b as effectName,r as help,g as namespace};

@@ -1,5 +1,5 @@
 /* filter/patchwork */
-var t=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var n=new t({name:"Patchwork",namespace:"filter",func:"patchwork",tags:["pixel","edges","artist"],description:"Needlepoint grid of solid-color squares raised by luminance with lit bevel edges (Patchwork)",globals:{squareSize:{type:"float",default:16,uniform:"squareSize",min:4,max:64,ui:{label:"square size",control:"slider"}},relief:{type:"float",default:50,uniform:"relief",min:0,max:100,ui:{label:"relief",control:"slider"}},lightAngle:{type:"float",default:135,uniform:"lightAngle",min:-180,max:180,ui:{label:"light angle",control:"slider"}}},passes:[{name:"render",program:"patchwork",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}]});var r={patchwork:{glsl:`/*
+var i=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var t=new i({name:"Patchwork",namespace:"filter",func:"patchwork",description:"Needlepoint grid of solid-color squares raised by luminance with lit bevel edges (Patchwork)",tags:["pixel","edges","artist"],globals:{squareSize:{type:"float",default:16,uniform:"squareSize",min:4,max:64,ui:{label:"square size",control:"slider"}},relief:{type:"float",default:50,uniform:"relief",min:0,max:100,ui:{label:"relief",control:"slider"}},lightAngle:{type:"float",default:135,uniform:"lightAngle",min:-180,max:180,ui:{label:"light angle",control:"slider"}}},passes:[{name:"render",program:"patchwork",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}],tiling:"overlap",samplingRadius:{param:"squareSize",scale:1.5},loopLevel:"exact"});var o={patchwork:{glsl:`/*
  * Patchwork - needlepoint grid of solid-color squares raised by luminance
  * with lit bevel edges.
  *
@@ -141,32 +141,33 @@ out vec4 fragColor;
 
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
-// globalPixelPos is in GLOBAL pixel space; converts to a tile-local
-// sample UV, clamped so the 3x3 mini-blur and neighbor-cell samples never
-// read past this tile's own coverage.
-vec2 toSampleUV(vec2 globalPixelPos) {
-    return clamp((globalPixelPos - tileOffset) / resolution, 0.0, 1.0);
+// Sample inputTex at a global pixel coordinate via integer texel coordinates
+// (matching inputTex's nearest-neighbor sampling without dividing by the
+// tile's texture size, which rounds differently on non-power-of-two tiles).
+vec4 sampleInputAt(vec2 globalPixelPos, ivec2 maxCoord) {
+    ivec2 coord = clamp(ivec2(floor(globalPixelPos)) - ivec2(tileOffset), ivec2(0), maxCoord);
+    return texelFetch(inputTex, coord, 0);
 }
 
 // 3x3 mini-blur centered on a cell (filter/extrude's cellAvgColor3x3
 // precedent): spaced at squareSize*0.25 so the full sample footprint
 // (squareSize*0.5 wide) stays inside the cell's own bounds.
-vec4 cellAvgColor3x3(vec2 centerPx) {
+vec4 cellAvgColor3x3(vec2 centerPx, ivec2 maxCoord) {
     float sp = squareSize * 0.25;
     vec4 sum = vec4(0.0);
     for (int j = -1; j <= 1; j++) {
         for (int i = -1; i <= 1; i++) {
             vec2 p = centerPx + vec2(float(i), float(j)) * sp;
-            sum += texture(inputTex, toSampleUV(p));
+            sum += sampleInputAt(p, maxCoord);
         }
     }
     return sum * (1.0 / 9.0);
 }
 
 void main() {
+    ivec2 maxCoord = textureSize(inputTex, 0) - ivec2(1);
     vec2 globalCoord = gl_FragCoord.xy + tileOffset;
-    vec2 uv = gl_FragCoord.xy / resolution;
-    vec4 srcOwn = texture(inputTex, uv);
+    vec4 srcOwn = texelFetch(inputTex, clamp(ivec2(gl_FragCoord.xy), ivec2(0), maxCoord), 0);
 
     // Center-anchored grid - see header for why.
     vec2 imgCenter = fullResolution * 0.5;
@@ -175,7 +176,7 @@ void main() {
     vec2 localPx = relPx - cellIdxF * squareSize;
     vec2 cellCenter = imgCenter + (cellIdxF + 0.5) * squareSize;
 
-    vec3 cellColor = cellAvgColor3x3(cellCenter).rgb;
+    vec3 cellColor = cellAvgColor3x3(cellCenter, maxCoord).rgb;
     float h = lum(cellColor);
     float topFaceShade = 0.9 + 0.2 * (h - 0.5);
 
@@ -206,7 +207,7 @@ void main() {
         }
 
         vec2 neighborCenter = imgCenter + (neighborIdx + 0.5) * squareSize;
-        float hNeighbor = lum(cellAvgColor3x3(neighborCenter).rgb);
+        float hNeighbor = lum(cellAvgColor3x3(neighborCenter, maxCoord).rgb);
         float dh = h - hNeighbor;
 
         float a = radians(lightAngle);
@@ -278,18 +279,22 @@ fn lum(c: vec3<f32>) -> f32 {
     return dot(c, vec3<f32>(0.2126, 0.7152, 0.0722));
 }
 
-fn toSampleUV(globalPixelPos: vec2<f32>, texSize: vec2<f32>) -> vec2<f32> {
-    return clamp((globalPixelPos - uniforms.tileOffset) / texSize, vec2<f32>(0.0), vec2<f32>(1.0));
+// Sample inputTex at a global pixel coordinate via integer texel coordinates
+// (matching inputTex's nearest-neighbor sampling without dividing by the
+// tile's texture size, which rounds differently on non-power-of-two tiles).
+fn sampleInputAt(globalPixelPos: vec2<f32>, maxCoord: vec2<i32>) -> vec4<f32> {
+    let coord = clamp(vec2<i32>(floor(globalPixelPos)) - vec2<i32>(uniforms.tileOffset), vec2<i32>(0), maxCoord);
+    return textureLoad(inputTex, coord, 0);
 }
 
 // 3x3 mini-blur centered on a cell - see patchwork.glsl's cellAvgColor3x3.
-fn cellAvgColor3x3(centerPx: vec2<f32>, texSize: vec2<f32>) -> vec4<f32> {
+fn cellAvgColor3x3(centerPx: vec2<f32>, maxCoord: vec2<i32>) -> vec4<f32> {
     let sp = uniforms.squareSize * 0.25;
     var sum = vec4<f32>(0.0);
     for (var j = -1; j <= 1; j++) {
         for (var i = -1; i <= 1; i++) {
             let p = centerPx + vec2<f32>(f32(i), f32(j)) * sp;
-            sum = sum + textureSampleLevel(inputTex, inputSampler, toSampleUV(p, texSize), 0.0);
+            sum = sum + sampleInputAt(p, maxCoord);
         }
     }
     return sum * (1.0 / 9.0);
@@ -297,12 +302,13 @@ fn cellAvgColor3x3(centerPx: vec2<f32>, texSize: vec2<f32>) -> vec4<f32> {
 
 @fragment
 fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
-    let texSize = vec2<f32>(textureDimensions(inputTex));
+    let texDims = vec2<i32>(textureDimensions(inputTex));
+    let maxCoord = texDims - vec2<i32>(1);
+    let texSize = vec2<f32>(texDims);
     var fullDims = texSize;
     if (uniforms.fullResolution.x > 0.0) { fullDims = uniforms.fullResolution; }
     let globalCoord = pos.xy + uniforms.tileOffset;
-    let uv = pos.xy / texSize;
-    let srcOwn = textureSample(inputTex, inputSampler, uv);
+    let srcOwn = textureLoad(inputTex, clamp(vec2<i32>(pos.xy), vec2<i32>(0), maxCoord), 0);
 
     // Center-anchored grid - see patchwork.glsl's header for why.
     let imgCenter = fullDims * 0.5;
@@ -311,7 +317,7 @@ fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let localPx = relPx - cellIdxF * uniforms.squareSize;
     let cellCenter = imgCenter + (cellIdxF + 0.5) * uniforms.squareSize;
 
-    let cellColor = cellAvgColor3x3(cellCenter, texSize).rgb;
+    let cellColor = cellAvgColor3x3(cellCenter, maxCoord).rgb;
     let h = lum(cellColor);
     let topFaceShade = 0.9 + 0.2 * (h - 0.5);
 
@@ -342,7 +348,7 @@ fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         }
 
         let neighborCenter = imgCenter + (neighborIdx + 0.5) * uniforms.squareSize;
-        let hNeighbor = lum(cellAvgColor3x3(neighborCenter, texSize).rgb);
+        let hNeighbor = lum(cellAvgColor3x3(neighborCenter, maxCoord).rgb);
         let dh = h - hNeighbor;
 
         let a = radians(uniforms.lightAngle);
@@ -396,4 +402,4 @@ noise(seed: 1, ridges: true)
 
 render(o0)
 \`\`\`
-`;if(n&&Object.keys(r).length>0){n.shaders||(n.shaders={});for(let[i,e]of Object.entries(r))n.shaders[i]={...e}}n&&l&&(n.help=l);var c="filter/patchwork",h="filter",f="patchwork",u=n;export{u as default,c as effectId,f as effectName,l as help,h as namespace};
+`;if(t&&Object.keys(o).length>0){t.shaders||(t.shaders={});for(let[r,n]of Object.entries(o))t.shaders[r]={...n}}t&&l&&(t.help=l);var h="filter/patchwork",f="filter",g="patchwork",u=t;export{u as default,h as effectId,g as effectName,l as help,f as namespace};

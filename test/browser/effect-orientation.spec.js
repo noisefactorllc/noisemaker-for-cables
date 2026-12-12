@@ -63,7 +63,7 @@ const GLYPH_CASES = [
 // camera's default, the cube's right side is the green half.
 const RENDER3D_CASE = {
   dsl: `search synth3d, render, synth
-heightmap3d(heightTex: solid(color: #ffffff), tex: media(imageSize: [${SIZE}, ${SIZE}]), volumeSize: x64, heightScale: 1)
+heightmap3d(heightTex: solid(color: #ffffff), colorTex: media(imageSize: [${SIZE}, ${SIZE}]), volumeSize: x64, heightScale: 1)
   .render3d().write(o0)
 render(o0)`,
   effects: ['render/render3d', 'synth3d/heightmap3d', 'synth/solid', 'synth/media'],
@@ -72,7 +72,7 @@ render(o0)`,
 }
 
 // Ported from upstream noisemaker's shaders/tests/test_height_grid_orientation.mjs
-// at the vendored checkpoint (75027859): seen from directly above, heightGrid
+// (as it reads at 2.0.0-pre.22, 74aae7c5): seen from directly above, heightGrid
 // shows its diffuse image as authored — image right is screen right, image top
 // is screen top — and in the proportions of the frame, on a square, a wide and
 // a tall frame, on either backend. A uvMap diffuse image carries u in red and
@@ -82,8 +82,11 @@ const HEIGHT_GRID_FRAMES = [
   { width: 256, height: 128, gridScale: 80, stateSize: 'x64' },
   { width: 128, height: 256, gridScale: 50, stateSize: 'x128' },
 ]
+// Upstream places a program camera at z = 2. This port's stable core has no
+// camera statement, so the renderer moves the grid 3 units toward the default
+// camera at z = 5 instead.
 const HEIGHT_GRID_RENDERER =
-  'pointsRender(viewMode: perspective, rotateX: 1.5708, density: 100, intensity: 0, inputIntensity: 0)'
+  'pointsRender(viewMode: perspective, rotation: [90.000210, 0, 0], translation: [0, 0, 3], density: 100, intensity: 0, inputIntensity: 0)'
 const HEIGHT_GRID_EFFECTS = ['synth/testPattern', 'synth/solid', 'points/heightGrid', 'render/pointsEmit', 'render/pointsRender']
 
 // The box of the lit pixels of a frame.
@@ -355,14 +358,16 @@ render(o0)`,
 })
 
 // Ported from upstream noisemaker's shaders/tests/test_heightmap_landscape.mjs
-// at the vendored checkpoint (478f94ea): seen from directly above, the
+// (as it reads at 2.0.0-pre.22, 74aae7c5): seen from directly above, the
 // heightmap3d terrain has the proportions of the frame and shows its images as
 // authored on a square, a wide and a tall frame, on either backend. The
 // background renders with bgAlpha: 0, so the terrain's opaque pixels delimit it.
+// Upstream frames the square case at translation z = 2 from the default
+// camera. The tall frame keeps its wider 1.x framing, at z = 0.
 const HEIGHTMAP_FRAMES = [
-  { width: 128, height: 128, posZ: -40 },
-  { width: 256, height: 128, posZ: -40 },
-  { width: 128, height: 256, posZ: -120 },
+  { width: 128, height: 128, translationZ: 2 },
+  { width: 256, height: 128, translationZ: 2 },
+  { width: 128, height: 256, translationZ: 0 },
 ]
 const HEIGHTMAP_EFFECTS = ['render/renderLandscape3d', 'synth3d/heightmap3d', 'synth/solid', 'synth/testPattern']
 
@@ -411,7 +416,7 @@ test.describe.serial('heightmap3d orientation regression', () => {
           return page.evaluate((bytes) => window.orientationHarness.decodePng(bytes), new Uint8Array(png))
         }
 
-        for (const { width, height, posZ } of HEIGHTMAP_FRAMES) {
+        for (const { width, height, translationZ } of HEIGHTMAP_FRAMES) {
           const label = `${backend} ${width} x ${height} heightmap3d`
           try {
             await startFrame(width, height)
@@ -425,8 +430,8 @@ test.describe.serial('heightmap3d orientation regression', () => {
 
             const view = await capture({
               dsl: `search synth, synth3d, render
-heightmap3d(heightTex: solid(color: #ffffff), tex: testPattern(pattern: uvMap), volumeSize: x16, heightScale: 1)
-  .renderLandscape3d(viewMode: perspective, rotateX: 1.5708, posZ: ${posZ}, bgAlpha: 0, ambient: 1, diffuseIntensity: 0, specularIntensity: 0).write(o0)
+heightmap3d(heightTex: solid(color: #ffffff), colorTex: testPattern(pattern: uvMap), volumeSize: x16, heightScale: 1)
+  .renderLandscape3d(viewMode: perspective, rotation: vec3(90.0002, 0, 0), translation: vec3(0, 0, ${translationZ}), zoom: 0.8, bgAlpha: 0, ambient: 1, diffuseIntensity: 0, specularIntensity: 0).write(o0)
 render(o0)`,
               effects: HEIGHTMAP_EFFECTS,
             }, label)

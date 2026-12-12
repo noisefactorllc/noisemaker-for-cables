@@ -1,5 +1,5 @@
 /* points/physical */
-var t=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var n=new t({name:"Physical",namespace:"points",func:"physical",tags:["sim"],description:"Physics-based particle simulation with wind and gravity forces",textures:{global_physical_base_color:{width:{param:"stateSize",inherit:!0,default:256},height:{param:"stateSize",inherit:!0,default:256},format:"rgba8"}},outputXyz:"global_xyz",outputVel:"global_vel",outputRgba:"global_rgba",globals:{diffuseTex:{type:"surface",default:"none",colorModeUniform:"diffuseActive",ui:{label:"diffuse map",category:"physics"}},stateSize:{type:"int",default:256,uniform:"stateSize",ui:{control:!1}},gravity:{type:"float",default:.05,uniform:"gravity",min:-2,max:2,step:.01,ui:{label:"gravity",control:"slider",category:"physics"}},wind:{type:"float",default:0,uniform:"wind",min:-2,max:2,step:.01,ui:{label:"wind",control:"slider",category:"physics"}},energy:{type:"float",default:.5,uniform:"energy",min:0,max:2,step:.01,ui:{label:"energy",control:"slider",category:"physics"}},drag:{type:"float",default:.15,uniform:"drag",min:0,max:.2,step:.005,ui:{label:"drag",control:"slider",category:"physics"}},deviation:{type:"float",default:.75,uniform:"deviation",min:0,max:1,step:.01,ui:{label:"deviation",control:"slider",category:"physics"}},wander:{type:"float",default:.25,uniform:"wander",min:0,max:1,step:.01,ui:{label:"wander",control:"slider",category:"physics"}}},passes:[{name:"agent",program:"agent",drawBuffers:4,inputs:{xyzTex:"global_xyz",velTex:"global_vel",rgbaTex:"global_rgba",diffuseTex:"diffuseTex",baseColorTex:"global_physical_base_color",inputTex:"inputTex"},uniforms:{diffuseActive:"diffuseActive",gravity:"gravity",wind:"wind",energy:"energy",drag:"drag",deviation:"deviation",wander:"wander"},outputs:{outXYZ:"global_xyz",outVel:"global_vel",outRGBA:"global_rgba",outBaseColor:"global_physical_base_color"}},{name:"passthrough",program:"passthrough",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}]});var i={agent:{glsl:`#version 300 es
+var i=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var t=new i({name:"Physical",namespace:"points",func:"physical",description:"Physics-based particle simulation with wind and gravity forces",tags:["sim"],globals:{diffuseTex:{type:"surface",default:"none",colorModeUniform:"diffuseActive",unset:"own",ui:{label:"diffuse map",category:"input",control:"surface"}},stateSize:{type:"int",default:256,uniform:"stateSize",ui:{control:!1}},gravity:{type:"float",default:.05,uniform:"gravity",min:-2,max:2,step:.01,ui:{label:"gravity",control:"slider",category:"physics"}},wind:{type:"float",default:0,uniform:"wind",min:-2,max:2,step:.01,ui:{label:"wind",control:"slider",category:"physics"}},energy:{type:"float",default:.5,uniform:"energy",min:0,max:2,step:.01,ui:{label:"energy",control:"slider",category:"physics"}},drag:{type:"float",default:.15,uniform:"drag",min:0,max:.2,step:.005,ui:{label:"drag",control:"slider",category:"physics"}},deviation:{type:"float",default:.75,uniform:"deviation",min:0,max:1,step:.01,ui:{label:"deviation",control:"slider",category:"physics"}},wander:{type:"float",default:.25,uniform:"wander",min:0,max:1,step:.01,ui:{label:"wander",control:"slider",category:"physics"}}},passes:[{name:"agent",program:"agent",drawBuffers:4,inputs:{xyzTex:"global_xyz",velTex:"global_vel",rgbaTex:"global_rgba",diffuseTex:"diffuseTex",baseColorTex:"global_physical_base_color",inputTex:"inputTex"},uniforms:{diffuseActive:"diffuseActive",gravity:"gravity",wind:"wind",energy:"energy",drag:"drag",deviation:"deviation",wander:"wander"},outputs:{outXYZ:"global_xyz",outVel:"global_vel",outRGBA:"global_rgba",outBaseColor:"global_physical_base_color"}},{name:"passthrough",program:"passthrough",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}],textures:{global_physical_base_color:{width:{param:"stateSize",default:256},height:{param:"stateSize",default:256},format:"rgba8"}},outputXyz:"global_xyz",outputVel:"global_vel",outputRgba:"global_rgba",tiling:"none",tilingReason:"reads and writes shared particle state buffers",cooperatingGroups:[{group:"particles",role:"reader-writer",resources:{global_xyz:"read-write",global_vel:"read-write",global_rgba:"read-write"}}]});var o={agent:{glsl:`#version 300 es
 precision highp float;
 precision highp int;
 
@@ -16,7 +16,6 @@ uniform float deviation;
 uniform float wander;
 
 // Input state from pipeline (from pointsEmit)
-uniform sampler2D inputTex; // Pipeline passthrough (for chainability)
 uniform sampler2D xyzTex;   // [x, y, z, alive]
 uniform sampler2D velTex;   // [vx, vy, vz, seed]
 uniform sampler2D rgbaTex;  // [r, g, b, a]
@@ -38,21 +37,14 @@ vec4 selectedDiffuse(vec2 uv) {
 uniform sampler2D baseColorTex;  // Agent color kept while a diffuse map is active
 layout(location = 3) out vec4 outBaseColor;
 
-// Color render/pointsEmit gives an agent spawned at pos.
-vec4 spawnColor(vec2 pos) {
-    ivec2 dims = textureSize(inputTex, 0);
-    vec4 sampled = texelFetch(inputTex, ivec2(pos * vec2(dims)), 0);
-    return sampled.a > 0.0 ? sampled : vec4(1.0);
-}
-
 // The agent's color without a diffuse map. baseColorTex keeps it (alpha > 0)
-// while a diffuse map is active and is cleared otherwise, so this is rgba
-// unless the agent still carries a diffuse color and has not respawned.
-vec4 baseColor(ivec2 coord, vec4 rgba, vec2 pos) {
+// while a diffuse map is active and is cleared otherwise. pointsEmit marks a
+// freshly spawned agent with xyz.w > 1.5 so respawns take the new birth color
+// without comparing rgba against inputTex.
+vec4 baseColor(ivec2 coord, vec4 rgba, float alive) {
+    if (alive > 1.5) return rgba;
     vec4 kept = texelFetch(baseColorTex, coord, 0);
-    if (kept.a == 0.0) return rgba;
-    vec4 spawnDelta = abs(round(rgba * 255.0) - round(clamp(spawnColor(pos), 0.0, 1.0) * 255.0));
-    return all(lessThanEqual(spawnDelta, vec4(1.0))) ? rgba : kept;
+    return kept.a == 0.0 ? rgba : kept;
 }
 
 vec4 keptBaseColor(vec4 base) {
@@ -105,7 +97,7 @@ void main() {
     vec4 xyz = texelFetch(xyzTex, coord, 0);
     vec4 vel = texelFetch(velTex, coord, 0);
     vec4 rgba = texelFetch(rgbaTex, coord, 0);
-    vec4 base = baseColor(coord, rgba, xyz.xy);
+    vec4 base = baseColor(coord, rgba, xyz.w);
     
     // Extract components
     float px = xyz.x;  // Position in normalized coords [0,1]
@@ -130,9 +122,10 @@ void main() {
     // Per-particle deviation (0 = all same speed, 1 = highly varied)
     float deviationMultiplier = 1.0 + (seed_f - 0.5) * deviation * 2.0;
     
-    // Smooth wander perturbation using noise field
+    // Smooth wander perturbation using 1-periodic noise field anchored at (0, 0) at time = 0
     float noiseScale = 2.0;  // Adjust for normalized coords
-    float wanderAngle = fbm(vec2(px, py) * noiseScale + time * 0.5) * 6.283185 * 2.0;
+    float wanderPhase = time * 6.28318530718;
+    float wanderAngle = fbm(vec2(px, py) * noiseScale + vec2(cos(wanderPhase) - 1.0, sin(wanderPhase)) * 0.5) * 6.283185 * 2.0;
     float wanderStrength = wander * 0.002;  // Scaled for normalized coords
     float wanderX = cos(wanderAngle) * wanderStrength;
     float wanderY = sin(wanderAngle) * wanderStrength;
@@ -173,7 +166,7 @@ void main() {
         outRGBA = rgba;
         outBaseColor = keptBaseColor(base);
     } else {
-        outXYZ = vec4(px, py, pz, 1.0);
+        outXYZ = vec4(px, py, pz, alive);
         outVel = vec4(vx, vy, vz, seed_f);
         outRGBA = diffuseActive > 0.5 ? selectedDiffuse(outXYZ.xy) : base;
         outBaseColor = keptBaseColor(base);
@@ -205,7 +198,6 @@ struct Outputs {
 @group(0) @binding(3) var rgbaTex: texture_2d<f32>;
 @group(0) @binding(4) var diffuseTex: texture_2d<f32>;
 @group(0) @binding(5) var baseColorTex: texture_2d<f32>;
-@group(0) @binding(6) var inputTex: texture_2d<f32>;
 
 fn selectedDiffuse(uv: vec2f) -> vec4f {
     let size = textureDimensions(diffuseTex, 0);
@@ -213,21 +205,14 @@ fn selectedDiffuse(uv: vec2f) -> vec4f {
     return textureLoad(diffuseTex, pixel, 0);
 }
 
-// Color render/pointsEmit gives an agent spawned at pos.
-fn spawnColor(pos: vec2f) -> vec4f {
-    let dims = textureDimensions(inputTex);
-    let sampled = textureLoad(inputTex, vec2<i32>(pos * vec2<f32>(dims)), 0);
-    return select(vec4f(1.0), sampled, sampled.a > 0.0);
-}
-
 // The agent's color without a diffuse map. baseColorTex keeps it (alpha > 0)
-// while a diffuse map is active and is cleared otherwise, so this is rgba
-// unless the agent still carries a diffuse color and has not respawned.
-fn baseColor(coord: vec2i, rgba: vec4f, pos: vec2f) -> vec4f {
+// while a diffuse map is active and is cleared otherwise. pointsEmit marks a
+// freshly spawned agent with xyz.w > 1.5 so respawns take the new birth color
+// without comparing rgba against inputTex.
+fn baseColor(coord: vec2i, rgba: vec4f, alive: f32) -> vec4f {
+    if (alive > 1.5) { return rgba; }
     let kept = textureLoad(baseColorTex, coord, 0);
-    if (kept.a == 0.0) { return rgba; }
-    let spawnDelta = abs(round(rgba * 255.0) - round(clamp(spawnColor(pos), vec4f(0.0), vec4f(1.0)) * 255.0));
-    return select(kept, rgba, all(spawnDelta <= vec4f(1.0)));
+    return select(kept, rgba, kept.a == 0.0);
 }
 
 fn keptBaseColor(base: vec4f) -> vec4f {
@@ -282,7 +267,7 @@ fn main(@builtin(position) fragCoord: vec4f) -> Outputs {
     let xyz = textureLoad(xyzTex, coord, 0);
     let vel = textureLoad(velTex, coord, 0);
     let rgba = textureLoad(rgbaTex, coord, 0);
-    let base = baseColor(coord, rgba, xyz.xy);
+    let base = baseColor(coord, rgba, xyz.w);
     
     // Extract components
     var px = xyz.x;  // Position in normalized coords [0,1]
@@ -303,9 +288,10 @@ fn main(@builtin(position) fragCoord: vec4f) -> Outputs {
     // Per-particle deviation (0 = all same speed, 1 = highly varied)
     let deviationMultiplier = 1.0 + (seed_f - 0.5) * u.deviation * 2.0;
     
-    // Smooth wander perturbation using noise field
+    // Smooth wander perturbation using 1-periodic noise field anchored at (0, 0) at time = 0
     let noiseScale = 2.0;  // Adjust for normalized coords
-    let wanderAngle = fbm(vec2f(px, py) * noiseScale + u.time * 0.5) * 6.283185 * 2.0;
+    let wanderPhase = u.time * 6.28318530718;
+    let wanderAngle = fbm(vec2f(px, py) * noiseScale + vec2f(cos(wanderPhase) - 1.0, sin(wanderPhase)) * 0.5) * 6.283185 * 2.0;
     let wanderStrength = u.wander * 0.002;  // Scaled for normalized coords
     let wanderX = cos(wanderAngle) * wanderStrength;
     let wanderY = sin(wanderAngle) * wanderStrength;
@@ -349,7 +335,7 @@ fn main(@builtin(position) fragCoord: vec4f) -> Outputs {
         );
     } else {
         return Outputs(
-            vec4f(px, py, pz, 1.0),
+            vec4f(px, py, pz, alive),
             vec4f(vx, vy, vz, seed_f),
             select(base, selectedDiffuse(vec2f(px, py)), u.diffuseActive > 0.5),
             keptBaseColor(base)
@@ -383,7 +369,7 @@ fn main(in: VertexOutput) -> @location(0) vec4f {
     // uv has a bottom-left origin, so it is flipped vertically.
     return textureSample(inputTex, texSampler, vec2f(in.uv.x, 1.0 - in.uv.y));
 }
-`}},o=`# physical
+`}},r=`# physical
 
 Physics-based particle simulation with wind and gravity forces
 
@@ -417,4 +403,4 @@ noise()
 
 render(o0)
 \`\`\`
-`;if(n&&Object.keys(i).length>0){n.shaders||(n.shaders={});for(let[a,e]of Object.entries(i))n.shaders[a]={...e}}n&&o&&(n.help=o);var d="points/physical",f="points",p="physical",c=n;export{c as default,d as effectId,p as effectName,o as help,f as namespace};
+`;if(t&&Object.keys(o).length>0){t.shaders||(t.shaders={});for(let[a,n]of Object.entries(o))t.shaders[a]={...n}}t&&r&&(t.help=r);var d="points/physical",c="points",p="physical",v=t;export{v as default,d as effectId,p as effectName,r as help,c as namespace};

@@ -22,10 +22,9 @@ test('let-bound MIDI and audio selectors reach stable effect uniforms', () => {
   }
 })
 
-test('extra positionals warn while preserving a valid program', () => {
+test('extra positionals are refused with S009', () => {
   const result = core.compile('search synth; solid(#ff0000, 1, 99).write(o0)')
-  assert.deepEqual(result.diagnostics.filter(d => d.severity === 'error'), [])
-  assert.equal(result.diagnostics.filter(d => d.code === 'S009' && d.severity === 'warning').length, 1)
+  assert.deepEqual(result.diagnostics.filter(d => d.severity === 'error').map(d => d.code), ['S009'])
 })
 
 test('ordinary calls and arrays accept internal comments and trailing commas', () => {
@@ -43,7 +42,7 @@ test('array-valued bindings unparse to valid stable DSL', () => {
     ['[1, 2, 3]', '[1, 2, 3]'],
     ['[0.0000001, #33669980, false, "uv", [1, 2]]', '[0.0000001, #33669980, false, "uv", [1, 2]]'],
     ['[osc(type: oscKind.sine), audio(band: audioBand.low), midi(channel: 1), solid(), o0]',
-      '[osc(type: oscKind.sine, min: 0, max: 1, speed: 1, offset: 0, seed: 1), audio(band: audioBand.low, min: 0, max: 1), midi(channel: 1, mode: midiMode.velocity, min: 0, max: 1, sensitivity: 1), solid(), o0]'],
+      '[osc(type: oscKind.sine), audio(band: audioBand.low), midi(channel: 1), solid(), o0]'],
   ]) {
     const compiled = core.compile(`search synth; let p = ${input}; solid().write(o0)`)
     assert.deepEqual(compiled.diagnostics.filter(d => d.severity === 'error'), [])
@@ -80,6 +79,7 @@ test('pipeline input aliases keep upstream textures alive until their last read'
 function cubemapHarness(backendName, fail = false) {
   return {
     width: 8, height: 4,
+    clock: { clearEdit() {} },
     resize(width, height) { this.width = width; this.height = height },
     setUniform() {}, render() {},
     surfaces: new Map([['o0', { read: 'frame' }]]),
@@ -93,13 +93,14 @@ function cubemapHarness(backendName, fail = false) {
   }
 }
 
-test('cubemap readback uses top-row-first pixels on each backend', async () => {
+test('cubemap readback keeps each backend\'s top-row-first pixels', async () => {
+  // Both backends read pixels top row first (readbackOrder), so each face
+  // keeps the row order of the backend readback.
   for (const backend of ['WebGL2', 'WebGPU']) {
     const pipeline = cubemapHarness(backend)
     const faces = await core.Pipeline.prototype.renderCubemap.call(pipeline, { size: 2 })
     assert.equal(faces.length, 6)
-    assert.deepEqual([...faces[0].data], backend === 'WebGPU'
-      ? [4, 5, 6, 255, 1, 2, 3, 255] : [1, 2, 3, 255, 4, 5, 6, 255])
+    assert.deepEqual([...faces[0].data], [1, 2, 3, 255, 4, 5, 6, 255])
     assert.deepEqual([pipeline.width, pipeline.height], [8, 4])
   }
 })

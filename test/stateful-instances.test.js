@@ -1,5 +1,5 @@
 // Ported from upstream noisemaker's shaders/tests/test_stateful_instances.js
-// (GAP-059, #407, vendored at Build cf95f49c): the expander must give each
+// (GAP-059, #407, vendored at Build cf95f49c; programs as at 2.0.0-pre.22, 74aae7c5): the expander must give each
 // stateful effect instance in a chain its own private global_ state texture and
 // its own size parameter, while textures that different effects share (the
 // loop accumulator, mesh buffers) and read-only external uploads keep their
@@ -132,8 +132,8 @@ function assertSize(pipeline, texture, size) {
 }
 
 const programs = {
-  A: 'reactionDiffusion(zoom: x4).blendMode(tex: reactionDiffusion(zoom: x16)).write(o0)',
-  B: 'perlin().blendMode(tex: reactionDiffusion(zoom: x4)).blendMode(tex: reactionDiffusion(zoom: x16)).write(o0)',
+  A: 'reactionDiffusion(zoom: x4).blendMode(blendTex: reactionDiffusion(zoom: x16)).write(o0)',
+  B: 'perlin().blendMode(blendTex: reactionDiffusion(zoom: x4)).blendMode(blendTex: reactionDiffusion(zoom: x16)).write(o0)',
   C: 'perlin().watercolor().watercolor().write(o0)',
 }
 
@@ -179,8 +179,8 @@ test('program C: watercolor instances have independent ping-pong state', () => {
 
 test('different stateful effects in one chain size from their own zoom', () => {
   for (const chain of [
-    'reactionDiffusion(zoom: x4).blendMode(tex: cellularAutomata(zoom: x16)).write(o0)',
-    'perlin().blendMode(tex: reactionDiffusion(zoom: x4)).blendMode(tex: cellularAutomata(zoom: x16)).write(o0)',
+    'reactionDiffusion(zoom: x4).blendMode(blendTex: cellularAutomata(zoom: x16)).write(o0)',
+    'perlin().blendMode(blendTex: reactionDiffusion(zoom: x4)).blendMode(blendTex: cellularAutomata(zoom: x16)).write(o0)',
   ]) {
     const { graph, pipeline } = build(chain)
     const [rd] = instances(graph, 'reactionDiffusion', 'global_rd_state')
@@ -233,7 +233,7 @@ test('meshLoader and meshRender retain their shared mesh buffers', () => {
 })
 
 test('repeated state preserves each explicit or default zoom', () => {
-  const { graph, pipeline } = build('reactionDiffusion(zoom: x4).blendMode(tex: reactionDiffusion()).blendMode(tex: reactionDiffusion(zoom: x16)).write(o0)')
+  const { graph, pipeline } = build('reactionDiffusion(zoom: x4).blendMode(blendTex: reactionDiffusion()).blendMode(blendTex: reactionDiffusion(zoom: x16)).write(o0)')
   const nodes = instances(graph, 'reactionDiffusion', 'global_rd_state')
   assert.equal(new Set(nodes.map(node => node.texture)).size, 3)
   for (const [index, node] of nodes.entries()) assertSize(pipeline, node.texture, [256, 128, 64][index])

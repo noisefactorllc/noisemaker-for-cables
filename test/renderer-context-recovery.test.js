@@ -439,6 +439,10 @@ test('a lost WebGPU device rebuilds the program on a fresh canvas and resumes', 
   const { CanvasRenderer } = await import(
     '../vendor-cache/noisemaker-shaders-core.esm.js'
   )
+  // The renderer compiles the program before it builds the runtime, so the
+  // catalog must be registered in the vendored core first.
+  const { compileProgram } = await import('../src/runtime/engine.js')
+  await compileProgram('search synth\nsolid().write(o0)\nrender(o0)')
   const disposed = []
   const parent = {
     replaceChild(newChild, oldChild) {
@@ -465,7 +469,7 @@ test('a lost WebGPU device rebuilds the program on a fresh canvas and resumes', 
     dispose: (options) => disposed.push(options),
   }
   renderer._pipeline = deadPipeline
-  renderer._currentDsl = 'solid()'
+  renderer._currentDsl = 'search synth\nsolid().write(o0)'
   renderer._isRunning = true
   renderer._frameCount = 2
 
@@ -494,7 +498,7 @@ test('a lost WebGPU device rebuilds the program on a fresh canvas and resumes', 
     assert.notEqual(renderer.canvas, canvas, 'the renderer must present a fresh canvas')
     assert.equal(parent.child, renderer.canvas)
     assert.equal(createdWith.length, 1)
-    assert.equal(createdWith[0].dsl, 'solid()')
+    assert.equal(createdWith[0].dsl, 'search synth\nsolid().write(o0)')
     assert.equal(createdWith[0].canvas, renderer.canvas)
     assert.equal(renderer._pipeline, freshPipeline)
     assert.equal(renderer._isContextLost, false)

@@ -23,7 +23,7 @@ test('every locked effect has an explicit valid Polymorphic catalog program', as
   const { compileProgram } = await import('../src/runtime/engine.js')
   const { createCatalogProgram } = await import('../parity/catalog-inputs.js')
 
-  assert.equal(effectIds.length, 210)
+  assert.equal(effectIds.length, 203)
   const compiled = []
   const failures = []
 
@@ -56,12 +56,19 @@ test('every locked effect has an explicit valid Polymorphic catalog program', as
         targetPasses.length > 0,
         `${effectId} fixture did not compile the target effect ${expectedKey}`,
       )
+      // A surface that no pass of the effect samples is forwarded down the
+      // chain: a later effect in the compiled graph must read it.
+      const sampled = new Set(
+        Object.values(definition.passes || {}).flatMap((pass) => Object.values(pass.inputs || {})),
+      )
+      const laterPasses = graph.passes.slice(graph.passes.indexOf(targetPasses.at(-1)) + 1)
       for (const name of surfaceInputs) {
         const surface = fixture.match(
           new RegExp(`\\b${name}\\s*:\\s*read\\s*\\(\\s*(o[0-7])\\s*\\)`),
         )[1]
+        const readers = sampled.has(name) ? targetPasses : laterPasses
         assert.ok(
-          targetPasses.some((pass) =>
+          readers.some((pass) =>
             Object.values(pass.inputs || {}).includes(`global_${surface}`),
           ),
           `${effectId} did not connect compiled surface input ${name}`,
@@ -75,5 +82,5 @@ test('every locked effect has an explicit valid Polymorphic catalog program', as
   }
 
   assert.deepEqual(compiled, effectIds, failures.join('\n\n'))
-  assert.equal(compiled.length, 210, '210/210 catalog programs compiled')
+  assert.equal(compiled.length, 203, '203/203 catalog programs compiled')
 })

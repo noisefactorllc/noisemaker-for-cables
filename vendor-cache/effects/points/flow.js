@@ -1,5 +1,5 @@
 /* points/flow */
-var t=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var n=new t({name:"Flow",namespace:"points",func:"flow",tags:["sim"],description:"Agent-based luminosity flow field with behaviors",textures:{global_flow_base_color:{width:{param:"stateSize",inherit:!0,default:256},height:{param:"stateSize",inherit:!0,default:256},format:"rgba8"}},outputXyz:"global_xyz",outputVel:"global_vel",outputRgba:"global_rgba",globals:{heightTex:{type:"surface",default:"none",colorModeUniform:"fieldActive",ui:{label:"height map",category:"agents"}},diffuseTex:{type:"surface",default:"none",colorModeUniform:"diffuseActive",ui:{label:"diffuse map",category:"agents"}},stateSize:{type:"int",default:256,uniform:"stateSize",ui:{control:!1}},behavior:{type:"int",default:1,uniform:"behavior",choices:{none:0,obedient:1,crosshatch:2,unruly:3,chaotic:4,randomMix:5,meandering:10},ui:{label:"behavior",control:"dropdown",category:"agents"}},stride:{type:"float",default:10,uniform:"stride",min:1,max:1e3,step:1,ui:{label:"stride",control:"slider",category:"agents"}},strideDeviation:{type:"float",default:.05,uniform:"strideDeviation",min:0,max:.5,step:.01,ui:{label:"deviation",control:"slider",category:"agents"}},kink:{type:"float",default:1,uniform:"kink",min:0,max:10,step:.1,ui:{label:"kink",control:"slider",category:"agents"}},quantize:{type:"boolean",default:!1,uniform:"quantize",ui:{label:"quantize",control:"checkbox",category:"agents"}},inputWeight:{type:"float",default:100,uniform:"inputWeight",min:0,max:100,step:1,ui:{label:"input weight",control:"slider",category:"agents"}}},paramAliases:{fieldTex:"heightTex"},passes:[{name:"agent",program:"agent",drawBuffers:4,inputs:{xyzTex:"global_xyz",velTex:"global_vel",rgbaTex:"global_rgba",inputTex:"inputTex",heightTex:"heightTex",diffuseTex:"diffuseTex",baseColorTex:"global_flow_base_color"},uniforms:{diffuseActive:"diffuseActive",fieldActive:"fieldActive",behavior:"behavior",stride:"stride",strideDeviation:"strideDeviation",kink:"kink",quantize:"quantize",inputWeight:"inputWeight"},outputs:{outXYZ:"global_xyz",outVel:"global_vel",outRGBA:"global_rgba",outBaseColor:"global_flow_base_color"}},{name:"passthrough",program:"passthrough",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}]});var a={agent:{glsl:`#version 300 es
+var i=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var t=new i({name:"Flow",namespace:"points",func:"flow",description:"Agent-based luminosity flow field with behaviors",tags:["sim"],globals:{heightTex:{type:"surface",default:"none",colorModeUniform:"fieldActive",unset:"chain",ui:{label:"height map",category:"input",control:"surface"}},diffuseTex:{type:"surface",default:"none",colorModeUniform:"diffuseActive",unset:"own",ui:{label:"diffuse map",category:"input",control:"surface"}},stateSize:{type:"int",default:256,uniform:"stateSize",ui:{control:!1}},behavior:{type:"int",default:1,uniform:"behavior",choices:{none:0,obedient:1,crosshatch:2,unruly:3,chaotic:4,randomMix:5,meandering:10},ui:{label:"behavior",control:"dropdown",category:"agents"}},stride:{type:"int",default:10,uniform:"stride",min:1,max:1e3,step:1,ui:{label:"stride",control:"slider",category:"agents"}},strideDeviation:{type:"float",default:.05,uniform:"strideDeviation",min:0,max:.5,step:.01,ui:{label:"deviation",control:"slider",category:"agents"}},kink:{type:"float",default:1,uniform:"kink",min:0,max:10,step:.1,ui:{label:"kink",control:"slider",category:"agents"}},quantize:{type:"boolean",default:!1,uniform:"quantize",ui:{label:"quantize",control:"checkbox",category:"agents"}},inputWeight:{type:"int",default:100,uniform:"inputWeight",min:0,max:100,step:1,ui:{label:"input weight",control:"slider",category:"agents"}}},passes:[{name:"agent",program:"agent",drawBuffers:4,inputs:{xyzTex:"global_xyz",velTex:"global_vel",rgbaTex:"global_rgba",inputTex:"inputTex",heightTex:"heightTex",diffuseTex:"diffuseTex",baseColorTex:"global_flow_base_color"},uniforms:{diffuseActive:"diffuseActive",fieldActive:"fieldActive",behavior:"behavior",stride:"stride",strideDeviation:"strideDeviation",kink:"kink",quantize:"quantize",inputWeight:"inputWeight"},outputs:{outXYZ:"global_xyz",outVel:"global_vel",outRGBA:"global_rgba",outBaseColor:"global_flow_base_color"}},{name:"passthrough",program:"passthrough",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}],textures:{global_flow_base_color:{width:{param:"stateSize",default:256},height:{param:"stateSize",default:256},format:"rgba8"}},outputXyz:"global_xyz",outputVel:"global_vel",outputRgba:"global_rgba",tiling:"none",tilingReason:"reads and writes shared particle state buffers",cooperatingGroups:[{group:"particles",role:"reader-writer",resources:{global_xyz:"read-write",global_vel:"read-write",global_rgba:"read-write"}}],paramAliases:{fieldTex:"heightTex"}});var a={agent:{glsl:`#version 300 es
 precision highp float;
 precision highp int;
 
@@ -40,21 +40,14 @@ vec4 selectedDiffuse(vec2 uv) {
 uniform sampler2D baseColorTex;  // Agent color kept while a diffuse map is active
 layout(location = 3) out vec4 outBaseColor;
 
-// Color render/pointsEmit gives an agent spawned at pos.
-vec4 spawnColor(vec2 pos) {
-    ivec2 dims = textureSize(inputTex, 0);
-    vec4 sampled = texelFetch(inputTex, ivec2(pos * vec2(dims)), 0);
-    return sampled.a > 0.0 ? sampled : vec4(1.0);
-}
-
 // The agent's color without a diffuse map. baseColorTex keeps it (alpha > 0)
-// while a diffuse map is active and is cleared otherwise, so this is rgba
-// unless the agent still carries a diffuse color and has not respawned.
-vec4 baseColor(ivec2 coord, vec4 rgba, vec2 pos) {
+// while a diffuse map is active and is cleared otherwise. pointsEmit marks a
+// freshly spawned agent with xyz.w > 1.5 so respawns take the new birth color
+// without comparing rgba against inputTex.
+vec4 baseColor(ivec2 coord, vec4 rgba, float alive) {
+    if (alive > 1.5) return rgba;
     vec4 kept = texelFetch(baseColorTex, coord, 0);
-    if (kept.a == 0.0) return rgba;
-    vec4 spawnDelta = abs(round(rgba * 255.0) - round(clamp(spawnColor(pos), 0.0, 1.0) * 255.0));
-    return all(lessThanEqual(spawnDelta, vec4(1.0))) ? rgba : kept;
+    return kept.a == 0.0 ? rgba : kept;
 }
 
 vec4 keptBaseColor(vec4 base) {
@@ -138,7 +131,7 @@ void main() {
     vec4 xyz = texelFetch(xyzTex, coord, 0);
     vec4 vel = texelFetch(velTex, coord, 0);
     vec4 rgba = texelFetch(rgbaTex, coord, 0);
-    vec4 base = baseColor(coord, rgba, xyz.xy);
+    vec4 base = baseColor(coord, rgba, xyz.w);
     
     // Extract components (positions in normalized coords [0,1])
     float px = xyz.x;
@@ -200,7 +193,7 @@ void main() {
     newY = fract(newY);
     
     // Output updated state - attrition is handled by pointsEmit
-    outXYZ = vec4(newX, newY, pz, 1.0);
+    outXYZ = vec4(newX, newY, pz, alive);
     outVel = vec4(0.0, 0.0, rotRand, strideRand);
     outRGBA = diffuseActive > 0.5 ? selectedDiffuse(outXYZ.xy) : base;
     outBaseColor = keptBaseColor(base);
@@ -245,21 +238,14 @@ fn selectedDiffuse(uv: vec2f) -> vec4f {
     return textureLoad(diffuseTex, pixel, 0);
 }
 
-// Color render/pointsEmit gives an agent spawned at pos.
-fn spawnColor(pos: vec2f) -> vec4f {
-    let dims = textureDimensions(inputTex);
-    let sampled = textureLoad(inputTex, vec2<i32>(pos * vec2<f32>(dims)), 0);
-    return select(vec4f(1.0), sampled, sampled.a > 0.0);
-}
-
 // The agent's color without a diffuse map. baseColorTex keeps it (alpha > 0)
-// while a diffuse map is active and is cleared otherwise, so this is rgba
-// unless the agent still carries a diffuse color and has not respawned.
-fn baseColor(coord: vec2i, rgba: vec4f, pos: vec2f) -> vec4f {
+// while a diffuse map is active and is cleared otherwise. pointsEmit marks a
+// freshly spawned agent with xyz.w > 1.5 so respawns take the new birth color
+// without comparing rgba against inputTex.
+fn baseColor(coord: vec2i, rgba: vec4f, alive: f32) -> vec4f {
+    if (alive > 1.5) { return rgba; }
     let kept = textureLoad(baseColorTex, coord, 0);
-    if (kept.a == 0.0) { return rgba; }
-    let spawnDelta = abs(round(rgba * 255.0) - round(clamp(spawnColor(pos), vec4f(0.0), vec4f(1.0)) * 255.0));
-    return select(kept, rgba, all(spawnDelta <= vec4f(1.0)));
+    return select(kept, rgba, kept.a == 0.0);
 }
 
 fn keptBaseColor(base: vec4f) -> vec4f {
@@ -344,7 +330,7 @@ fn main(@builtin(position) fragCoord: vec4f) -> Outputs {
     let xyz = textureLoad(xyzTex, coord, 0);
     let vel = textureLoad(velTex, coord, 0);
     let rgba = textureLoad(rgbaTex, coord, 0);
-    let base = baseColor(coord, rgba, xyz.xy);
+    let base = baseColor(coord, rgba, xyz.w);
     
     // Extract components (positions in normalized coords [0,1])
     var px = xyz.x;
@@ -401,7 +387,7 @@ fn main(@builtin(position) fragCoord: vec4f) -> Outputs {
     
     // Output updated state - attrition is handled by pointsEmit
     return Outputs(
-        vec4f(newX, newY, pz, 1.0),
+        vec4f(newX, newY, pz, alive),
         vec4f(0.0, 0.0, rotRand, strideRand),
         select(base, selectedDiffuse(vec2f(newX, newY)), u.diffuseActive > 0.5),
         keptBaseColor(base)
@@ -432,7 +418,7 @@ fn main(@builtin(position) fragCoord: vec4f) -> @location(0) vec4f {
     let uv = fragCoord.xy / u.resolution;
     return textureSample(inputTex, inputTexSampler, uv);
 }
-`}},o=`# flow
+`}},r=`# flow
 
 Agent-based luminosity flow field with behaviors
 
@@ -448,11 +434,11 @@ Agents move according to the brightness of the input texture, creating painterly
 | diffuseTex | surface | none | - | Particle color map; none preserves the existing particle color |
 | stateSize | int | 256 | - | - |
 | behavior | int | obedient | none/obedient/crosshatch/unruly/chaotic/randomMix/meandering | Behavior |
-| stride | float | 10 | 1-1000 | Stride |
+| stride | int | 10 | 1-1000 | Stride |
 | strideDeviation | float | 0.05 | 0-0.5 | Stride deviation |
 | kink | float | 1 | 0-10 | Kink |
 | quantize | boolean | false | - | Quantize |
-| inputWeight | float | 100 | 0-100 | Input weight |
+| inputWeight | int | 100 | 0-100 | Input weight |
 
 ## Usage
 
@@ -467,4 +453,4 @@ noise()
 
 render(o0)
 \`\`\`
-`;if(n&&Object.keys(a).length>0){n.shaders||(n.shaders={});for(let[i,e]of Object.entries(a))n.shaders[i]={...e}}n&&o&&(n.help=o);var d="points/flow",f="points",c="flow",p=n;export{p as default,d as effectId,c as effectName,o as help,f as namespace};
+`;if(t&&Object.keys(a).length>0){t.shaders||(t.shaders={});for(let[o,n]of Object.entries(a))t.shaders[o]={...n}}t&&r&&(t.help=r);var d="points/flow",c="points",p="flow",g=t;export{g as default,d as effectId,p as effectName,r as help,c as namespace};

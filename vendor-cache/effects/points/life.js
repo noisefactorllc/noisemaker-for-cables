@@ -1,5 +1,5 @@
 /* points/life */
-var t=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var n=new t({name:"Life",namespace:"points",func:"life",tags:["sim"],description:"Type-based attraction/repulsion particle simulation",textures:{global_life_data:{width:{param:"stateSize",default:256},height:{param:"stateSize",default:256},format:"rgba16f"},forceMatrix:{width:8,height:8,format:"rgba16f"}},outputXyz:"global_xyz",outputVel:"global_vel",outputRgba:"global_rgba",globals:{diffuseTex:{type:"surface",default:"none",colorModeUniform:"diffuseActive",ui:{label:"diffuse map",category:"types"}},stateSize:{type:"int",default:256,uniform:"stateSize",ui:{control:!1}},typeCount:{type:"int",default:6,uniform:"typeCount",min:2,max:8,step:1,ui:{label:"types",control:"slider",category:"types"}},attractionScale:{type:"float",default:1,uniform:"attractionScale",min:0,max:5,step:.1,ui:{label:"attraction",control:"slider",category:"forces"}},repulsionScale:{type:"float",default:1,uniform:"repulsionScale",min:0,max:5,step:.1,ui:{label:"repulsion",control:"slider",category:"forces"}},minRadius:{type:"float",default:.01,uniform:"minRadius",min:.001,max:.05,step:.001,ui:{label:"min radius",control:"slider",category:"forces"}},maxRadius:{type:"float",default:.08,uniform:"maxRadius",min:.02,max:.2,step:.01,ui:{label:"max radius",control:"slider",category:"forces"}},maxSpeed:{type:"float",default:.003,uniform:"maxSpeed",min:5e-4,max:.01,step:1e-4,ui:{label:"max speed",control:"slider",category:"motion"}},friction:{type:"float",default:.1,uniform:"friction",min:0,max:1,step:.01,ui:{label:"friction",control:"slider",category:"motion"}},boundaryMode:{type:"int",default:0,uniform:"boundaryMode",choices:{wrap:0,bounce:1},ui:{label:"boundary",control:"dropdown",category:"motion"}},matrixSeed:{type:"float",default:42,uniform:"matrixSeed",min:0,max:1e3,step:1,ui:{label:"matrix seed",control:"slider",category:"types"}},symmetricForces:{type:"boolean",default:!1,uniform:"symmetricForces",ui:{label:"symmetric",control:"checkbox",category:"types"}},useTypeColor:{type:"boolean",default:!1,uniform:"useTypeColor",ui:{label:"show types",control:"checkbox",category:"types"}}},passes:[{name:"matrix",program:"matrix",inputs:{},uniforms:{typeCount:"typeCount",matrixSeed:"matrixSeed",symmetricForces:"symmetricForces"},outputs:{fragColor:"forceMatrix"}},{name:"agent",program:"agent",drawBuffers:4,inputs:{xyzTex:"global_xyz",velTex:"global_vel",rgbaTex:"global_rgba",dataTex:"global_life_data",forceMatrix:"forceMatrix",inputTex:"inputTex",diffuseTex:"diffuseTex"},uniforms:{diffuseActive:"diffuseActive",typeCount:"typeCount",attractionScale:"attractionScale",repulsionScale:"repulsionScale",minRadius:"minRadius",maxRadius:"maxRadius",maxSpeed:"maxSpeed",friction:"friction",boundaryMode:"boundaryMode",matrixSeed:"matrixSeed",symmetricForces:"symmetricForces",useTypeColor:"useTypeColor"},outputs:{outXYZ:"global_xyz",outVel:"global_vel",outRGBA:"global_rgba",outData:"global_life_data"}},{name:"passthrough",program:"passthrough",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}]});var o={agent:{glsl:`#version 300 es
+var o=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var t=new o({name:"Life",namespace:"points",func:"life",description:"Type-based attraction/repulsion particle simulation",tags:["sim"],globals:{diffuseTex:{type:"surface",default:"none",colorModeUniform:"diffuseActive",unset:"own",ui:{label:"diffuse map",category:"input",control:"surface"}},stateSize:{type:"int",default:256,uniform:"stateSize",ui:{control:!1}},typeCount:{type:"int",default:6,uniform:"typeCount",min:2,max:8,step:1,ui:{label:"types",control:"slider",category:"types"}},attractionScale:{type:"float",default:1,uniform:"attractionScale",min:0,max:5,step:.1,ui:{label:"attraction",control:"slider",category:"forces"}},repulsionScale:{type:"float",default:1,uniform:"repulsionScale",min:0,max:5,step:.1,ui:{label:"repulsion",control:"slider",category:"forces"}},minRadius:{type:"float",default:.01,uniform:"minRadius",min:.001,max:.05,step:.001,ui:{label:"min radius",control:"slider",category:"forces"}},maxRadius:{type:"float",default:.08,uniform:"maxRadius",min:.02,max:.2,step:.01,ui:{label:"max radius",control:"slider",category:"forces"}},maxSpeed:{type:"float",default:.003,uniform:"maxSpeed",min:5e-4,max:.01,step:1e-4,ui:{label:"max speed",control:"slider",category:"motion"}},friction:{type:"float",default:.1,uniform:"friction",min:0,max:1,step:.01,ui:{label:"friction",control:"slider",category:"motion"}},boundaryMode:{type:"int",default:0,uniform:"boundaryMode",choices:{wrap:0,bounce:1},ui:{label:"boundary",control:"dropdown",category:"motion"}},matrixSeed:{type:"int",default:42,uniform:"matrixSeed",inheritsSeed:!0,min:0,max:1e3,step:1,ui:{label:"matrix seed",control:"slider",category:"types"}},symmetricForces:{type:"boolean",default:!1,uniform:"symmetricForces",ui:{label:"symmetric",control:"checkbox",category:"types"}},useTypeColor:{type:"boolean",default:!1,uniform:"useTypeColor",ui:{label:"show types",control:"checkbox",category:"types"}}},passes:[{name:"matrix",program:"matrix",inputs:{},uniforms:{typeCount:"typeCount",matrixSeed:"matrixSeed",symmetricForces:"symmetricForces"},outputs:{fragColor:"forceMatrix"}},{name:"baseColor",program:"baseColor",inputs:{xyzTex:"global_xyz",rgbaTex:"global_rgba",baseColorTex:"global_life_base_color",inputTex:"inputTex"},uniforms:{},outputs:{fragColor:"global_life_base_color"}},{name:"agent",program:"agent",drawBuffers:4,inputs:{xyzTex:"global_xyz",velTex:"global_vel",rgbaTex:"global_rgba",dataTex:"global_life_data",forceMatrix:"forceMatrix",baseColorTex:"global_life_base_color",diffuseTex:"diffuseTex"},uniforms:{diffuseActive:"diffuseActive",typeCount:"typeCount",attractionScale:"attractionScale",repulsionScale:"repulsionScale",minRadius:"minRadius",maxRadius:"maxRadius",maxSpeed:"maxSpeed",friction:"friction",boundaryMode:"boundaryMode",matrixSeed:"matrixSeed",symmetricForces:"symmetricForces",useTypeColor:"useTypeColor"},outputs:{outXYZ:"global_xyz",outVel:"global_vel",outRGBA:"global_rgba",outData:"global_life_data"}},{name:"passthrough",program:"passthrough",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}],textures:{global_life_data:{width:{param:"stateSize",default:256},height:{param:"stateSize",default:256},format:"rgba16f"},forceMatrix:{width:8,height:8,format:"rgba16f"},global_life_base_color:{width:{param:"stateSize",default:256},height:{param:"stateSize",default:256},format:"rgba8"}},outputXyz:"global_xyz",outputVel:"global_vel",outputRgba:"global_rgba",tiling:"none",tilingReason:"reads and writes shared particle state buffers",cooperatingGroups:[{group:"particles",role:"reader-writer",resources:{global_xyz:"read-write",global_vel:"read-write",global_rgba:"read-write"}}]});var r={agent:{glsl:`#version 300 es
 precision highp float;
 precision highp int;
 
@@ -32,7 +32,7 @@ uniform sampler2D velTex;      // [vx, vy, age, seed]
 uniform sampler2D rgbaTex;     // [r, g, b, a]
 uniform sampler2D dataTex;     // [typeId, mass, 0, 0] - internal
 uniform sampler2D forceMatrix; // [strength, prefDist, curveShape, 1]
-uniform sampler2D inputTex;    // Source texture for color sampling
+uniform sampler2D baseColorTex; // Birth color preserved across frames
 uniform sampler2D diffuseTex;
 
 // Output state (MRT with 4 outputs)
@@ -296,7 +296,7 @@ void main() {
     age += 0.016;
     
     // Output updated state
-    outXYZ = vec4(pos, 0.0, 1.0);
+    outXYZ = vec4(pos, 0.0, alive);
     outVel = vec4(velocity, age, seed);
     
     if (diffuseActive > 0.5) {
@@ -304,7 +304,7 @@ void main() {
     } else if (useTypeColor) {
         outRGBA = vec4(typeColor(int(typeId), typeCount), 1.0);
     } else {
-        outRGBA = texture(inputTex, pos);
+        outRGBA = texelFetch(baseColorTex, coord, 0);
     }
     
     outData = vec4(typeId, mass, 0.0, 1.0);
@@ -344,7 +344,7 @@ struct Outputs {
 @group(0) @binding(5) var rgbaTex: texture_2d<f32>;
 @group(0) @binding(6) var dataTex: texture_2d<f32>;
 @group(0) @binding(7) var forceMatrix: texture_2d<f32>;
-@group(0) @binding(8) var inputTex: texture_2d<f32>;
+@group(0) @binding(8) var baseColorTex: texture_2d<f32>;
 @group(0) @binding(9) var inputSampler: sampler;
 @group(0) @binding(10) var diffuseTex: texture_2d<f32>;
 
@@ -492,9 +492,6 @@ fn main(@builtin(position) position: vec4f) -> Outputs {
     // Ensure mass is valid
     mass = max(mass, 0.1);
     
-    // Set color based on type
-    rgba = vec4f(typeColor(i32(typeId), u.typeCount), 1.0);
-    
     // Attrition is now handled by pointsEmit
     
     // === FORCE EVALUATION ===
@@ -607,23 +604,81 @@ fn main(@builtin(position) position: vec4f) -> Outputs {
     // Update age
     age += 0.016;
     
-    var outColor = rgba;
+    var outColor = textureLoad(baseColorTex, coord, 0);
     if (u.diffuseActive > 0.5) {
         outColor = textureSampleLevel(diffuseTex, inputSampler, pos, 0.0);
     } else if (u.useTypeColor != 0) {
         outColor = vec4f(typeColor(i32(typeId), u.typeCount), 1.0);
-    } else {
-        // Sample from input texture based on position
-        outColor = textureSampleLevel(inputTex, inputSampler, pos, 0.0);
     }
 
     // Output updated state
     return Outputs(
-        vec4f(pos, 0.0, 1.0),
+        vec4f(pos, 0.0, alive),
         vec4f(velocity, age, seed),
         outColor,
         vec4f(typeId, mass, 0.0, 1.0)
     );
+}
+`},baseColor:{glsl:`#version 300 es
+precision highp float;
+precision highp int;
+
+// Particle Life base-color pass: preserve each live particle's birth color across frames
+// so diffuseTex or useTypeColor overrides can restore it without exceeding 4 MRT draw buffers.
+uniform sampler2D xyzTex;
+uniform sampler2D rgbaTex;
+uniform sampler2D baseColorTex;
+
+out vec4 fragColor;
+
+// The agent's color without an override. baseColorTex keeps it (alpha > 0)
+// across frames while alive. pointsEmit marks a freshly spawned agent with
+// xyz.w > 1.5 so respawns take the new birth color without comparing rgba
+// against inputTex.
+vec4 baseColor(ivec2 coord, vec4 rgba, float alive) {
+    if (alive > 1.5) return rgba;
+    vec4 kept = texelFetch(baseColorTex, coord, 0);
+    return kept.a == 0.0 ? rgba : kept;
+}
+
+void main() {
+    ivec2 coord = ivec2(gl_FragCoord.xy);
+    vec4 xyz = texelFetch(xyzTex, coord, 0);
+    if (xyz.w < 0.5) {
+        fragColor = vec4(0.0);
+        return;
+    }
+    vec4 rgba = texelFetch(rgbaTex, coord, 0);
+    vec4 base = baseColor(coord, rgba, xyz.w);
+    fragColor = vec4(base.rgb, max(base.a, 1.0 / 255.0));
+}
+`,wgsl:`// Particle Life base-color pass: preserve each live particle's birth color across frames
+// so diffuseTex or useTypeColor overrides can restore it without exceeding 4 MRT draw buffers.
+
+@group(0) @binding(0) var xyzTex: texture_2d<f32>;
+@group(0) @binding(1) var rgbaTex: texture_2d<f32>;
+@group(0) @binding(2) var baseColorTex: texture_2d<f32>;
+
+// The agent's color without an override. baseColorTex keeps it (alpha > 0)
+// across frames while alive. pointsEmit marks a freshly spawned agent with
+// xyz.w > 1.5 so respawns take the new birth color without comparing rgba
+// against inputTex.
+fn baseColor(coord: vec2i, rgba: vec4f, alive: f32) -> vec4f {
+    if (alive > 1.5) { return rgba; }
+    let kept = textureLoad(baseColorTex, coord, 0);
+    return select(kept, rgba, kept.a == 0.0);
+}
+
+@fragment
+fn main(@builtin(position) position: vec4f) -> @location(0) vec4f {
+    let coord = vec2i(position.xy);
+    let xyz = textureLoad(xyzTex, coord, 0);
+    if (xyz.w < 0.5) {
+        return vec4f(0.0);
+    }
+    let rgba = textureLoad(rgbaTex, coord, 0);
+    let base = baseColor(coord, rgba, xyz.w);
+    return vec4f(base.rgb, max(base.a, 1.0 / 255.0));
 }
 `},matrix:{glsl:`#version 300 es
 precision highp float;
@@ -780,7 +835,7 @@ Each particle has a type, and type pairs have randomly generated attraction/repu
 
 | Parameter | Type | Default | Range | Description |
 |-----------|------|---------|-------|-------------|
-| diffuseTex | surface | none | - | Particle color; none preserves the existing input and type color behavior |
+| diffuseTex | surface | none | - | Particle color; none keeps each particle's birth color (or type color when useTypeColor is enabled) |
 | stateSize | int | 256 | - | - |
 | typeCount | int | 6 | 2-8 | Types |
 | attractionScale | float | 1 | 0-5 | Attraction |
@@ -790,7 +845,7 @@ Each particle has a type, and type pairs have randomly generated attraction/repu
 | maxSpeed | float | 0.003 | 0.0005-0.01 | Max speed |
 | friction | float | 0.1 | 0-1 | Friction |
 | boundaryMode | int | wrap | wrap/bounce | Boundary |
-| matrixSeed | float | 42 | 0-1000 | Matrix seed |
+| matrixSeed | int | 42 | 0-1000 | Matrix seed |
 | symmetricForces | boolean | false | - | Symmetric |
 | useTypeColor | boolean | false | - | Show types |
 
@@ -807,4 +862,4 @@ noise()
 
 render(o0)
 \`\`\`
-`;if(n&&Object.keys(o).length>0){n.shaders||(n.shaders={});for(let[i,e]of Object.entries(o))n.shaders[i]={...e}}n&&a&&(n.help=a);var c="points/life",f="points",p="life",d=n;export{d as default,c as effectId,p as effectName,a as help,f as namespace};
+`;if(t&&Object.keys(r).length>0){t.shaders||(t.shaders={});for(let[i,n]of Object.entries(r))t.shaders[i]={...n}}t&&a&&(t.help=a);var f="points/life",p="points",d="life",m=t;export{m as default,f as effectId,d as effectName,a as help,p as namespace};

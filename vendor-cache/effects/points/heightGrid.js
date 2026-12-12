@@ -1,5 +1,7 @@
 /* points/heightGrid */
-var i=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var t=new i({name:"Height Grid",namespace:"points",func:"heightGrid",tags:["agents"],description:"Arrange every particle in a landscape grid with separate height and diffuse surfaces",openCategories:["source","terrain"],textures:{},globals:{heightTex:{type:"surface",default:"inputTex",ui:{label:"height map",category:"source"}},diffuseTex:{type:"surface",default:"inputTex",ui:{label:"diffuse map",category:"source"}},gridScale:{type:"float",default:80,min:1,max:400,step:1,uniform:"gridScale",ui:{label:"grid width",control:"slider",category:"terrain"}},heightScale:{type:"float",default:20,min:-100,max:100,step:.1,uniform:"heightScale",ui:{label:"height",control:"slider",category:"terrain"}},heightOffset:{type:"float",default:0,min:-100,max:100,step:.1,uniform:"heightOffset",ui:{label:"height offset",control:"slider",category:"terrain"}}},defaultProgram:`search synth, points, render
+var n=class{constructor(t={}){this.state={},this.uniforms={};let e=t&&typeof t=="object"?t:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(t){return this._configOnUpdate?this._configOnUpdate.call(this,t):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(t){return this._configAsyncInit?this._configAsyncInit.call(this,t):Promise.resolve()}};var i=new n({name:"Height Grid",namespace:"points",func:"heightGrid",description:"Arrange every particle in a landscape grid with separate height and diffuse surfaces",tags:["agents"],globals:{heightTex:{type:"surface",default:"inputTex",unset:"chain",ui:{label:"height map",category:"input",control:"surface"}},diffuseTex:{type:"surface",default:"inputTex",unset:"chain",ui:{label:"diffuse map",category:"input",control:"surface"}},gridScale:{type:"int",default:80,min:1,max:400,step:1,uniform:"gridScale",ui:{label:"grid width",control:"slider",category:"terrain"}},heightScale:{type:"float",default:20,min:-100,max:100,step:.1,uniform:"heightScale",ui:{label:"height",control:"slider",category:"terrain"}},heightOffset:{type:"float",default:0,min:-100,max:100,step:.1,uniform:"heightOffset",ui:{label:"height offset",control:"slider",category:"terrain"}},stateSize:{type:"int",default:256,uniform:"stateSize",ui:{control:!1}}},passes:[{name:"agent",type:"compute",program:"agent",drawBuffers:3,inputs:{xyzTex:"global_xyz",velTex:"global_vel",heightTex:"heightTex",diffuseTex:"diffuseTex"},uniforms:{gridScale:"gridScale",heightScale:"heightScale",heightOffset:"heightOffset"},outputs:{outXYZ:"global_xyz",outVel:"global_vel",outRGBA:"global_rgba"}},{name:"passthrough",program:"passthrough",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}],textures:{},openCategories:["source","terrain"],defaultProgram:`search synth, points, render
+migration 9
+camera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)
 
 perlin(scale: 35, colorMode: rgb)
   .write(o1)
@@ -10,10 +12,10 @@ perlin(scale: 22, octaves: 4, colorMode: mono)
 solid()
   .pointsEmit(stateSize: x256)
   .heightGrid(heightTex: read(o2), diffuseTex: read(o1), heightScale: 25)
-  .pointsBillboardRender(viewMode: perspective, rotateX: 0.55, posY: -12, posZ: 22, pointSize: 2, density: 100, intensity: 0, inputIntensity: 0, depositOpacity: 65, sizeDistance: 150, brightnessDistance: 180, aperture: 1.5, focalDistance: 65)
+  .pointsBillboardRender(viewMode: perspective, rotation: vec3(31.512679, 0, 0), translation: vec3(0, -0.3, 0.55), zoom: 0.8, focalDistance: 1.625, sizeDistance: 3.75, brightnessDistance: 4.5, pointSize: 2, density: 100, intensity: 0, inputIntensity: 0, depositOpacity: 65, aperture: 1.5)
   .write(o0)
 
-render(o0)`,passes:[{name:"agent",type:"compute",program:"agent",drawBuffers:3,inputs:{xyzTex:"global_xyz",velTex:"global_vel",heightTex:"heightTex",diffuseTex:"diffuseTex"},uniforms:{gridScale:"gridScale",heightScale:"heightScale",heightOffset:"heightOffset"},outputs:{outXYZ:"global_xyz",outVel:"global_vel",outRGBA:"global_rgba"}},{name:"passthrough",program:"passthrough",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}]});var r={agent:{glsl:`#version 300 es
+render(o0)`,tiling:"none",tilingReason:"reads and writes shared particle state buffers",cooperatingGroups:[{group:"particles",role:"reader-writer",resources:{global_xyz:"read-write",global_vel:"read-write",global_rgba:"write"}}]});var o={agent:{glsl:`#version 300 es
 precision highp float;
 precision highp int;
 
@@ -50,7 +52,12 @@ void main() {
         elevation * heightScale + heightOffset,
         (0.5 - uv.y) * gridDepth, 1.0);
     outVel = vec4(0.0, 0.0, 0.0, texelFetch(velTex, coord, 0).w);
-    outRGBA = texture(diffuseTex, uv);
+    // The state texture is rgba8, and a render target's float-to-unorm8
+    // rounding of the 127.5 halfway value differs per driver (measured 128 on
+    // SwiftShader, 127 on ANGLE D3D11). Quantize to the state grid here with
+    // the deterministic round-half-up idiom, so every driver stores the same
+    // byte and the sampled 8-bit value round-trips exactly.
+    outRGBA = floor(texture(diffuseTex, uv) * 255.0 + 0.5) / 255.0;
 }
 `,wgsl:`struct Uniforms {
     gridScale: f32,
@@ -87,6 +94,12 @@ fn main(@builtin(position) fragCoord: vec4f) -> Outputs {
     // computed outside the shader, so both backends multiply by one value,
     // and on a square frame it is exactly 1.
     let gridDepth = u.gridScale * u.aspectInv;
+    // The rgba8 state texture's float-to-unorm8 rounding of the 127.5 halfway
+    // value differs per driver (measured 128 on SwiftShader, 127 on ANGLE
+    // D3D11). Quantize to the state grid here with the deterministic
+    // round-half-up idiom, so every driver stores the same byte and the
+    // sampled 8-bit value round-trips exactly.
+    let diffuse = floor(textureSampleLevel(diffuseTex, diffuseSampler, imageUV, 0.0) * 255.0 + 0.5) / 255.0;
     // The image's top row lies at -Z, so a view from above along -Y with
     // screen right on +X shows the image as authored, not mirrored.
     return Outputs(
@@ -94,7 +107,7 @@ fn main(@builtin(position) fragCoord: vec4f) -> Outputs {
             elevation * u.heightScale + u.heightOffset,
             (0.5 - uv.y) * gridDepth, 1.0),
         vec4f(0.0, 0.0, 0.0, textureLoad(velTex, coord, 0).w),
-        textureSampleLevel(diffuseTex, diffuseSampler, imageUV, 0.0)
+        diffuse
     );
 }
 `},passthrough:{glsl:`#version 300 es
@@ -122,7 +135,7 @@ fn main(@builtin(position) fragCoord: vec4f) -> @location(0) vec4f {
     let uv = fragCoord.xy / u.resolution;
     return textureSample(inputTex, inputTexSampler, uv);
 }
-`}},s=`# heightGrid
+`}},a=`# heightGrid
 
 Arrange every slot allocated by \`pointsEmit()\` in an XZ grid and set its Y elevation from height-map luminance. The grid is \`gridScale\` wide, and its depth follows the shape of the frame, which every surface shares: a square frame gives a square grid, and on a frame that is not square the surfaces keep their proportions. Sample the diffuse surface at the same grid coordinates for each particle's RGBA color. Both surfaces update every frame, independent of the emitter's layout and attrition. The height map's top row maps to the \`-Z\` edge. From above, a view along \`-Y\` with \`+X\` to screen-right matches the source image orientation. Velocities are reset to zero; per-particle seeds are retained.
 
@@ -130,9 +143,10 @@ Arrange every slot allocated by \`pointsEmit()\` in an XZ grid and set its Y ele
 |-----------|------|---------|-------|-------------|
 | heightTex | surface | inputTex | - | Height source; defaults to the incoming 2D surface |
 | diffuseTex | surface | inputTex | - | Particle color and alpha source; defaults to the incoming 2D surface |
-| gridScale | float | 80 | 1-400 | Width of the grid in world units; the depth is this width times the frame's height over its width |
+| gridScale | int | 80 | 1-400 | Width of the grid in world units; the depth is this width times the frame's height over its width |
 | heightScale | float | 20 | -100-100 | Elevation for white; negative values invert the relief |
 | heightOffset | float | 0 | -100-100 | Elevation for black in world units |
+| stateSize | int | 256 | - | Particle state texture size, inherited from upstream pointsEmit (no UI control) |
 
 Use \`pointsBillboardRender(viewMode: perspective)\` for landscape viewing. \`pointsEmit(stateSize: x256)\` supplies a 256 by 256 grid. Surface dimensions can differ: each is sampled across its full extent. Height uses Rec. 709 luminance weights (0.2126 red, 0.7152 green, 0.0722 blue) applied to the sampled RGB channels. Diffuse RGBA is copied without conversion.
 
@@ -149,4 +163,4 @@ noise()
 
 render(o0)
 \`\`\`
-`;if(t&&Object.keys(r).length>0){t.shaders||(t.shaders={});for(let[n,e]of Object.entries(r))t.shaders[n]={...e}}t&&s&&(t.help=s);var l="points/heightGrid",d="points",p="heightGrid",f=t;export{f as default,l as effectId,p as effectName,s as help,d as namespace};
+`;if(i&&Object.keys(o).length>0){i.shaders||(i.shaders={});for(let[r,t]of Object.entries(o))i.shaders[r]={...t}}i&&a&&(i.help=a);var f="points/heightGrid",c="points",d="heightGrid",p=i;export{p as default,f as effectId,d as effectName,a as help,c as namespace};

@@ -144,29 +144,6 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       return handle
     }
 
-    uploadCubeFace(id, face, faceData) {
-      const { height, width } = faceData || {}
-      if (!Number.isInteger(width) || width <= 0 || width !== height) {
-        throw new RangeError('cubemap face dimensions must be matching positive integers')
-      }
-
-      const existing = this.textures.get(id)
-      const ownership = this.getTextureOwnership(id)
-      const requiresOwnedCube = ownership === TEXTURE_OWNERSHIP.EXTERNAL ||
-        ownership === TEXTURE_OWNERSHIP.DEFAULT ||
-        !existing?.cube ||
-        existing.width !== width ||
-        existing.height !== height
-      if (requiresOwnedCube) {
-        if (existing) this.destroyTexture(id)
-        this.createCubeTexture(id, { size: width })
-      }
-
-      const result = super.uploadCubeFace(id, face, faceData)
-      this._markTextureOwned(id)
-      return result
-    }
-
     createFullscreenVAO() {
       const gl = this.gl
       const buffer = gl.createBuffer()
@@ -299,15 +276,19 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
     }
 
     releaseProgram(program) {
-      const cleanupErrors = []
+      // This backend deletes the program's uniform-block buffers itself: it
+      // tries each one, and a buffer whose deletion fails stays tracked for
+      // destroy() to retry. The core release then deletes only the program.
+      const blocks = Array.isArray(program?.uniformBlocks) ? program.uniformBlocks : []
+      const cleanupErrors = this._releaseUniformBlockBuffers(blocks.map((block) => block?.buffer))
+      for (const block of blocks) {
+        if (block) block.buffer = null
+      }
       try {
         super.releaseProgram(program)
       } catch (error) {
         cleanupErrors.push(error)
       }
-      cleanupErrors.push(...this._releaseUniformBlockBuffers(
-        (program?.uniformBlocks || []).map((block) => block.buffer),
-      ))
       if (cleanupErrors.length > 0) {
         throw new AggregateError(cleanupErrors, 'Program cleanup failed')
       }
@@ -388,7 +369,14 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
 
       const previousProgram = this.programs.get(id)
       this.programs.set(id, compiledProgram)
-      if (previousProgram && previousProgram !== compiledProgram) {
+      // The pipeline retains the programs of the graph it renders with while
+      // it compiles a candidate, and releases a replaced one only when the
+      // candidate compiles.
+      if (
+        previousProgram &&
+        previousProgram !== compiledProgram &&
+        !this._retainedPrograms?.has(previousProgram)
+      ) {
         this.releaseProgram(previousProgram)
       }
       return compiledProgram

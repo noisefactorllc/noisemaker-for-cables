@@ -3,7 +3,8 @@ import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 
 // Contract guard ported from upstream Noisemaker's
-// shaders/tests/test_contract_frame_lifetime.mjs (a3d96b66): the engine's
+// shaders/tests/test_contract_frame_lifetime.mjs (a3d96b66, as it reads at
+// 2.0.0-pre.22, 74aae7c5): the engine's
 // texture and frame-lifetime semantics were corrected and pinned there
 // against shaders/src; this repo vendors the compiled engine instead, so the
 // same four statements are pinned to the vendored core's source. A vendor
@@ -37,10 +38,10 @@ test('feedback and persistent surfaces keep final bindings across skipped writes
     /\[\.\.\.readBeforeWriteSurfaces\]\.filter\(\(name\) => writtenSurfaces\.has\(name\)\)/,
   )
   // swapBuffers persists state surfaces, feedback surfaces, and explicitly
-  // persistent globals.
+  // persistent globals: it asks keepsFinalBindings(), which holds all three.
   assert.match(
     core,
-    /isStateSurface\(name\) \|\| this\._feedbackSurfaces\?\.has\(name\) \|\| this\.graph\?\.textures\?\.get\?\.\(`global_\$\{name\}`\)\?\.persistent === true/,
+    /\n\s+keepsFinalBindings\(name\) \{\n\s+return isStateSurfaceName\(name\) \|\| this\._feedbackSurfaces\?\.has\(name\) === true \|\| this\.graph\?\.textures\?\.get\?\.\(`global_\$\{name\}`\)\?\.persistent === true/,
   )
 })
 
@@ -96,7 +97,7 @@ test('the pipeline overlay upload passes the overlay canvas 2D context through',
   // canvas with no context yet keeps its context choice for its renderer.
   assert.match(
     core,
-    /this\.backend\.updateTextureFromSource\(texId, canvas, \{ flipY: true, context2d: canvas\.getContext\?\.\("2d"\) \}\)/,
+    /this\.backend\.updateTextureFromSource\(texId, canvas, \{ flipY: orientation !== "none", context2d: canvas\.getContext\?\.\("2d"\) \}\)/,
     'the vendored core pipeline no longer passes the overlay canvas 2D context to updateTextureFromSource',
   )
 })

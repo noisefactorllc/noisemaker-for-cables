@@ -1,5 +1,5 @@
-/* classicNoisedeck/kaleido */
-var t=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var n=new t({name:"Kaleido",namespace:"classicNoisedeck",func:"kaleido",tags:["geometric","transform"],openCategories:["general","animation"],description:"Kaleidoscope effect",globals:{sides:{type:"int",default:8,uniform:"kaleido",min:2,max:32,ui:{label:"sides",control:"slider"}},metric:{type:"int",default:0,define:"METRIC",choices:{circle:0,diamond:1,hexagon:2,octagon:3,square:4,triangle:5},ui:{label:"shape",control:"dropdown"}},loopOffset:{type:"int",default:10,define:"LOOP_OFFSET",choices:{"Shapes:":null,circle:10,triangle:20,diamond:30,square:40,pentagon:50,hexagon:60,heptagon:70,octagon:80,nonagon:90,decagon:100,hendecagon:110,dodecagon:120,"Directional:":null,horizontalScan:200,verticalScan:210,"Noise:":null,noiseConstant:300,noiseLinear:310,noiseHermite:320,noiseCatmullRom3x3:330,noiseCatmullRom4x4:340,noiseBSpline3x3:350,noiseBSpline4x4:360,noiseSimplex:370,noiseSine:380,"Misc:":null,rings:400,sine:410},ui:{label:"loop offset",control:"dropdown",category:"animation"}},loopScale:{type:"float",default:1,uniform:"loopScale",min:1,max:100,ui:{label:"loop scale",control:"slider",category:"animation"}},speed:{type:"float",default:5,uniform:"speed",min:-100,max:100,randMin:-20,randMax:20,zero:0,ui:{label:"speed",control:"slider",category:"animation"}},seed:{type:"int",default:1,uniform:"seed",min:1,max:100,ui:{label:"seed",control:"slider",category:"animation",enabledBy:{param:"loopOffset",in:[300,310,320,330,340,350,360,370,380]}}},wrap:{type:"boolean",default:!0,uniform:"wrap",ui:{label:"wrap",control:"checkbox",category:"animation",enabledBy:{param:"loopOffset",in:[300,310,320,330,340,350,360]}}},direction:{type:"int",default:2,define:"DIRECTION",choices:{clockwise:1,counterclock:0,none:2},ui:{label:"rotate",control:"dropdown",category:"animation"}},kernel:{type:"int",default:0,define:"KERNEL",choices:{none:0,blur:1,derivatives:120,derivDivide:2,edge:3,emboss:4,outline:5,pixels:10,posterize:110,shadow:6,sharpen:7,sobel:8},ui:{label:"effect",control:"dropdown",category:"effect"}},effectWidth:{type:"float",default:0,uniform:"effectWidth",min:0,max:10,ui:{label:"effect width",control:"slider",category:"effect",enabledBy:{param:"kernel",neq:0}}}},passes:[{name:"render",program:"kaleido",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}]});var r={kaleido:{glsl:`#version 300 es
+/* filter/kaleido */
+var o=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var t=new o({name:"Kaleido",namespace:"filter",func:"kaleido",description:"Kaleidoscope effect",tags:["geometric","transform"],globals:{sides:{type:"int",default:8,uniform:"kaleido",min:2,max:32,ui:{label:"sides",control:"slider"}},metric:{type:"int",default:0,define:"METRIC",choices:{circle:0,diamond:1,hexagon:2,octagon:3,square:4,triangle:5},ui:{label:"shape",control:"dropdown"}},loopOffset:{type:"int",default:10,define:"LOOP_OFFSET",choices:{"Shapes:":null,circle:10,triangle:20,diamond:30,square:40,pentagon:50,hexagon:60,heptagon:70,octagon:80,nonagon:90,decagon:100,hendecagon:110,dodecagon:120,"Directional:":null,horizontalScan:200,verticalScan:210,"Noise:":null,noiseConstant:300,noiseLinear:310,noiseHermite:320,noiseCatmullRom3x3:330,noiseCatmullRom4x4:340,noiseBSpline3x3:350,noiseBSpline4x4:360,noiseSimplex:370,noiseSine:380,"Misc:":null,rings:400,sine:410},displayOrder:["Shapes:","circle","triangle","diamond","square","pentagon","hexagon","heptagon","octagon","nonagon","decagon","hendecagon","dodecagon","Directional:","horizontalScan","verticalScan","Noise:","noiseConstant","noiseLinear","noiseHermite","noiseCatmullRom3x3","noiseCatmullRom4x4","noiseBSpline3x3","noiseBSpline4x4","noiseSimplex","noiseSine","Misc:","rings","sine"],ui:{label:"loop offset",control:"dropdown",category:"animation"}},loopScale:{type:"float",default:1,uniform:"loopScale",min:1,max:100,ui:{label:"loop scale",control:"slider",category:"animation"}},speed:{type:"float",default:5,uniform:"speed",min:-100,max:100,randMin:-20,randMax:20,zero:0,ui:{label:"speed",control:"slider",category:"animation"}},seed:{type:"int",default:1,uniform:"seed",min:1,max:100,ui:{label:"seed",control:"slider",category:"animation",enabledBy:{param:"loopOffset",in:[300,310,320,330,340,350,360,370,380]}}},wrap:{type:"boolean",default:!0,uniform:"wrap",ui:{label:"wrap",control:"checkbox",category:"animation",enabledBy:{param:"loopOffset",in:[300,310,320,330,340,350,360]}}},direction:{type:"int",default:2,define:"DIRECTION",choices:{clockwise:1,counterclock:0,none:2},ui:{label:"rotate",control:"dropdown",category:"animation"}},kernel:{type:"int",default:0,define:"KERNEL",choices:{none:0,blur:1,derivatives:120,derivDivide:2,edge:3,emboss:4,outline:5,pixels:10,posterize:110,shadow:6,sharpen:7,sobel:8},displayOrder:["none","blur","derivatives","derivDivide","edge","emboss","outline","pixels","posterize","shadow","sharpen","sobel"],ui:{label:"effect",control:"dropdown",category:"effect"}},effectWidth:{type:"float",default:0,uniform:"effectWidth",min:0,max:10,ui:{label:"effect width",control:"slider",category:"effect",enabledBy:{param:"kernel",neq:0}}}},passes:[{name:"render",program:"kaleido",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}],openCategories:["general","animation"],tiling:"none",tilingReason:"folds input coordinates radially across the full frame",loopLevel:"exact",includes:["shared/hash.glsl","shared/hash.wgsl"]});var a={kaleido:{glsl:`#version 300 es
 
 /*
  * Kaleidoscope shader.
@@ -9,6 +9,75 @@ var t=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=
 
 precision highp float;
 precision highp int;
+
+// Bit-exact 32-bit unsigned integer hash, random, and lattice helpers (GLSL ES 3.00).
+// Shared module shared/hash.glsl. Contains no version directive.
+
+uint nm_hash_u32(uint u) {
+    uint state = u * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+uint nm_hash_uvec2(uvec2 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y));
+}
+
+uint nm_hash_uvec3(uvec3 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z)));
+}
+
+uint nm_hash_uvec4(uvec4 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z ^ nm_hash_u32(v.w))));
+}
+
+uvec3 nm_pcg3d(uvec3 v) {
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> 16u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return v;
+}
+
+float nm_hash_to_unorm(uint h) {
+    return float(h >> 8u) * (1.0 / 16777216.0);
+}
+
+uint nm_seed_u32(int seed) {
+    return uint(seed);
+}
+
+uint nm_rand_u32(uint seed, uint index) {
+    return nm_hash_uvec2(uvec2(seed, index));
+}
+
+float nm_rand_f32(uint seed, uint index) {
+    return nm_hash_to_unorm(nm_rand_u32(seed, index));
+}
+
+int nm_lattice_i32(float x) {
+    return int(floor(x));
+}
+
+ivec2 nm_lattice_ivec2(vec2 p) {
+    return ivec2(floor(p));
+}
+
+ivec3 nm_lattice_ivec3(vec3 p) {
+    return ivec3(floor(p));
+}
+
+uint nm_cell_hash2(ivec2 cell, uint seed) {
+    return nm_hash_uvec3(uvec3(uint(cell.x), uint(cell.y), seed));
+}
+
+uint nm_cell_hash3(ivec3 cell, uint seed) {
+    return nm_hash_uvec4(uvec4(uint(cell.x), uint(cell.y), uint(cell.z), seed));
+}
 
 // LOOP_OFFSET is a compile-time define injected by the runtime (see
 // definition.js \`globals.LOOP_OFFSET.define\`). When the default is circle
@@ -101,34 +170,6 @@ float diamonds(vec2 st, float freq) {
     return (sin(st.x * PI) + sin(st.y * PI));
 }
 
-// PCG PRNG - MIT License
-// https://github.com/riccardoscalco/glsl-pcg-prng
-uvec3 pcg(uvec3 v) {
-	v = v * uint(1664525) + uint(1013904223);
-
-	v.x += v.y * v.z;
-	v.y += v.z * v.x;
-	v.z += v.x * v.y;
-
-	v ^= v >> uint(16);
-
-	v.x += v.y * v.z;
-	v.y += v.z * v.x;
-	v.z += v.x * v.y;
-
-	return v;
-}
-
-vec3 prng (vec3 p) {
-	return vec3(pcg(uvec3(p))) / float(uint(0xffffffff));
-}
-
-float prng2(vec2 p) {
-    vec3 p2 = vec3(p, 0.0);
-    return float(pcg(uvec3(p2)).x) / float(uint(0xffffffff));
-}
-// end PCG PRNG
-
 float map(float value, float inMin, float inMax, float outMin, float outMax) {
     return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
 }
@@ -148,41 +189,18 @@ int positiveModulo(int value, int modulus) {
     return (r < 0) ? r + modulus : r;
 }
 
-vec3 randomFromLatticeWithOffset(vec2 st, float freq, ivec2 offset) {
-    vec2 lattice = st * freq;
-    vec2 baseFloor = floor(lattice);
-    ivec2 base = ivec2(baseFloor) + offset;
-    vec2 frac = lattice - baseFloor;
+vec3 randomFromLatticeCell(ivec2 cell, int freqInt) {
+    int xi = cell.x + seed;
+    int yi = cell.y;
 
-    int seedInt = seed;
-    float seedFrac = 0.0;
-
-    float xCombined = frac.x + seedFrac;
-    int xi = base.x + seedInt + int(floor(xCombined));
-    int yi = base.y;
-
-    if (wrap) {
-        int freqInt = int(freq + 0.5);
-
-        if (freqInt > 0) {
-            xi = positiveModulo(xi, freqInt);
-            yi = positiveModulo(yi, freqInt);
-        }
+    if (wrap && freqInt > 0) {
+        xi = positiveModulo(xi, freqInt);
+        yi = positiveModulo(yi, freqInt);
     }
 
-    uint xBits = uint(xi);
-    uint yBits = uint(yi);
-    uint seedBits = uint(seed);
-    uint fracBits = floatBitsToUint(seedFrac);
-
-    uvec3 jitter = uvec3(
-        (fracBits * 374761393u) ^ 0x9E3779B9u,
-        (fracBits * 668265263u) ^ 0x7F4A7C15u,
-        (fracBits * 2246822519u) ^ 0x94D049B4u
-    );
-
-    uvec3 state = uvec3(xBits, yBits, seedBits) ^ jitter;
-    uvec3 prngState = pcg(state);
+    uvec3 jitter = uvec3(0x9E3779B9u, 0x7F4A7C15u, 0x94D049B4u);
+    uvec3 state = uvec3(uint(xi), uint(yi), nm_seed_u32(seed)) ^ jitter;
+    uvec3 prngState = nm_pcg3d(state);
     float denom = float(0xffffffffu);
     return vec3(
         float(prngState.x) / denom,
@@ -192,10 +210,12 @@ vec3 randomFromLatticeWithOffset(vec2 st, float freq, ivec2 offset) {
 }
 
 float constant(vec2 st, float freq) {
-    vec3 randTime = randomFromLatticeWithOffset(st, freq, ivec2(40, 0));
-    float scaledTime = periodicFunction(randTime.x - time) * map(abs(speed), 0.0, 100.0, 0.0, 0.333);
+    ivec2 base = nm_lattice_ivec2(st * freq);
+    int freqInt = int(freq + 0.5);
+    vec3 randTime = randomFromLatticeCell(base + ivec2(40, 0), freqInt);
+    float scaledTime = periodicFunction(randTime.x - fract(time)) * map(abs(speed), 0.0, 100.0, 0.0, 0.333);
 
-    vec3 rand = randomFromLatticeWithOffset(st, freq, ivec2(0, 0));
+    vec3 rand = randomFromLatticeCell(base, freqInt);
     return periodicFunction(rand.y - scaledTime);
 }
 
@@ -359,12 +379,14 @@ float simplexValue(vec2 v) {
 
 float sineNoise(vec2 st, float freq) {
     st -= vec2(0.5 * aspectRatio, 0.5);
-    vec3 rand = randomFromLatticeWithOffset(st, freq, ivec2(20, 0));
+    ivec2 base = nm_lattice_ivec2(st * freq);
+    int freqInt = int(freq + 0.5);
+    vec3 rand = randomFromLatticeCell(base + ivec2(20, 0), freqInt);
     float waveFreq = rand.x * 50.0;
     float waveAmp = rand.y;
     float wavePhase = rand.z * TAU;
-    vec3 randTime = randomFromLatticeWithOffset(st, freq, ivec2(40, 0));
-    float phaseOffset = periodicFunction(randTime.x - time) * map(abs(speed), 0.0, 100.0, 0.0, 0.333);
+    vec3 randTime = randomFromLatticeCell(base + ivec2(40, 0), freqInt);
+    float phaseOffset = periodicFunction(randTime.x - fract(time)) * map(abs(speed), 0.0, 100.0, 0.0, 0.333);
     float dist = length(st);
     float sineWave = sin(dist * waveFreq + wavePhase - phaseOffset) * waveAmp;
     return periodicFunction(sineWave);
@@ -860,11 +882,11 @@ vec2 kaleidoscope(vec2 st, float sides, float blendy) {
 	float a = atan(st.y, st.x);
 
 #if DIRECTION == 1
-	float dir = -time;
+	float dir = -fract(time);
 #elif DIRECTION == 2
 	float dir = 1.0;
 #else
-	float dir = time;
+	float dir = fract(time);
 #endif
 	// Repeat side according to angle
 	float ma = mod(a + radians(90.0) - radians(360.0 / sides * dir), TAU/sides);
@@ -888,7 +910,7 @@ void main() {
         lf = floor(lf);
     }
 
-    float t = time + offset(uv, lf) * speed * 0.01;
+    float t = fract(time) + offset(uv, lf) * speed * 0.01;
 	float blendy = periodicFunction(t) * map(abs(speed), 0.0, 100.0, 0.0, 2.0);
 
 	uv = kaleidoscope(uv, kaleido, blendy);
@@ -911,6 +933,75 @@ void main() {
  * Kaleidoscope shader (WGSL port).
  * Samples the input feed with mirrored wedges to generate kaleidoscopic symmetry.
  */
+
+// Bit-exact 32-bit unsigned integer hash, random, and lattice helpers (WGSL).
+// Shared module shared/hash.wgsl. Contains no enable or requires directive.
+
+fn nm_hash_u32(u: u32) -> u32 {
+    let state: u32 = u * 747796405u + 2891336453u;
+    let word: u32 = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+fn nm_hash_uvec2(v: vec2<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y));
+}
+
+fn nm_hash_uvec3(v: vec3<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z)));
+}
+
+fn nm_hash_uvec4(v: vec4<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z ^ nm_hash_u32(v.w))));
+}
+
+fn nm_pcg3d(v_in: vec3<u32>) -> vec3<u32> {
+    var v: vec3<u32> = v_in * 1664525u + 1013904223u;
+    v.x = v.x + v.y * v.z;
+    v.y = v.y + v.z * v.x;
+    v.z = v.z + v.x * v.y;
+    v = v ^ (v >> vec3<u32>(16u));
+    v.x = v.x + v.y * v.z;
+    v.y = v.y + v.z * v.x;
+    v.z = v.z + v.x * v.y;
+    return v;
+}
+
+fn nm_hash_to_unorm(h: u32) -> f32 {
+    return f32(h >> 8u) * (1.0 / 16777216.0);
+}
+
+fn nm_seed_u32(seed: i32) -> u32 {
+    return bitcast<u32>(seed);
+}
+
+fn nm_rand_u32(seed: u32, index: u32) -> u32 {
+    return nm_hash_uvec2(vec2<u32>(seed, index));
+}
+
+fn nm_rand_f32(seed: u32, index: u32) -> f32 {
+    return nm_hash_to_unorm(nm_rand_u32(seed, index));
+}
+
+fn nm_lattice_i32(x: f32) -> i32 {
+    return i32(floor(x));
+}
+
+fn nm_lattice_ivec2(p: vec2<f32>) -> vec2<i32> {
+    return vec2<i32>(floor(p));
+}
+
+fn nm_lattice_ivec3(p: vec3<f32>) -> vec3<i32> {
+    return vec3<i32>(floor(p));
+}
+
+fn nm_cell_hash2(cell: vec2<i32>, seed: u32) -> u32 {
+    return nm_hash_uvec3(vec3<u32>(bitcast<u32>(cell.x), bitcast<u32>(cell.y), seed));
+}
+
+fn nm_cell_hash3(cell: vec3<i32>, seed: u32) -> u32 {
+    return nm_hash_uvec4(vec4<u32>(bitcast<u32>(cell.x), bitcast<u32>(cell.y), bitcast<u32>(cell.z), seed));
+}
 
 @group(0) @binding(0) var samp: sampler;
 @group(0) @binding(1) var inputTex: texture_2d<f32>;
@@ -959,23 +1050,6 @@ fn periodicFunction(p: f32) -> f32 {
     return mapRange(sin(p * TAU), -1.0, 1.0, 0.0, 1.0);
 }
 
-// PCG PRNG
-fn pcg(v_in: vec3u) -> vec3u {
-    var v = v_in * 1664525u + 1013904223u;
-    v.x += v.y * v.z;
-    v.y += v.z * v.x;
-    v.z += v.x * v.y;
-    v ^= v >> vec3u(16u);
-    v.x += v.y * v.z;
-    v.y += v.z * v.x;
-    v.z += v.x * v.y;
-    return v;
-}
-
-fn prng(p: vec3f) -> vec3f {
-    return vec3f(pcg(vec3u(p))) / f32(0xffffffffu);
-}
-
 fn positiveModulo(value: i32, modulus: i32) -> i32 {
     if (modulus == 0) { return 0; }
     var r = value % modulus;
@@ -983,42 +1057,26 @@ fn positiveModulo(value: i32, modulus: i32) -> i32 {
     return r;
 }
 
-fn randomFromLatticeWithOffset(st: vec2f, freq: f32, offset: vec2i) -> vec3f {
-    let lattice = st * freq;
-    let baseFloor = floor(lattice);
-    var base = vec2i(baseFloor) + offset;
-    let frac = lattice - baseFloor;
-    let seedInt = u.seed;
-    let seedFrac = 0.0;
-    let xCombined = frac.x + seedFrac;
-    var xi = base.x + seedInt + i32(floor(xCombined));
-    var yi = base.y;
-    if (u.wrap != 0) {
-        let freqInt = i32(freq + 0.5);
-        if (freqInt > 0) {
-            xi = positiveModulo(xi, freqInt);
-            yi = positiveModulo(yi, freqInt);
-        }
+fn randomFromLatticeCell(cell: vec2i, freqInt: i32) -> vec3f {
+    var xi = cell.x + u.seed;
+    var yi = cell.y;
+    if (u.wrap != 0 && freqInt > 0) {
+        xi = positiveModulo(xi, freqInt);
+        yi = positiveModulo(yi, freqInt);
     }
-    let xBits = bitcast<u32>(xi);
-    let yBits = bitcast<u32>(yi);
-    let seedBits = bitcast<u32>(u.seed);
-    let fracBits = bitcast<u32>(seedFrac);
-    let jitter = vec3u(
-        (fracBits * 374761393u) ^ 0x9E3779B9u,
-        (fracBits * 668265263u) ^ 0x7F4A7C15u,
-        (fracBits * 2246822519u) ^ 0x94D049B4u
-    );
-    let state = vec3u(xBits, yBits, seedBits) ^ jitter;
-    let prngState = pcg(state);
+    let jitter = vec3u(0x9E3779B9u, 0x7F4A7C15u, 0x94D049B4u);
+    let state = vec3u(bitcast<u32>(xi), bitcast<u32>(yi), nm_seed_u32(u.seed)) ^ jitter;
+    let prngState = nm_pcg3d(state);
     let denom = f32(0xffffffffu);
     return vec3f(f32(prngState.x) / denom, f32(prngState.y) / denom, f32(prngState.z) / denom);
 }
 
 fn constant(st: vec2f, freq: f32) -> f32 {
-    let randTime = randomFromLatticeWithOffset(st, freq, vec2i(40, 0));
-    let scaledTime = periodicFunction(randTime.x - u.time) * mapRange(abs(u.speed), 0.0, 100.0, 0.0, 0.333);
-    let rand = randomFromLatticeWithOffset(st, freq, vec2i(0, 0));
+    let base = nm_lattice_ivec2(st * freq);
+    let freqInt = i32(freq + 0.5);
+    let randTime = randomFromLatticeCell(base + vec2i(40, 0), freqInt);
+    let scaledTime = periodicFunction(randTime.x - fract(u.time)) * mapRange(abs(u.speed), 0.0, 100.0, 0.0, 0.333);
+    let rand = randomFromLatticeCell(base, freqInt);
     return periodicFunction(rand.y - scaledTime);
 }
 
@@ -1122,12 +1180,14 @@ fn simplexValue(v: vec2f) -> f32 {
 
 fn sineNoise(st_in: vec2f, freq: f32) -> f32 {
     let st = st_in - vec2f(0.5 * aspectRatio(), 0.5);
-    let rand = randomFromLatticeWithOffset(st, freq, vec2i(20, 0));
+    let base = nm_lattice_ivec2(st * freq);
+    let freqInt = i32(freq + 0.5);
+    let rand = randomFromLatticeCell(base + vec2i(20, 0), freqInt);
     let waveFreq = rand.x * 50.0;
     let waveAmp = rand.y;
     let wavePhase = rand.z * TAU;
-    let randTime = randomFromLatticeWithOffset(st, freq, vec2i(40, 0));
-    let phaseOffset = periodicFunction(randTime.x - u.time) * mapRange(abs(u.speed), 0.0, 100.0, 0.0, 0.333);
+    let randTime = randomFromLatticeCell(base + vec2i(40, 0), freqInt);
+    let phaseOffset = periodicFunction(randTime.x - fract(u.time)) * mapRange(abs(u.speed), 0.0, 100.0, 0.0, 0.333);
     let dist = length(st);
     let sineWave = sin(dist * waveFreq + wavePhase - phaseOffset) * waveAmp;
     return periodicFunction(sineWave);
@@ -1374,7 +1434,7 @@ fn kaleidoscope(st_in: vec2f, sides: f32, blendy: f32) -> vec2f {
     let r = getMetric(st_in) + blendy;
     var st = st_in - vec2f(0.5 * aspectRatio(), 0.5);
     var a = atan2(st.y, st.x);
-    var dir = u.time;
+    var dir = fract(u.time);
     if (DIRECTION == 1) { dir *= -1.0; }
     else if (DIRECTION == 2) { dir = 1.0; }
     var ma = glslMod(a + radians(90.0) - radians(360.0 / sides * dir), TAU / sides);
@@ -1393,7 +1453,7 @@ fn main(@builtin(position) fragCoord: vec4f) -> @location(0) vec4f {
     var lf = mapRange(u.loopScale, 1.0, 100.0, 6.0, 1.0);
     if (u.wrap != 0) { lf = floor(lf); }
 
-    let t = u.time + offset(uv, lf) * u.speed * 0.01;
+    let t = fract(u.time) + offset(uv, lf) * u.speed * 0.01;
     let blendy = periodicFunction(t) * mapRange(abs(u.speed), 0.0, 100.0, 0.0, 2.0);
 
     uv = kaleidoscope(uv, u.kaleido, blendy);
@@ -1407,7 +1467,7 @@ fn main(@builtin(position) fragCoord: vec4f) -> @location(0) vec4f {
 
     return color;
 }
-`}},s=`# kaleido
+`}},l=`# kaleido
 
 Kaleidoscope effect
 
@@ -1429,7 +1489,7 @@ Kaleidoscope effect
 ## Usage
 
 \`\`\`
-search classicNoisedeck, synth
+search filter, synth
 
 noise(seed: 1, ridges: true)
   .kaleido()
@@ -1437,4 +1497,4 @@ noise(seed: 1, ridges: true)
 
 render(o0)
 \`\`\`
-`;if(n&&Object.keys(r).length>0){n.shaders||(n.shaders={});for(let[o,e]of Object.entries(r))n.shaders[o]={...e}}n&&s&&(n.help=s);var c="classicNoisedeck/kaleido",v="classicNoisedeck",u="kaleido",d=n;export{d as default,c as effectId,u as effectName,s as help,v as namespace};
+`;if(t&&Object.keys(a).length>0){t.shaders||(t.shaders={});for(let[r,n]of Object.entries(a))t.shaders[r]={...n}}t&&l&&(t.help=l);var u="filter/kaleido",v="filter",d="kaleido",x=t;export{x as default,u as effectId,d as effectName,l as help,v as namespace};

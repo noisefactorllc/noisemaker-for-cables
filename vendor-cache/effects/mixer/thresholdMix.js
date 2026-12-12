@@ -1,13 +1,13 @@
 /* mixer/thresholdMix */
-var r=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var n=new r({name:"ThresholdMix",namespace:"mixer",func:"thresholdMix",tags:["blend"],description:"Blend using threshold masking",globals:{tex:{type:"surface",default:"none",ui:{label:"source b"}},mode:{type:"int",default:0,uniform:"mode",choices:{luminance:0,rgb:1},ui:{label:"mode",control:"dropdown"}},quantize:{type:"int",default:0,uniform:"quantize",min:0,max:8,ui:{label:"quantize",control:"slider"}},mapSource:{type:"int",default:1,uniform:"mapSource",choices:{sourceA:0,sourceB:1},ui:{label:"map source",control:"dropdown"}},threshold:{type:"float",default:.5,uniform:"threshold",min:0,max:1,ui:{label:"threshold",control:"slider",enabledBy:{param:"mode",eq:0}}},range:{type:"float",default:0,uniform:"range",min:0,max:1,ui:{label:"range",control:"slider",enabledBy:{param:"mode",eq:0}}},thresholdR:{type:"float",default:.5,uniform:"thresholdR",min:0,max:1,ui:{label:"threshold r",control:"slider",category:"rgb",enabledBy:{param:"mode",eq:1}}},rangeR:{type:"float",default:0,uniform:"rangeR",min:0,max:1,ui:{label:"range r",control:"slider",category:"rgb",enabledBy:{param:"mode",eq:1}}},thresholdG:{type:"float",default:.5,uniform:"thresholdG",min:0,max:1,ui:{label:"threshold g",control:"slider",category:"rgb",enabledBy:{param:"mode",eq:1}}},rangeG:{type:"float",default:0,uniform:"rangeG",min:0,max:1,ui:{label:"range g",control:"slider",category:"rgb",enabledBy:{param:"mode",eq:1}}},thresholdB:{type:"float",default:.5,uniform:"thresholdB",min:0,max:1,ui:{label:"threshold b",control:"slider",category:"rgb",enabledBy:{param:"mode",eq:1}}},rangeB:{type:"float",default:0,uniform:"rangeB",min:0,max:1,ui:{label:"range b",control:"slider",category:"rgb",enabledBy:{param:"mode",eq:1}}}},defaultProgram:`search mixer, synth
+var t=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var o=new t({name:"ThresholdMix",namespace:"mixer",func:"thresholdMix",description:"Blend using threshold masking",tags:["blend"],globals:{blendTex:{type:"surface",default:"none",unset:"black",ui:{label:"source b",control:"surface",category:"input"}},mode:{type:"int",default:0,uniform:"mode",choices:{luminance:0,rgb:1},ui:{label:"mode",control:"dropdown"}},quantize:{type:"int",default:0,uniform:"quantize",min:0,max:8,ui:{label:"quantize",control:"slider"}},mapSource:{type:"int",default:1,uniform:"mapSource",choices:{sourceA:0,sourceB:1},ui:{label:"map source",control:"dropdown"}},threshold:{type:"float",default:.5,uniform:"threshold",min:0,max:1,ui:{label:"threshold",control:"slider",enabledBy:{param:"mode",eq:0}}},range:{type:"float",default:0,uniform:"range",min:0,max:1,ui:{label:"range",control:"slider",enabledBy:{param:"mode",eq:0}}},thresholdR:{type:"float",default:.5,uniform:"thresholdR",min:0,max:1,ui:{label:"threshold r",control:"slider",category:"rgb",enabledBy:{param:"mode",eq:1}}},rangeR:{type:"float",default:0,uniform:"rangeR",min:0,max:1,ui:{label:"range r",control:"slider",category:"rgb",enabledBy:{param:"mode",eq:1}}},thresholdG:{type:"float",default:.5,uniform:"thresholdG",min:0,max:1,ui:{label:"threshold g",control:"slider",category:"rgb",enabledBy:{param:"mode",eq:1}}},rangeG:{type:"float",default:0,uniform:"rangeG",min:0,max:1,ui:{label:"range g",control:"slider",category:"rgb",enabledBy:{param:"mode",eq:1}}},thresholdB:{type:"float",default:.5,uniform:"thresholdB",min:0,max:1,ui:{label:"threshold b",control:"slider",category:"rgb",enabledBy:{param:"mode",eq:1}}},rangeB:{type:"float",default:0,uniform:"rangeB",min:0,max:1,ui:{label:"range b",control:"slider",category:"rgb",enabledBy:{param:"mode",eq:1}}}},passes:[{name:"render",program:"thresholdMix",inputs:{inputTex:"inputTex",tex:"blendTex"},outputs:{fragColor:"outputTex"}}],defaultProgram:`search mixer, synth
 
 noise()
 .write(o0)
 
 solid(color: #000000)
-.thresholdMix(tex: read(o0))
+.thresholdMix(blendTex: read(o0))
 .write(o1)
-`,passes:[{name:"render",program:"thresholdMix",inputs:{inputTex:"inputTex",tex:"tex"},outputs:{fragColor:"outputTex"}}]});var o={thresholdMix:{glsl:`/*
+`,tiling:"exact",loopLevel:"exact",paramAliases:{tex:"blendTex"}});var a={thresholdMix:{glsl:`/*
  * ThresholdMix mixer shader
  * Combines two input textures using threshold masking with optional posterization
  * Supports luminance-based or per-channel RGB thresholding
@@ -200,7 +200,7 @@ fn main(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     
     return result;
 }
-`}},a=`# thresholdMix
+`}},l=`# thresholdMix
 
 Blend using threshold masking
 
@@ -212,7 +212,7 @@ Mixes two input textures using a threshold-based mask derived from one of the in
 
 | Parameter | Type | Default | Range | Description |
 |-----------|------|---------|-------|-------------|
-| tex | surface | none | - | Source B |
+| blendTex | surface | none | - | Source B |
 | mode | int | luminance | luminance/rgb | Threshold mode |
 | quantize | int | 0 | 0-8 | Posterization bands (0 = disabled) |
 | mapSource | int | sourceB | sourceA/sourceB | Which input provides threshold values |
@@ -244,9 +244,9 @@ noise(seed: 1, ridges: true)
   .write(o0)
 
 noise(seed: 2, ridges: true)
-  .thresholdMix(tex: read(o0))
+  .thresholdMix(blendTex: read(o0))
   .write(o1)
 
 render(o1)
 \`\`\`
-`;if(n&&Object.keys(o).length>0){n.shaders||(n.shaders={});for(let[t,e]of Object.entries(o))n.shaders[t]={...e}}n&&a&&(n.help=a);var d="mixer/thresholdMix",h="mixer",m="thresholdMix",f=n;export{f as default,d as effectId,m as effectName,a as help,h as namespace};
+`;if(o&&Object.keys(a).length>0){o.shaders||(o.shaders={});for(let[r,n]of Object.entries(a))o.shaders[r]={...n}}o&&l&&(o.help=l);var h="mixer/thresholdMix",f="mixer",c="thresholdMix",m=o;export{m as default,h as effectId,c as effectName,l as help,f as namespace};

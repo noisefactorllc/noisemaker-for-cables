@@ -1,5 +1,5 @@
-/* classicNoisedeck/composite */
-var n=class{constructor(o={}){this.state={},this.uniforms={},o.name&&(this.name=o.name),o.namespace&&(this.namespace=o.namespace),o.func&&(this.func=o.func),o.description&&(this.description=o.description),o.tags&&(this.tags=o.tags),o.globals&&(this.globals=o.globals),o.passes&&(this.passes=o.passes),o.textures&&(this.textures=o.textures),o.textures3d&&(this.textures3d=o.textures3d),o.shaders&&(this.shaders=o.shaders),o.externalTexture&&(this.externalTexture=o.externalTexture),o.externalMesh&&(this.externalMesh=o.externalMesh),o.builtinMeshes&&(this.builtinMeshes=o.builtinMeshes),o.outputTex3d&&(this.outputTex3d=o.outputTex3d),o.outputGeo&&(this.outputGeo=o.outputGeo),o.uniformLayout&&(this.uniformLayout=o.uniformLayout),o.uniformLayouts&&(this.uniformLayouts=o.uniformLayouts),o.paramAliases&&(this.paramAliases=o.paramAliases),o.openCategories&&(this.openCategories=o.openCategories),o.defaultProgram&&(this.defaultProgram=o.defaultProgram),o.hidden&&(this.hidden=!0),o.deprecatedBy&&(this.deprecatedBy=o.deprecatedBy),o.onInit&&(this._configOnInit=o.onInit),o.onUpdate&&(this._configOnUpdate=o.onUpdate),o.onDestroy&&(this._configOnDestroy=o.onDestroy),o.asyncInit&&(this._configAsyncInit=o.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(o){return this._configOnUpdate?this._configOnUpdate.call(this,o):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(o){return this._configAsyncInit?this._configAsyncInit.call(this,o):Promise.resolve()}};var e=new n({name:"Composite",namespace:"classicNoisedeck",func:"composite",tags:["color"],description:"Multi-layer compositing",globals:{tex:{type:"surface",default:"none",uniform:"tex",ui:{label:"source b"}},blendMode:{type:"int",default:1,uniform:"blendMode",choices:{colorSplash:0,greenscreenAB:1,greenscreenBA:2,aBBlack:3,aBColorBlack:4,aBHue:5,aBSaturation:6,aBValue:7,bABlack:8,bAColorBlack:9,bAHue:10,bASaturation:11,bAValue:12,mix:13,psychedelic:14,psychedelic2:15},ui:{label:"blend mode",control:"dropdown"}},inputColor:{type:"color",default:[0,0,0],uniform:"inputColor",ui:{label:"target color",control:"color"}},range:{type:"float",default:20,uniform:"range",min:0,max:100,ui:{label:"range",control:"slider"}},mix:{type:"float",default:50,uniform:"mixAmt",min:0,max:100,ui:{label:"mix",control:"slider"}}},passes:[{name:"render",program:"composite",inputs:{inputTex:"inputTex",tex:"tex"},uniforms:{mixAmt:"mix"},outputs:{fragColor:"outputTex"}}]});var l={composite:{glsl:`#version 300 es
+/* mixer/composite */
+var r=class{constructor(e={}){this.state={},this.uniforms={};let o=e&&typeof e=="object"?e:{};o.name&&(this.name=o.name),o.namespace&&(this.namespace=o.namespace),o.func&&(this.func=o.func),o.description&&(this.description=o.description),o.tags&&(this.tags=o.tags),o.globals&&(this.globals=o.globals),o.passes&&(this.passes=o.passes),o.textures&&(this.textures=o.textures),o.textures3d&&(this.textures3d=o.textures3d),o.shaders&&(this.shaders=o.shaders),o.externalTexture&&(this.externalTexture=o.externalTexture),o.externalMesh&&(this.externalMesh=o.externalMesh),o.builtinMeshes&&(this.builtinMeshes=o.builtinMeshes),o.outputTex&&(this.outputTex=o.outputTex),o.outputTex3d&&(this.outputTex3d=o.outputTex3d),o.outputGeo&&(this.outputGeo=o.outputGeo),o.outputXyz&&(this.outputXyz=o.outputXyz),o.outputVel&&(this.outputVel=o.outputVel),o.outputRgba&&(this.outputRgba=o.outputRgba),o.cooperatingGroups&&(this.cooperatingGroups=o.cooperatingGroups),o.uniformLayout&&(this.uniformLayout=o.uniformLayout),o.uniformLayouts&&(this.uniformLayouts=o.uniformLayouts),o.paramAliases&&(this.paramAliases=o.paramAliases),o.openCategories&&(this.openCategories=o.openCategories),o.defaultProgram&&(this.defaultProgram=o.defaultProgram),o.hidden&&(this.hidden=!0),o.deprecatedBy&&(this.deprecatedBy=o.deprecatedBy),o.tiling!==void 0&&(this.tiling=o.tiling),o.tilingReason!==void 0&&(this.tilingReason=o.tilingReason),o.samplingRadius!==void 0&&(this.samplingRadius=o.samplingRadius),o.loopLevel!==void 0&&(this.loopLevel=o.loopLevel),typeof o.starter=="boolean"&&Object.defineProperty(this,"starter",{value:o.starter,writable:!0,configurable:!0,enumerable:!1}),o.onInit&&(this._configOnInit=o.onInit),o.onUpdate&&(this._configOnUpdate=o.onUpdate),o.onDestroy&&(this._configOnDestroy=o.onDestroy),o.asyncInit&&(this._configAsyncInit=o.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var n=new r({name:"Composite",namespace:"mixer",func:"composite",description:"Multi-layer compositing",tags:["color"],globals:{blendTex:{type:"surface",default:"none",uniform:"tex",unset:"black",ui:{label:"source b",control:"surface",category:"input"}},blendMode:{type:"int",default:1,uniform:"blendMode",choices:{colorSplash:0,greenscreenAB:1,greenscreenBA:2,aBBlack:3,aBColorBlack:4,aBHue:5,aBSaturation:6,aBValue:7,bABlack:8,bAColorBlack:9,bAHue:10,bASaturation:11,bAValue:12,mix:13,psychedelic:14,psychedelic2:15},displayOrder:["aBBlack","aBColorBlack","aBHue","aBSaturation","aBValue","bABlack","bAColorBlack","bAHue","bASaturation","bAValue","colorSplash","greenscreenAB","greenscreenBA","mix","psychedelic","psychedelic2"],ui:{label:"blend mode",control:"dropdown"}},inputColor:{type:"color",default:[0,0,0],uniform:"inputColor",ui:{label:"target color",control:"color"}},range:{type:"float",default:20,uniform:"range",min:0,max:100,ui:{label:"range",control:"slider"}},mix:{type:"float",default:50,uniform:"mixAmt",min:0,max:100,ui:{label:"mix",control:"slider"}}},passes:[{name:"render",program:"composite",inputs:{inputTex:"inputTex",tex:"blendTex"},uniforms:{mixAmt:"mix"},outputs:{fragColor:"outputTex"}}],tiling:"exact",loopLevel:"exact",paramAliases:{tex:"blendTex"}});var c={composite:{glsl:`#version 300 es
 
 /*
  * Composite blend shader.
@@ -369,8 +369,8 @@ fn blend_colors(color1_in : vec3<f32>, color2_in : vec3<f32>) -> vec3<f32> {
         let c = step(vec3<f32>(cut), mix(color1, color2, 0.5));
         color2 = mix(color1, color2, c);
         color = mix(color1, color2, mixAmt * 0.01);
-    } else {
-        // psychedelic 2 (blendMode == 15)
+    } else if (blendMode == 15) {
+        // psychedelic 2
         let c1 = smoothstep(color1, vec3<f32>(cut), color2);
         let c2 = smoothstep(color2, vec3<f32>(cut), color1);
         color = mix(c1.brg, c2.gbr, mixAmt * 0.01);
@@ -392,7 +392,7 @@ fn main(@builtin(position) position : vec4<f32>) -> @location(0) vec4<f32> {
 
     return color;
 }
-`}},c=`# composite
+`}},t=`# composite
 
 Multi-layer compositing
 
@@ -400,7 +400,7 @@ Multi-layer compositing
 
 | Parameter | Type | Default | Range | Description |
 |-----------|------|---------|-------|-------------|
-| tex | surface | none | - | Source surface B |
+| blendTex | surface | none | - | Source surface B |
 | blendMode | int | greenscreenAB | colorSplash/greenscreenAB/greenscreenBA/aBBlack/aBColorBlack/aBHue/aBSaturation/aBValue/bABlack/bAColorBlack/bAHue/bASaturation/bAValue/mix/psychedelic/psychedelic2 | Mode |
 | inputColor | color | 0,0,0 | - | Color |
 | range | float | 20 | 0-100 | Range |
@@ -409,15 +409,15 @@ Multi-layer compositing
 ## Usage
 
 \`\`\`
-search classicNoisedeck, synth
+search mixer, synth
 
 noise(seed: 1, ridges: true)
   .write(o0)
 
 noise(seed: 2, ridges: true)
-  .composite(tex: read(o0))
+  .composite(blendTex: read(o0))
   .write(o1)
 
 render(o1)
 \`\`\`
-`;if(e&&Object.keys(l).length>0){e.shaders||(e.shaders={});for(let[r,o]of Object.entries(l))e.shaders[r]={...o}}e&&c&&(e.help=c);var m="classicNoisedeck/composite",u="classicNoisedeck",d="composite",f=e;export{f as default,m as effectId,d as effectName,c as help,u as namespace};
+`;if(n&&Object.keys(c).length>0){n.shaders||(n.shaders={});for(let[l,e]of Object.entries(c))n.shaders[l]={...e}}n&&t&&(n.help=t);var u="mixer/composite",m="mixer",d="composite",b=n;export{b as default,u as effectId,d as effectName,t as help,m as namespace};

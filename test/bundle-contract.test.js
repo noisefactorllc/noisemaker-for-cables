@@ -102,7 +102,7 @@ test('generated effect entry statically imports every locked effect exactly once
   const registeredIds = [...source.matchAll(/^\s+\['([^']+)', effect\d+\],$/gm)]
     .map((match) => match[1])
 
-  assert.equal(lock.effectCount, 210)
+  assert.equal(lock.effectCount, 203)
   assert.equal(imports.length, lock.effectCount)
   assert.deepEqual(imports, lockedPaths)
   assert.deepEqual(registeredIds, lockedIds)
@@ -128,8 +128,8 @@ test('engine facade loads the pinned catalog and compiles with the reference Pol
 
   const loaded = await engine.loadEngine()
 
-  assert.equal(engine.catalogInfo.effectCount, 210)
-  assert.equal(engine.catalogInfo.effectIds.length, 210)
+  assert.equal(engine.catalogInfo.effectCount, 203)
+  assert.equal(engine.catalogInfo.effectIds.length, 203)
   assert.equal(engine.catalogInfo.effectIds[0], 'classicNoisedeck/bitEffects')
   assert.equal(Object.isFrozen(engine.catalogInfo.effectIds), true)
   assert.equal(loaded.catalogInfo, engine.catalogInfo)
@@ -312,6 +312,8 @@ test('browser bundle is self-contained while preserving caller-requested native 
   assert.doesNotMatch(executable, /\bimport\s*\(/)
 
   const context = {
+    AbortController,
+    AbortSignal,
     Blob,
     TextDecoder,
     TextEncoder,
@@ -419,6 +421,8 @@ test('browser bundle rejects the retired noiseType parameter with the pinned nat
     warn: (...args) => warnings.push(args.join(' ')),
   })
   const context = {
+    AbortController,
+    AbortSignal,
     Blob,
     TextDecoder,
     TextEncoder,
@@ -474,6 +478,8 @@ render(o0)`
     'Ops.Extension.Noisemaker/Ops.Extension.Noisemaker.Program/lib_noisemaker-cablesgl.js',
   )
   const context = {
+    AbortController,
+    AbortSignal,
     Blob,
     TextDecoder,
     TextEncoder,

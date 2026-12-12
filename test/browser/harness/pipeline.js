@@ -101,7 +101,7 @@ noise(seed: 4, ridges: true)
 solid(color: #2a9d8f, alpha: 1)
   .write(o2)
 
-heightmap3d(heightTex: read(o1), tex: read(o2))
+heightmap3d(heightTex: read(o1), colorTex: read(o2))
   .renderLandscape3d(filtering: voxel)
   .write(o0)
 
@@ -117,7 +117,7 @@ noise(seed: 4, ridges: true)
 solid(color: #2a9d8f, alpha: 1)
   .write(o2)
 
-heightmap3d(heightTex: read(o1), tex: read(o2))
+heightmap3d(heightTex: read(o1), colorTex: read(o2))
   .renderLandscape3d(filtering: isosurface)
   .write(o0)
 
@@ -767,8 +767,8 @@ export async function runFullCatalog({ end, start = 0 } = {}) {
     effectNames = Object.keys(manifest).sort()
     const last = end === undefined ? effectNames.length : Math.min(effectNames.length, end)
     const batchEffectNames = effectNames.slice(start, last)
-    if (effectNames.length !== 210) {
-      failures.push({ actual: effectNames.length, expected: 210, id: 'catalog-count' })
+    if (effectNames.length !== 203) {
+      failures.push({ actual: effectNames.length, expected: 203, id: 'catalog-count' })
     }
     if (preflight.failures.length > 0 || failures.length > 0) {
       return {

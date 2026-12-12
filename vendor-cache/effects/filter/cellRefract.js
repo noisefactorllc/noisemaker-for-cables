@@ -1,5 +1,5 @@
-/* classicNoisedeck/cellRefract */
-var t=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var n=new t({name:"CellRefract",namespace:"classicNoisedeck",func:"cellRefract",tags:["distort","noise"],description:"Cell-based refraction",globals:{amount:{type:"float",default:23,uniform:"refractAmt",min:0,max:100,ui:{label:"refract",control:"slider"}},direction:{type:"float",default:0,uniform:"direction",min:0,max:360,ui:{label:"refract dir",control:"slider"}},wrap:{type:"int",default:0,uniform:"wrap",choices:{mirror:0,repeat:1},ui:{label:"wrap",control:"dropdown"}},speed:{type:"int",default:1,uniform:"speed",min:0,max:5,zero:0,ui:{label:"speed",control:"slider"}},shape:{type:"int",default:1,define:"SHAPE",choices:{circle:0,diamond:1,hexagon:2,octagon:3,square:4,triangle:6},ui:{label:"shape",control:"dropdown",category:"cells"}},scale:{type:"float",default:50,uniform:"scale",min:1,max:100,ui:{label:"scale",control:"slider",category:"cells"}},cellScale:{type:"float",default:75,uniform:"cellScale",min:1,max:100,ui:{label:"cell scale",control:"slider",category:"cells"}},smooth:{type:"float",default:0,uniform:"cellSmooth",min:0,max:100,ui:{label:"cell smooth",control:"slider",category:"cells"}},variation:{type:"float",default:0,uniform:"variation",min:0,max:100,ui:{label:"cell variation",control:"slider",category:"cells"}},seed:{type:"int",default:1,uniform:"seed",min:1,max:100,ui:{label:"seed",control:"slider",category:"cells"}},kernel:{type:"int",default:0,define:"KERNEL",choices:{none:0,blur:1,derivatives:120,derivDivide:2,edge:3,emboss:4,litEdge:9,outline:5,pixels:100,posterize:110,shadow:6,sharpen:7,sobel:8},ui:{label:"effect",control:"dropdown",category:"effect"}},effectWidth:{type:"int",default:0,uniform:"effectWidth",min:0,max:10,ui:{label:"effect width",control:"slider",category:"effect",enabledBy:{param:"kernel",neq:0}}}},passes:[{name:"render",program:"cellRefract",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}]});var o={cellRefract:{glsl:`#version 300 es
+/* filter/cellRefract */
+var l=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var t=new l({name:"CellRefract",namespace:"filter",func:"cellRefract",description:"Cell-based refraction",tags:["distort","noise"],globals:{amount:{type:"float",default:23,uniform:"refractAmt",min:0,max:100,ui:{label:"refract",control:"slider"}},direction:{type:"float",default:0,uniform:"direction",min:0,max:360,ui:{label:"refract dir",control:"slider"}},wrap:{type:"int",default:0,uniform:"wrap",choices:{mirror:0,repeat:1},ui:{label:"wrap",control:"dropdown"}},speed:{type:"int",default:1,uniform:"speed",min:0,max:5,zero:0,ui:{label:"speed",control:"slider"}},shape:{type:"int",default:1,define:"SHAPE",choices:{circle:0,diamond:1,hexagon:2,octagon:3,square:4,triangle:6},ui:{label:"shape",control:"dropdown",category:"cells"}},scale:{type:"float",default:50,uniform:"scale",min:1,max:100,ui:{label:"scale",control:"slider",category:"cells"}},cellScale:{type:"float",default:75,uniform:"cellScale",min:1,max:100,ui:{label:"cell scale",control:"slider",category:"cells"}},smooth:{type:"float",default:0,uniform:"cellSmooth",min:0,max:100,ui:{label:"cell smooth",control:"slider",category:"cells"}},variation:{type:"float",default:0,uniform:"variation",min:0,max:100,ui:{label:"cell variation",control:"slider",category:"cells"}},seed:{type:"int",default:1,uniform:"seed",min:1,max:100,ui:{label:"seed",control:"slider",category:"cells"}},kernel:{type:"int",default:0,define:"KERNEL",choices:{none:0,blur:1,derivatives:120,derivDivide:2,edge:3,emboss:4,litEdge:9,outline:5,pixels:100,posterize:110,shadow:6,sharpen:7,sobel:8},displayOrder:["none","blur","derivatives","derivDivide","edge","emboss","litEdge","outline","pixels","posterize","shadow","sharpen","sobel"],ui:{label:"effect",control:"dropdown",category:"effect"}},effectWidth:{type:"int",default:0,uniform:"effectWidth",min:0,max:10,ui:{label:"effect width",control:"slider",category:"effect",enabledBy:{param:"kernel",neq:0}}}},passes:[{name:"render",program:"cellRefract",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}],tiling:"none",tilingReason:"displaces input sampling by resolution-proportional UV refraction offsets",loopLevel:"exact",includes:["shared/hash.glsl","shared/hash.wgsl"]});var r={cellRefract:{glsl:`#version 300 es
 
 /*
  * Cell refract shader.
@@ -9,6 +9,75 @@ var t=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=
 
 precision highp float;
 precision highp int;
+
+// Bit-exact 32-bit unsigned integer hash, random, and lattice helpers (GLSL ES 3.00).
+// Shared module shared/hash.glsl. Contains no version directive.
+
+uint nm_hash_u32(uint u) {
+    uint state = u * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+uint nm_hash_uvec2(uvec2 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y));
+}
+
+uint nm_hash_uvec3(uvec3 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z)));
+}
+
+uint nm_hash_uvec4(uvec4 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z ^ nm_hash_u32(v.w))));
+}
+
+uvec3 nm_pcg3d(uvec3 v) {
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> 16u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return v;
+}
+
+float nm_hash_to_unorm(uint h) {
+    return float(h >> 8u) * (1.0 / 16777216.0);
+}
+
+uint nm_seed_u32(int seed) {
+    return uint(seed);
+}
+
+uint nm_rand_u32(uint seed, uint index) {
+    return nm_hash_uvec2(uvec2(seed, index));
+}
+
+float nm_rand_f32(uint seed, uint index) {
+    return nm_hash_to_unorm(nm_rand_u32(seed, index));
+}
+
+int nm_lattice_i32(float x) {
+    return int(floor(x));
+}
+
+ivec2 nm_lattice_ivec2(vec2 p) {
+    return ivec2(floor(p));
+}
+
+ivec3 nm_lattice_ivec3(vec3 p) {
+    return ivec3(floor(p));
+}
+
+uint nm_cell_hash2(ivec2 cell, uint seed) {
+    return nm_hash_uvec3(uvec3(uint(cell.x), uint(cell.y), seed));
+}
+
+uint nm_cell_hash3(ivec3 cell, uint seed) {
+    return nm_hash_uvec4(uvec4(uint(cell.x), uint(cell.y), uint(cell.z), seed));
+}
 
 // SHAPE and KERNEL are compile-time defines injected by the runtime (see
 // definition.js \`globals.{shape,kernel}.define\`). Same Knob 2 rationale as
@@ -117,28 +186,9 @@ float map(float value, float inMin, float inMax, float outMin, float outMax) {
     return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
 }
 
-// PCG PRNG - MIT License
-// https://github.com/riccardoscalco/glsl-pcg-prng
-uvec3 pcg(uvec3 v) {
-	v = v * uint(1664525) + uint(1013904223);
-
-	v.x += v.y * v.z;
-	v.y += v.z * v.x;
-	v.z += v.x * v.y;
-
-	v ^= v >> uint(16);
-
-	v.x += v.y * v.z;
-	v.y += v.z * v.x;
-	v.z += v.x * v.y;
-
-	return v;
+vec3 prng(uvec3 p) {
+	return vec3(nm_pcg3d(p)) / float(uint(0xffffffff));
 }
-
-vec3 prng (vec3 p) {
-	return vec3(pcg(uvec3(p))) / float(uint(0xffffffff));
-}
-// end PCG PRNG
 
 vec3 hsv2rgb(vec3 hsv) {
     float h = fract(hsv.x);
@@ -370,9 +420,10 @@ float smin(float a, float b, float k) {
 
 float cells(vec2 st, float freq, float cellSize) {
 	st *= freq;
-	st += prng(vec3(float(seed))).xy;
+	uint seedBits = nm_seed_u32(seed);
+	st += prng(uvec3(seedBits)).xy;
 
-	vec2 i = floor(st);
+	ivec2 i = nm_lattice_ivec2(st);
 	vec2 f = fract(st);
 
 	float d = 1.0;
@@ -380,12 +431,12 @@ float cells(vec2 st, float freq, float cellSize) {
 	for (int y = -2; y <= 2; y++) {
 		for (int x = -2; x <= 2; x++) {
 			vec2 n = vec2(float(x), float(y));
-			vec2 wrap = i + n;
-            //wrap = wrapEdges(wrap, freq);
-			vec2 point = prng(vec3(wrap, float(seed))).xy;
+			ivec2 cell = i + ivec2(x, y);
+			uvec2 cellBits = uvec2(uint(cell.x), uint(cell.y));
+			vec2 point = prng(uvec3(cellBits, seedBits)).xy;
 
-            vec3 r1 = prng(vec3(float(seed), wrap)) * 0.5 - 0.25;
-			vec3 r2 = prng(vec3(wrap, float(seed))) * 2.0 - 1.0;
+			vec3 r1 = prng(uvec3(seedBits, cellBits)) * 0.5 - 0.25;
+			vec3 r2 = prng(uvec3(cellBits, seedBits)) * 2.0 - 1.0;
             float spd = floor(speed);
             point += vec2(sin(time * TAU * spd + r2.x) * r1.x, cos(time * TAU * spd + r2.y) * r1.y);
 
@@ -483,6 +534,75 @@ void main() {
  * Uses cell-noise distance fields to refract the input feed in a controllable manner.
  */
 
+// Bit-exact 32-bit unsigned integer hash, random, and lattice helpers (WGSL).
+// Shared module shared/hash.wgsl. Contains no enable or requires directive.
+
+fn nm_hash_u32(u: u32) -> u32 {
+    let state: u32 = u * 747796405u + 2891336453u;
+    let word: u32 = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+fn nm_hash_uvec2(v: vec2<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y));
+}
+
+fn nm_hash_uvec3(v: vec3<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z)));
+}
+
+fn nm_hash_uvec4(v: vec4<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z ^ nm_hash_u32(v.w))));
+}
+
+fn nm_pcg3d(v_in: vec3<u32>) -> vec3<u32> {
+    var v: vec3<u32> = v_in * 1664525u + 1013904223u;
+    v.x = v.x + v.y * v.z;
+    v.y = v.y + v.z * v.x;
+    v.z = v.z + v.x * v.y;
+    v = v ^ (v >> vec3<u32>(16u));
+    v.x = v.x + v.y * v.z;
+    v.y = v.y + v.z * v.x;
+    v.z = v.z + v.x * v.y;
+    return v;
+}
+
+fn nm_hash_to_unorm(h: u32) -> f32 {
+    return f32(h >> 8u) * (1.0 / 16777216.0);
+}
+
+fn nm_seed_u32(seed: i32) -> u32 {
+    return bitcast<u32>(seed);
+}
+
+fn nm_rand_u32(seed: u32, index: u32) -> u32 {
+    return nm_hash_uvec2(vec2<u32>(seed, index));
+}
+
+fn nm_rand_f32(seed: u32, index: u32) -> f32 {
+    return nm_hash_to_unorm(nm_rand_u32(seed, index));
+}
+
+fn nm_lattice_i32(x: f32) -> i32 {
+    return i32(floor(x));
+}
+
+fn nm_lattice_ivec2(p: vec2<f32>) -> vec2<i32> {
+    return vec2<i32>(floor(p));
+}
+
+fn nm_lattice_ivec3(p: vec3<f32>) -> vec3<i32> {
+    return vec3<i32>(floor(p));
+}
+
+fn nm_cell_hash2(cell: vec2<i32>, seed: u32) -> u32 {
+    return nm_hash_uvec3(vec3<u32>(bitcast<u32>(cell.x), bitcast<u32>(cell.y), seed));
+}
+
+fn nm_cell_hash3(cell: vec3<i32>, seed: u32) -> u32 {
+    return nm_hash_uvec4(vec4<u32>(bitcast<u32>(cell.x), bitcast<u32>(cell.y), bitcast<u32>(cell.z), seed));
+}
+
 @group(0) @binding(0) var samp: sampler;
 @group(0) @binding(1) var inputTex: texture_2d<f32>;
 @group(0) @binding(2) var<uniform> u: Uniforms;
@@ -529,21 +649,8 @@ fn aspectRatio() -> f32 {
     return u.fullResolution.x / u.fullResolution.y;
 }
 
-// PCG PRNG
-fn pcg(v_in: vec3u) -> vec3u {
-    var v = v_in * 1664525u + 1013904223u;
-    v.x += v.y * v.z;
-    v.y += v.z * v.x;
-    v.z += v.x * v.y;
-    v ^= v >> vec3u(16u);
-    v.x += v.y * v.z;
-    v.y += v.z * v.x;
-    v.z += v.x * v.y;
-    return v;
-}
-
-fn prng(p: vec3f) -> vec3f {
-    return vec3f(pcg(vec3u(p))) / f32(0xffffffffu);
+fn prng(p: vec3u) -> vec3f {
+    return vec3f(nm_pcg3d(p)) / f32(0xffffffffu);
 }
 
 fn mapRange(value: f32, inMin: f32, inMax: f32, outMin: f32, outMax: f32) -> f32 {
@@ -697,21 +804,23 @@ fn smin(a: f32, b: f32, k: f32) -> f32 {
 
 fn cells(st_in: vec2f, freq: f32, cellSize: f32) -> f32 {
     var st = st_in * freq;
-    // GLSL uses prng(vec3(float(seed))), i.e. the seed splatted to (seed,seed,seed).
+    let seedBits = nm_seed_u32(u.seed);
+    // GLSL uses prng(uvec3(seedBits)), i.e. the seed splatted to (seed,seed,seed).
     // (seed,0,0) feeds the PRNG a different vector (pcg mixes all 3 components), so
     // the per-seed cell-grid origin offset lands elsewhere and the cells appear
     // shifted vs glsl/cellRefract.glsl. Splat the seed to match the reference.
-    st += prng(vec3f(f32(u.seed))).xy;
-    let i = floor(st);
+    st += prng(vec3u(seedBits)).xy;
+    let i = nm_lattice_ivec2(st);
     let f = fract(st);
     var d = 1.0;
     for (var y = -2; y <= 2; y++) {
         for (var x = -2; x <= 2; x++) {
             let n = vec2f(f32(x), f32(y));
-            let wrap_coord = i + n;
-            var point = prng(vec3f(wrap_coord, f32(u.seed))).xy;
-            let r1 = prng(vec3f(f32(u.seed), wrap_coord)) * 0.5 - 0.25;
-            let r2 = prng(vec3f(wrap_coord, f32(u.seed))) * 2.0 - 1.0;
+            let cell = i + vec2i(x, y);
+            let cellBits = vec2u(bitcast<u32>(cell.x), bitcast<u32>(cell.y));
+            var point = prng(vec3u(cellBits, seedBits)).xy;
+            let r1 = prng(vec3u(seedBits, cellBits)) * 0.5 - 0.25;
+            let r2 = prng(vec3u(cellBits, seedBits)) * 2.0 - 1.0;
             let speed = floor(u.speed);
             point += vec2f(sin(u.time * TAU * speed + r2.x) * r1.x, cos(u.time * TAU * speed + r2.y) * r1.y);
             let diff = n + point - f;
@@ -781,7 +890,7 @@ fn main(@builtin(position) fragCoord: vec4f) -> @location(0) vec4f {
 
     return color;
 }
-`}},r=`# cellRefract
+`}},i=`# cellRefract
 
 Cell-based refraction
 
@@ -805,7 +914,7 @@ Cell-based refraction
 ## Usage
 
 \`\`\`
-search classicNoisedeck, synth
+search filter, synth
 
 noise(seed: 1, ridges: true)
   .cellRefract()
@@ -813,4 +922,4 @@ noise(seed: 1, ridges: true)
 
 render(o0)
 \`\`\`
-`;if(n&&Object.keys(o).length>0){n.shaders||(n.shaders={});for(let[l,e]of Object.entries(o))n.shaders[l]={...e}}n&&r&&(n.help=r);var f="classicNoisedeck/cellRefract",d="classicNoisedeck",v="cellRefract",u=n;export{u as default,f as effectId,v as effectName,r as help,d as namespace};
+`;if(t&&Object.keys(r).length>0){t.shaders||(t.shaders={});for(let[o,n]of Object.entries(r))t.shaders[o]={...n}}t&&i&&(t.help=i);var u="filter/cellRefract",d="filter",v="cellRefract",h=t;export{h as default,u as effectId,v as effectName,i as help,d as namespace};

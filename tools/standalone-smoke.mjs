@@ -556,8 +556,8 @@ try {
     }
   })
   assert.deepEqual(facade, {
-    effectCount: 210,
-    effectIds: 210,
+    effectCount: 203,
+    effectIds: 203,
     issues: [],
     packageVersion: '0.1.0',
     supported: true,
@@ -1133,7 +1133,7 @@ try {
   // crashing the editor.
   const upgradePatchPath = join(reloadProjectDirectory, 'noisemaker-program-legacy-parameters.cables')
   const upgradedProject = JSON.parse(await readFile(patchPath, 'utf8'))
-  const legacyDsl = 'search classicNoisedeck\ncellNoise(cellSmooth: 20, cellVariation: 50, loopAmp: 2).write(o0)\nrender(o0)'
+  const legacyDsl = 'search synth\nnoise(noiseType: 10).write(o0)\nrender(o0)'
   for (const op of upgradedProject.ops) {
     if (op.objName === 'Ops.Extension.Noisemaker.Program') {
       const dslPort = op.portsIn.find((port) => port.name === 'DSL')
@@ -1149,8 +1149,8 @@ try {
       const state = await upgradeInstance.readProgramState()
       return state?.error && !state.ready ? state : null
     }, 'legacy-parameter saved project did not surface the retired-parameter compile error')
-    assert.match(upgradedState.dsl, /cellSmooth:/)
-    assert.match(upgradedState.error, /Unknown argument 'cellSmooth'/)
+    assert.match(upgradedState.dsl, /noiseType:/)
+    assert.match(upgradedState.error, /Unknown argument 'noiseType'/)
     assert.equal(upgradedState.ready, false)
     const upgradeTerminalErrors = renderErrorsIn(upgradeInstance.terminalLines)
     assertNoRenderErrors(upgradeTerminalErrors, 'the legacy-parameter saved project logged errors on reload')

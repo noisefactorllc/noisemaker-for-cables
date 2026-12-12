@@ -1,20 +1,20 @@
 /* synth/remap */
-var l=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var i=8,r=64,c=10+i*(r/2)+1,p=(()=>{let n={bgColor:{slot:0,components:"xyz"},bgAlpha:{slot:0,components:"w"},zoneCount:{slot:1,components:"x"},smoothEdge:{slot:1,components:"y"},time:{slot:1,components:"w"},resolution:{slot:10+i*(r/2),components:"xy"}};for(let e=0;e<i;e++){let s=2+e;n[`zone${e}_count`]={slot:s,components:"x"},n[`zone${e}_active`]={slot:s,components:"y"},n[`zone${e}_alpha`]={slot:s,components:"w"},n[`zone${e}_bounds`]={slot:c+e,components:"xyzw"};for(let t=0;t<r/2;t++){let o=10+e*(r/2)+t;n[`zone${e}_v${t}`]={slot:o,components:"xyzw"}}}return n})(),h=(()=>{let n={};for(let e=0;e<i;e++)n[`zone${e}_tex`]=`zone${e}_tex`;return n})(),a=new l({name:"Remap",namespace:"synth",func:"remap",tags:["geometric","blend"],description:"Polygon zones routed to engine surfaces (companion to the Remap zone-editor app)",openCategories:["general"],uniformLayout:p,globals:{zoneCount:{type:"int",default:0,uniform:"zoneCount",min:0,max:i,step:1,ui:{label:"zone count",control:"slider"}},bgColor:{type:"color",default:[0,0,0],uniform:"bgColor",ui:{label:"background",control:"color"}},bgAlpha:{type:"float",default:1,uniform:"bgAlpha",min:0,max:1,ui:{label:"background alpha",control:"slider"}},smoothEdge:{type:"float",default:.04,uniform:"smoothEdge",min:0,max:1,step:.01,ui:{label:"edge smoothing",control:"slider"}},...f()},defaultProgram:`search synth
+var a=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var o=new a({name:"Remap",namespace:"synth",func:"remap",description:"Polygon zones routed to engine surfaces (companion to the Remap zone-editor app)",tags:["geometric","blend"],globals:(()=>{let t={zoneCount:{type:"int",default:0,uniform:"zoneCount",min:0,max:8,step:1,ui:{label:"zone count",control:"slider"}},bgColor:{type:"color",default:[0,0,0],uniform:"bgColor",ui:{label:"background",control:"color"}},bgAlpha:{type:"float",default:1,uniform:"bgAlpha",min:0,max:1,ui:{label:"background alpha",control:"slider"}},smoothEdge:{type:"float",default:.04,uniform:"smoothEdge",min:0,max:1,step:.01,ui:{label:"edge smoothing",control:"slider"}}};for(let n=0;n<8;n++){t[`zone${n}Tex`]={type:"surface",default:"none",colorModeUniform:`zone${n}_active`,unset:"own",ui:{label:`zone ${1+n} source`,category:"input",enabledBy:{param:"zoneCount",gt:n},control:"surface"}},t[`zone${n}_count`]={type:"int",default:0,uniform:`zone${n}_count`,min:0,max:64,ui:{label:"vertices",control:"slider",hidden:!0,category:`zone ${1+n}`,enabledBy:{param:"zoneCount",gt:n}}},t[`zone${n}_alpha`]={type:"float",default:1,uniform:`zone${n}_alpha`,min:0,max:1,ui:{label:"alpha",control:"slider",category:`zone ${1+n}`,enabledBy:{param:"zoneCount",gt:n}}},t[`zone${n}_bounds`]={type:"vec4",default:[0,0,1,1],uniform:`zone${n}_bounds`,ui:{label:"bounds",control:"slider",hidden:!0,format:"vector",category:`zone ${1+n}`}};for(let e=0;e<32;e++)t[`zone${n}_v${e}`]={type:"vec4",default:[0,0,0,0],uniform:`zone${n}_v${e}`,ui:{label:`verts ${2*e}\u2013${1+2*e}`,control:"slider",hidden:!0,format:"vector",category:`zone ${1+n}`}}}return t})(),passes:[{name:"render",program:"remap",inputs:{zone0_tex:"zone0Tex",zone1_tex:"zone1Tex",zone2_tex:"zone2Tex",zone3_tex:"zone3Tex",zone4_tex:"zone4Tex",zone5_tex:"zone5Tex",zone6_tex:"zone6Tex",zone7_tex:"zone7Tex"},outputs:{fragColor:"outputTex"}}],uniformLayout:(()=>{let t={bgColor:{slot:0,components:"xyz"},bgAlpha:{slot:0,components:"w"},zoneCount:{slot:1,components:"x"},smoothEdge:{slot:1,components:"y"},time:{slot:1,components:"w"},resolution:{slot:266,components:"xy"}};for(let n=0;n<8;n++){t[`zone${n}_count`]={slot:2+n,components:"x"},t[`zone${n}_active`]={slot:2+n,components:"y"},t[`zone${n}_alpha`]={slot:2+n,components:"w"},t[`zone${n}_bounds`]={slot:267+n,components:"xyzw"};for(let e=0;e<32;e++)t[`zone${n}_v${e}`]={slot:10+32*n+e,components:"xyzw"}}return t})(),openCategories:["general"],defaultProgram:`search synth
 
 noise(ridges: true).write(o1)
 perlin(scale: 50).write(o2)
 
 remap(bgColor: #336699, bgAlpha: 1, zoneCount: 8, smoothEdge: 0.1,
-  zone0_tex: read(o1), zone0_count: 4, zone0_v0: [0.2, 0.44, 0.04, 0.46], zone0_v1: [0.06, 0.06, 0.22, 0.04],
-  zone1_tex: read(o2), zone1_count: 4, zone1_v0: [0.46, 0.44, 0.28, 0.44], zone1_v1: [0.28, 0.06, 0.46, 0.06],
-  zone2_tex: read(o1), zone2_count: 4, zone2_v0: [0.72, 0.44, 0.52, 0.42], zone2_v1: [0.5, 0.06, 0.7, 0.08],
-  zone3_tex: read(o2), zone3_count: 4, zone3_v0: [0.92, 0.44, 0.76, 0.46], zone3_v1: [0.78, 0.06, 0.94, 0.04],
-  zone4_tex: read(o1), zone4_count: 4, zone4_v0: [0.22, 0.94, 0.04, 0.94], zone4_v1: [0.04, 0.56, 0.22, 0.56],
-  zone5_tex: read(o2), zone5_count: 4, zone5_v0: [0.48, 0.94, 0.28, 0.92], zone5_v1: [0.26, 0.56, 0.46, 0.58],
-  zone6_tex: read(o1), zone6_count: 4, zone6_v0: [0.68, 0.94, 0.52, 0.96], zone6_v1: [0.54, 0.56, 0.7, 0.54],
-  zone7_tex: read(o2), zone7_count: 4, zone7_v0: [0.94, 0.94, 0.76, 0.94], zone7_v1: [0.76, 0.56, 0.94, 0.56]
+  zone0Tex: read(o1), zone0_count: 4, zone0_v0: [0.2, 0.44, 0.04, 0.46], zone0_v1: [0.06, 0.06, 0.22, 0.04],
+  zone1Tex: read(o2), zone1_count: 4, zone1_v0: [0.46, 0.44, 0.28, 0.44], zone1_v1: [0.28, 0.06, 0.46, 0.06],
+  zone2Tex: read(o1), zone2_count: 4, zone2_v0: [0.72, 0.44, 0.52, 0.42], zone2_v1: [0.5, 0.06, 0.7, 0.08],
+  zone3Tex: read(o2), zone3_count: 4, zone3_v0: [0.92, 0.44, 0.76, 0.46], zone3_v1: [0.78, 0.06, 0.94, 0.04],
+  zone4Tex: read(o1), zone4_count: 4, zone4_v0: [0.22, 0.94, 0.04, 0.94], zone4_v1: [0.04, 0.56, 0.22, 0.56],
+  zone5Tex: read(o2), zone5_count: 4, zone5_v0: [0.48, 0.94, 0.28, 0.92], zone5_v1: [0.26, 0.56, 0.46, 0.58],
+  zone6Tex: read(o1), zone6_count: 4, zone6_v0: [0.68, 0.94, 0.52, 0.96], zone6_v1: [0.54, 0.56, 0.7, 0.54],
+  zone7Tex: read(o2), zone7_count: 4, zone7_v0: [0.94, 0.94, 0.76, 0.94], zone7_v1: [0.76, 0.56, 0.94, 0.56]
 ).write(o0)
-render(o0)`,passes:[{name:"render",program:"remap",inputs:h,outputs:{fragColor:"outputTex"}}]});function f(){let n={};for(let e=0;e<i;e++){let s={enabledBy:{param:"zoneCount",gt:e}},t=`zone ${e+1}`;n[`zone${e}_tex`]={type:"surface",default:"none",colorModeUniform:`zone${e}_active`,ui:{label:`zone ${e+1} source`,category:t,...s}},n[`zone${e}_count`]={type:"int",default:0,uniform:`zone${e}_count`,min:0,max:r,ui:{label:"vertices",control:"slider",hidden:!0,category:t,...s}},n[`zone${e}_alpha`]={type:"float",default:1,uniform:`zone${e}_alpha`,min:0,max:1,ui:{label:"alpha",control:"slider",category:t,...s}},n[`zone${e}_bounds`]={type:"vec4",default:[0,0,1,1],uniform:`zone${e}_bounds`,ui:{label:"bounds",control:"slider",hidden:!0,format:"vector",category:t}};for(let o=0;o<r/2;o++)n[`zone${e}_v${o}`]={type:"vec4",default:[0,0,0,0],uniform:`zone${e}_v${o}`,ui:{label:`verts ${o*2}\u2013${o*2+1}`,control:"slider",hidden:!0,format:"vector",category:t}}}return n}var d={remap:{glsl:`/**
+render(o0)`,tiling:"exact",loopLevel:"exact",paramAliases:{zone0_tex:"zone0Tex",zone1_tex:"zone1Tex",zone2_tex:"zone2Tex",zone3_tex:"zone3Tex",zone4_tex:"zone4Tex",zone5_tex:"zone5Tex",zone6_tex:"zone6Tex",zone7_tex:"zone7Tex"}});var i={remap:{glsl:`/**
  * Remap - GLSL fragment shader
  *
  * Polygon-zone router. Zones are composited TOP-DOWN: the last active zone
@@ -379,7 +379,7 @@ fn fragmentMain(@builtin(position) fragCoord: vec4<f32>) -> @location(0) vec4<f3
 
     return result;
 }
-`}},u=`# synth/remap
+`}},s=`# synth/remap
 
 Polygon-zone router with live canvas editing in Noisedeck.
 
@@ -399,19 +399,19 @@ In Noisedeck, edit zones directly over the live canvas from the Remap effect. Ex
 4. Set zone names, outline colors, and opacity in the effect controls.
 5. Choose **export remap config** to save the portable map, or **import remap config** to load an existing map.
 
-The canvas editor manages the hidden shape parameters (\`zoneN_count\`, \`zoneN_vP\`). Runtime integrations can still apply these parameters through \`applyStepParameterValues({ step_N: params })\` and wire source surfaces in DSL with \`zoneN_tex: read(oN)\`. Existing maps and hexadecimal vertex literals remain valid.
+The canvas editor manages the hidden shape parameters (\`zoneN_count\`, \`zoneN_vP\`). Runtime integrations can still apply these parameters through \`applyStepParameterValues({ step_N: params })\` and wire source surfaces in DSL with \`zone<N>Tex: read(oN)\`. Existing maps and hexadecimal vertex literals remain valid.
 
 ## Parameters
 
 ### General
-- **Zone count**: how many of the eight slots are active (0\u20138). Slots with \`vertices < 3\` or with \`zoneN_tex\` unwired are skipped automatically.
+- **Zone count**: how many of the eight slots are active (0\u20138). Slots with \`vertices < 3\` or with \`zone<N>Tex\` unwired are skipped automatically.
 - **Background**: color for pixels outside every active zone. It also shows through transparent sources and partially transparent zones.
 - **Background alpha**: alpha channel for the background. The output is premultiplied, so a background alpha below 1 leaves the surface partially transparent.
 - **Edge smoothing**: outward feather at polygon boundaries. At 1 the feather is 5% of the shorter canvas side wide (54 px on a 1920\xD71080 canvas); at the default 0.04 it is about 2 px on that same canvas. The feather only extends outward, so a zone never shrinks, shared edges never show the background, and the same value gives the same pixel width on both axes whatever the aspect ratio. Set it to 0 for hard edges.
 
 ### Zones (1\u20138)
 For each zone:
-- **Zone N source** (\`zoneN_tex\`): the engine surface to sample. Wire in DSL with \`zoneN_tex: read(oN)\`. When unwired (default \`"none"\`), the zone is skipped.
+- **Zone N source** (\`zone<N>Tex\`): the engine surface to sample. Wire in DSL with \`zone<N>Tex: read(oN)\`. When unwired (default \`"none"\`), the zone is skipped.
 - **Alpha**: per-zone opacity, multiplied with the source's own alpha. Zones with a higher number are composited on top of lower ones.
 - **Vertices** (hidden): vertex count, managed by canvas editing or map import.
 - **verts P\u2013P+1** (hidden): packed \`vec4\` holding two vertices, managed by canvas editing or map import.
@@ -447,9 +447,12 @@ When that happens, the warp will be additive: the existing zone-routing semantic
 \`\`\`
 search synth
 
-remap()
+noise(seed: 1, ridges: true)
   .write(o0)
 
-render(o0)
+remap(zone0Tex: read(o0))
+  .write(o1)
+
+render(o1)
 \`\`\`
-`;if(a&&Object.keys(d).length>0){a.shaders||(a.shaders={});for(let[n,e]of Object.entries(d))a.shaders[n]={...e}}a&&u&&(a.help=u);var z="synth/remap",b="synth",y="remap",_=a;export{_ as default,z as effectId,y as effectName,u as help,b as namespace};
+`;if(o&&Object.keys(i).length>0){o.shaders||(o.shaders={});for(let[t,n]of Object.entries(i))o.shaders[t]={...n}}o&&s&&(o.help=s);var c="synth/remap",p="synth",h="remap",f=o;export{f as default,c as effectId,h as effectName,s as help,p as namespace};

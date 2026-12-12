@@ -655,42 +655,6 @@ test('uploadDataTexture detaches external/default records before any CPU upload'
   })
 })
 
-test('uploadCubeFace detaches external/default records before uploading into an owned cubemap', () => {
-  for (const ownership of ['external', 'default']) {
-    const { calls, deletedTextures, gl } = createTrackingGL()
-    const backend = new CablesWebGL2Backend({ gl })
-    const id = `cube-${ownership}`
-    const hostHandle = registerHostTexture(backend, id, ownership, 4, 4)
-
-    backend.uploadCubeFace(id, 2, {
-      data: new Uint8Array(4 * 4 * 4),
-      height: 4,
-      width: 4,
-    })
-
-    const record = backend.textures.get(id)
-    assert.ok(!deletedTextures.includes(hostHandle))
-    assert.equal(backend.getTextureOwnership(id), 'owned')
-    assert.notEqual(record.handle, hostHandle)
-    assert.equal(record.cube, true)
-    const faceUploads = calls.filter((call) =>
-      call[0] === 'texImage2D' && call[4] === gl.RGBA8)
-    assert.ok(faceUploads.length >= 7)
-    assert.ok(faceUploads.every((call) => call[1] !== hostHandle))
-    assert.ok(calls.filter((call) => call[0] === 'bindTexture')
-      .every((call) => call[2] !== hostHandle))
-
-    const faceTarget = gl.TEXTURE_CUBE_MAP_POSITIVE_X + 2
-    const faceUploadIndex = calls.findIndex((call) =>
-      call[0] === 'texImage2D' && call[1] === record.handle && call[2] === faceTarget)
-    assert.ok(faceUploadIndex >= 0)
-    const precedingOwnedBindIndex = calls.findLastIndex((call, index) =>
-      index < faceUploadIndex && call[0] === 'bindTexture' &&
-      call[1] === gl.TEXTURE_CUBE_MAP && call[2] === record.handle)
-    assert.ok(precedingOwnedBindIndex >= 0)
-  }
-})
-
 test('all reference allocation paths detach non-owning records and their adapter FBOs first', () => {
   const { deletedFramebuffers, deletedTextures, gl } = createTrackingGL()
   const Backend = createCablesWebGL2BackendClass(FakeWebGL2Backend)
@@ -785,7 +749,7 @@ test('compileProgram keeps a successful reference-shaped program and releases on
   const compiled = await backend.compileProgram('working', { source: 'void main() {}' })
 
   assert.equal(compiled.handle, 'compiled-program')
-  assert.deepEqual(compiled.uniforms, {})
+  assert.deepEqual({ ...compiled.uniforms }, {})
   assert.deepEqual(compiled.uniformBlocks, [])
   assert.deepEqual(compiled.attributes, {
     aPosition: 'attribute-aPosition',
@@ -807,17 +771,50 @@ test('compileProgram releases the previous program and uniform blocks when repla
   }
 
   const first = await backend.compileProgram('working-ubo', spec)
+  const firstHandle = first.handle
+  const firstBuffers = first.uniformBlocks.map((block) => block.buffer)
   const second = await backend.compileProgram('working-ubo', spec)
 
   assert.notEqual(first, second)
   assert.equal(backend.programs.get('working-ubo'), second)
   assert.deepEqual(calls.filter((call) => call[0] === 'deleteProgram'), [
-    ['deleteProgram', first.handle],
+    ['deleteProgram', firstHandle],
   ])
   assert.deepEqual(
     calls.filter((call) => call[0] === 'deleteBuffer').map((call) => call[1]).sort(),
-    first.uniformBlocks.map((block) => block.buffer).sort(),
+    firstBuffers.sort(),
   )
+  assert.equal(first.handle, null)
+  assert.deepEqual(
+    [...backend._uniformBlockBuffers].sort(),
+    second.uniformBlocks.map((block) => block.buffer).sort(),
+  )
+})
+
+test('compileProgram keeps a previous program that the pipeline retains', async () => {
+  const { calls, gl } = createCompilerGL({ uniformBlockCount: 2 })
+  let nextProgram = 0
+  gl.createProgram = () => `compiled-program-${++nextProgram}`
+  const backend = new CablesWebGL2Backend({ gl })
+  const spec = {
+    source: 'void main() {}',
+    uniformLayout: { time: { components: 'x', slot: 0 } },
+  }
+
+  const first = await backend.compileProgram('retained-ubo', spec)
+  backend._retainedPrograms = new Set([first])
+  const second = await backend.compileProgram('retained-ubo', spec)
+  backend._retainedPrograms = null
+
+  assert.equal(backend.programs.get('retained-ubo'), second)
+  assert.equal(first.handle, 'compiled-program-1')
+  assert.equal(calls.filter((call) => call[0] === 'deleteProgram').length, 0)
+  assert.equal(calls.filter((call) => call[0] === 'deleteBuffer').length, 0)
+
+  backend.releaseProgram(first)
+  assert.deepEqual(calls.filter((call) => call[0] === 'deleteProgram'), [
+    ['deleteProgram', 'compiled-program-1'],
+  ])
   assert.deepEqual(
     [...backend._uniformBlockBuffers].sort(),
     second.uniformBlocks.map((block) => block.buffer).sort(),
@@ -832,16 +829,19 @@ test('releaseProgram deletes the program and untracks all its uniform-block buff
     uniformLayout: { time: { components: 'x', slot: 0 } },
   })
 
+  const handle = program.handle
+  const buffers = program.uniformBlocks.map((block) => block.buffer)
   backend.releaseProgram(program)
 
   assert.deepEqual(calls.filter((call) => call[0] === 'deleteProgram'), [
-    ['deleteProgram', program.handle],
+    ['deleteProgram', handle],
   ])
   assert.deepEqual(
     calls.filter((call) => call[0] === 'deleteBuffer').map((call) => call[1]).sort(),
-    program.uniformBlocks.map((block) => block.buffer).sort(),
+    buffers.sort(),
   )
   assert.equal(backend._uniformBlockBuffers.size, 0)
+  assert.equal(program.handle, null)
 })
 
 test('replacement retains the new program when old uniform-block cleanup fails', async () => {
@@ -854,6 +854,7 @@ test('replacement retains the new program when old uniform-block cleanup fails',
     uniformLayout: { time: { components: 'x', slot: 0 } },
   }
   const first = await backend.compileProgram('working-ubo', spec)
+  const firstHandle = first.handle
   const failedBuffer = first.uniformBlocks[0].buffer
   const originalDeleteBuffer = gl.deleteBuffer
   gl.deleteBuffer = (buffer) => {
@@ -870,7 +871,7 @@ test('replacement retains the new program when old uniform-block cleanup fails',
   const current = backend.programs.get('working-ubo')
   assert.equal(current.handle, 'compiled-program-2')
   assert.deepEqual(calls.filter((call) => call[0] === 'deleteProgram'), [
-    ['deleteProgram', first.handle],
+    ['deleteProgram', firstHandle],
   ])
   assert.deepEqual(
     [...backend._uniformBlockBuffers].sort(),

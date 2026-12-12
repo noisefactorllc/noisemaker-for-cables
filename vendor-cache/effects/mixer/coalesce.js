@@ -1,5 +1,5 @@
-/* classicNoisedeck/coalesce */
-var r=class{constructor(e={}){this.state={},this.uniforms={},e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var n=new r({name:"Coalesce",namespace:"classicNoisedeck",func:"coalesce",tags:["blend","distort"],description:"Coalescing blend effect",globals:{tex:{type:"surface",default:"none",ui:{label:"source b"}},blendMode:{type:"int",default:10,uniform:"blendMode",choices:{add:0,alpha:1,brightnessAB:1004,brightnessBA:1005,cloak:100,colorBurn:2,colorDodge:3,darken:4,difference:5,exclusion:6,glow:7,hardLight:8,hueAB:1e3,hueBA:1001,lighten:9,mix:10,multiply:11,negation:12,overlay:13,phoenix:14,reflect:15,saturationAB:1002,saturationBA:1003,screen:16,softLight:17,subtract:18},ui:{label:"blend mode",control:"dropdown"}},mix:{type:"float",default:0,uniform:"mixAmt",min:-100,max:100,ui:{label:"mix",control:"slider"}},refractAAmt:{type:"float",default:0,uniform:"refractAAmt",min:0,max:100,ui:{label:"refract a \u2192 b",control:"slider",category:"refract"}},refractBAmt:{type:"float",default:0,uniform:"refractBAmt",min:0,max:100,ui:{label:"refract b \u2192 a",control:"slider",category:"refract"}},refractADir:{type:"float",default:0,uniform:"refractADir",min:-180,max:180,ui:{label:"refract dir a",control:"slider",category:"refract",enabledBy:{and:[{param:"refractAAmt",gt:0},{param:"blendMode",neq:100}]}}},refractBDir:{type:"float",default:0,uniform:"refractBDir",min:-180,max:180,ui:{label:"refract dir b",control:"slider",category:"refract",enabledBy:{and:[{param:"refractBAmt",gt:0},{param:"blendMode",neq:100}]}}}},passes:[{name:"render",program:"coalesce",inputs:{inputTex:"inputTex",tex:"tex"},uniforms:{mixAmt:"mix"},outputs:{fragColor:"outputTex"}}]});var o={coalesce:{glsl:`#version 300 es
+/* mixer/coalesce */
+var t=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var r=new t({name:"Coalesce",namespace:"mixer",func:"coalesce",description:"Coalescing blend effect",tags:["blend","distort"],globals:{blendTex:{type:"surface",default:"none",unset:"black",ui:{label:"source b",control:"surface",category:"input"}},blendMode:{type:"int",default:10,uniform:"blendMode",choices:{add:0,alpha:1,brightnessAB:1004,brightnessBA:1005,cloak:100,colorBurn:2,colorDodge:3,darken:4,difference:5,exclusion:6,glow:7,hardLight:8,hueAB:1e3,hueBA:1001,lighten:9,mix:10,multiply:11,negation:12,overlay:13,phoenix:14,reflect:15,saturationAB:1002,saturationBA:1003,screen:16,softLight:17,subtract:18},displayOrder:["add","alpha","brightnessAB","brightnessBA","cloak","colorBurn","colorDodge","darken","difference","exclusion","glow","hardLight","hueAB","hueBA","lighten","mix","multiply","negation","overlay","phoenix","reflect","saturationAB","saturationBA","screen","softLight","subtract"],ui:{label:"blend mode",control:"dropdown"}},mix:{type:"float",default:0,uniform:"mixAmt",min:-100,max:100,ui:{label:"mix",control:"slider"}},refractAAmt:{type:"float",default:0,uniform:"refractAAmt",min:0,max:100,ui:{label:"refract a \u2192 b",control:"slider",category:"refract"}},refractBAmt:{type:"float",default:0,uniform:"refractBAmt",min:0,max:100,ui:{label:"refract b \u2192 a",control:"slider",category:"refract"}},refractADir:{type:"float",default:0,uniform:"refractADir",min:-180,max:180,ui:{label:"refract dir a",control:"slider",category:"refract",enabledBy:{and:[{param:"refractAAmt",gt:0},{param:"blendMode",neq:100}]}}},refractBDir:{type:"float",default:0,uniform:"refractBDir",min:-180,max:180,ui:{label:"refract dir b",control:"slider",category:"refract",enabledBy:{and:[{param:"refractBAmt",gt:0},{param:"blendMode",neq:100}]}}}},passes:[{name:"render",program:"coalesce",inputs:{inputTex:"inputTex",tex:"blendTex"},uniforms:{mixAmt:"mix"},outputs:{fragColor:"outputTex"}}],tiling:"exact",loopLevel:"exact",paramAliases:{tex:"blendTex"}});var l={coalesce:{glsl:`#version 300 es
 
 /*
  * Coalesce compositing shader.
@@ -611,7 +611,7 @@ fn main(@builtin(position) position : vec4<f32>) -> @location(0) vec4<f32> {
 
     return color;
 }
-`}},l=`# coalesce
+`}},i=`# coalesce
 
 Coalescing blend effect
 
@@ -619,7 +619,7 @@ Coalescing blend effect
 
 | Parameter | Type | Default | Range | Description |
 |-----------|------|---------|-------|-------------|
-| tex | surface | none | - | Source surface B |
+| blendTex | surface | none | - | Source surface B |
 | blendMode | int | mix | add/alpha/brightnessAB/brightnessBA/cloak/colorBurn/colorDodge/darken/difference/exclusion/glow/hardLight/hueAB/hueBA/lighten/mix/multiply/negation/overlay/phoenix/reflect/saturationAB/saturationBA/screen/softLight/subtract | Mode |
 | mix | float | 0 | -100-100 | Mix |
 | refractAAmt | float | 0 | 0-100 | Refract a\u2192b |
@@ -630,15 +630,15 @@ Coalescing blend effect
 ## Usage
 
 \`\`\`
-search classicNoisedeck, synth
+search mixer, synth
 
 noise(seed: 1, ridges: true)
   .write(o0)
 
 noise(seed: 2, ridges: true)
-  .coalesce(tex: read(o0))
+  .coalesce(blendTex: read(o0))
   .write(o1)
 
 render(o1)
 \`\`\`
-`;if(n&&Object.keys(o).length>0){n.shaders||(n.shaders={});for(let[t,e]of Object.entries(o))n.shaders[t]={...e}}n&&l&&(n.help=l);var s="classicNoisedeck/coalesce",d="classicNoisedeck",m="coalesce",h=n;export{h as default,s as effectId,m as effectName,l as help,d as namespace};
+`;if(r&&Object.keys(l).length>0){r.shaders||(r.shaders={});for(let[o,n]of Object.entries(l))r.shaders[o]={...n}}r&&i&&(r.help=i);var d="mixer/coalesce",m="mixer",g="coalesce",u=r;export{u as default,d as effectId,g as effectName,i as help,m as namespace};

@@ -18,23 +18,17 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 const hueWrapSources = {
   'classicNoisedeck/bitEffects': ['glsl', 'wgsl'],
-  'classicNoisedeck/caustic': ['glsl', 'wgsl'],
-  'classicNoisedeck/cellNoise': ['glsl', 'wgsl'],
-  'classicNoisedeck/cellRefract': ['glsl'],
-  'classicNoisedeck/coalesce': ['glsl'],
   'classicNoisedeck/colorLab': ['glsl'],
-  'classicNoisedeck/composite': ['glsl'],
   'classicNoisedeck/effects': ['glsl', 'wgsl'],
   'classicNoisedeck/fractal': ['glsl', 'wgsl'],
-  'classicNoisedeck/kaleido': ['glsl'],
   'classicNoisedeck/lensDistortion': ['glsl'],
-  'classicNoisedeck/moodscape': ['glsl', 'wgsl'],
-  'classicNoisedeck/noise': ['glsl'],
-  'classicNoisedeck/noise3d': ['glsl'],
   'classicNoisedeck/shapeMixer': ['glsl'],
-  'classicNoisedeck/shapes': ['glsl', 'wgsl'],
   'classicNoisedeck/shapes3d': ['glsl', 'wgsl'],
+  'filter/cellRefract': ['glsl'],
+  'filter/kaleido': ['glsl'],
   'filter/prismaticAberration': ['glsl'],
+  'mixer/coalesce': ['glsl'],
+  'mixer/composite': ['glsl'],
 }
 
 function hsv2rgbSource(source, file, language) {
