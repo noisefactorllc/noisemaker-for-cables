@@ -8,9 +8,9 @@
 # exercise those paths: vendor:verify and the op-bundle rebuild still run for
 # any changed path, a unit test file runs when it names one of the changed
 # paths, and a changed browser spec runs through Playwright's runner (which
-# starts the fixture server itself). An empty selection falls back to the
-# whole unit suite, so no test that exercises a changed path is dropped. With
-# NM_CHANGED_FILES unset the whole check runs exactly as before.
+# starts the fixture server itself). An empty selection before sharding falls
+# back to the whole unit suite, so no test that exercises a changed path is
+# dropped. With NM_CHANGED_FILES unset the whole check runs exactly as before.
 # NM_SHARD_INDEX and NM_SHARD_COUNT split the selected unit tests across
 # bounded invocations; together the shards run every selected test.
 set -eu
@@ -39,6 +39,11 @@ for t in test/*.test.js test/browser/*.spec.js; do
         fi
     done < "$changed"
 done
+
+had_selection=false
+if [ -s "$selected" ]; then
+    had_selection=true
+fi
 
 # Shard the selected list when the supervisor sets the shard variables.
 if [ -n "${NM_SHARD_COUNT:-}" ] && [ -n "${NM_SHARD_INDEX:-}" ]; then
@@ -92,7 +97,7 @@ if [ -s "$selected" ]; then
         npx playwright install chromium
         npx playwright test $specs
     fi
-else
+elif [ "$had_selection" = false ]; then
     node --test test/*.test.js
 fi
 npm run build
