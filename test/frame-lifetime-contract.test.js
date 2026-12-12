@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 
 // Contract guard ported from upstream Noisemaker's
 // shaders/tests/test_contract_frame_lifetime.mjs (a3d96b66, as it reads at
-// 2.0.0-pre.22, 74aae7c5): the engine's
+// 2.0.0-pre.23, 50d8877f): the engine's
 // texture and frame-lifetime semantics were corrected and pinned there
 // against shaders/src; this repo vendors the compiled engine instead, so the
 // same four statements are pinned to the vendored core's source. A vendor

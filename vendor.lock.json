@@ -1,1247 +1,1247 @@
 {
   "schemaVersion": 1,
-  "sourceBaseUrl": "https://shaders.noisedeck.app/2.0.0-pre.22/",
-  "generatedAt": "2026-12-12T04:57:20.593Z",
+  "sourceBaseUrl": "https://shaders.noisedeck.app/2.0.0-pre.23/",
+  "generatedAt": "2026-12-12T16:09:54.228Z",
   "effectCount": 203,
   "artifacts": [
     {
       "bytes": 33794,
       "path": "effects/classicNoisedeck/bitEffects.js",
       "sha256": "116911b4c3559a7d830b5251a7c697c0efdf5acce526eaa514fa3c9723a3dd0a",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/classicNoisedeck/bitEffects.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/classicNoisedeck/bitEffects.js"
     },
     {
       "bytes": 26699,
       "path": "effects/classicNoisedeck/colorLab.js",
       "sha256": "3e6c30d8b51ecaefc6f66647564b9b3b9b4087906b64af9b7fc4d1c4d0d5736d",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/classicNoisedeck/colorLab.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/classicNoisedeck/colorLab.js"
     },
     {
       "bytes": 56462,
       "path": "effects/classicNoisedeck/effects.js",
       "sha256": "d8e32931eba9d6b081804771e4d85d5dbd8a915d1d63e21f2806bd68b3572b9c",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/classicNoisedeck/effects.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/classicNoisedeck/effects.js"
     },
     {
       "bytes": 31256,
       "path": "effects/classicNoisedeck/fractal.js",
       "sha256": "b68e522f086e0e29aad7f9c5ddd77a546b01c3c8c48834c6fa13c27a4e2c7241",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/classicNoisedeck/fractal.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/classicNoisedeck/fractal.js"
     },
     {
       "bytes": 22613,
       "path": "effects/classicNoisedeck/glitch.js",
       "sha256": "5db94bc02d6a89d3c921c6ae0f3cc654f3fded9ca3389089c881c0a4e06f7669",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/classicNoisedeck/glitch.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/classicNoisedeck/glitch.js"
     },
     {
       "bytes": 22646,
       "path": "effects/classicNoisedeck/lensDistortion.js",
       "sha256": "78c2932f5e4cd4a969d0184c9189f7d49dc5227446b5ac16f53d1c3904dbd58d",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/classicNoisedeck/lensDistortion.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/classicNoisedeck/lensDistortion.js"
     },
     {
       "bytes": 47338,
       "path": "effects/classicNoisedeck/shapeMixer.js",
       "sha256": "0da34c6c492bf4b18dc87bc02b5c533c83c2abac29ce02a509e92ee75fc09eb3",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/classicNoisedeck/shapeMixer.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/classicNoisedeck/shapeMixer.js"
     },
     {
       "bytes": 42648,
       "path": "effects/classicNoisedeck/shapes3d.js",
       "sha256": "1a12315910b0a0f1ae71461b6dde1a5d1945619e0ee6c01e89ba43820fdf297c",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/classicNoisedeck/shapes3d.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/classicNoisedeck/shapes3d.js"
     },
     {
       "bytes": 12929,
       "path": "effects/filter/adjust.js",
       "sha256": "134e0d8c793809c5cc95aec195820a50c752304c3c222ff58c1d32c1d0c8ec80",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/adjust.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/adjust.js"
     },
     {
       "bytes": 13371,
       "path": "effects/filter/bloom.js",
       "sha256": "d60fb164ed01f716d6732d1db1aa6bdc59457609ede798f72498323ec5b6f1e2",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/bloom.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/bloom.js"
     },
     {
       "bytes": 8225,
       "path": "effects/filter/blur.js",
       "sha256": "1998e6a6ca2d3c3cb6dc3c49a5cbd519ee2ec1e2c3f3123798cc291dab84c9df",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/blur.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/blur.js"
     },
     {
       "bytes": 9200,
       "path": "effects/filter/bulge.js",
       "sha256": "8d09bbd4326827e14a7668cf86de3615ea9c7a0e73826fee728670b9b8359524",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/bulge.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/bulge.js"
     },
     {
       "bytes": 18143,
       "path": "effects/filter/celShading.js",
       "sha256": "db9ac2fd934e89469491e1467ee83bd29d2a657038eaa65e834a395247045c55",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/celShading.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/celShading.js"
     },
     {
       "bytes": 33684,
       "path": "effects/filter/cellRefract.js",
       "sha256": "f59e72746ba7f745df2b7fae752082e0eccab258ebe211561cbc1481e7de59d0",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/cellRefract.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/cellRefract.js"
     },
     {
       "bytes": 4832,
       "path": "effects/filter/channel.js",
       "sha256": "8aa01f98c58b7a4c3d91f6f6f0644979c8db53d238011c70818b7662525a97f7",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/channel.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/channel.js"
     },
     {
       "bytes": 6598,
       "path": "effects/filter/chroma.js",
       "sha256": "fd97206bfc643b94b1a7c6f5fd184354c812e434ddc5cb6e33bd8d3a14dc8044",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/chroma.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/chroma.js"
     },
     {
       "bytes": 7433,
       "path": "effects/filter/chromaticAberration.js",
       "sha256": "e5e29d936bdc5f4ffda5992971733b3157ec353e8d58102f4b7ba812a1f40005",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/chromaticAberration.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/chromaticAberration.js"
     },
     {
       "bytes": 17275,
       "path": "effects/filter/chrome.js",
       "sha256": "1867ee87d37395dbf1381a36edfac0466024f51fab875368b8fc1934454aa857",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/chrome.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/chrome.js"
     },
     {
       "bytes": 12497,
       "path": "effects/filter/clouds.js",
       "sha256": "4c2fd7cdd567bc9fc036e75014bf4ed3cb1c96f274d22fb0010c0490a18b6bc7",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/clouds.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/clouds.js"
     },
     {
       "bytes": 8181,
       "path": "effects/filter/colorReplace.js",
       "sha256": "a2354ab433f2d88122ad3bfd47926c8bc10fc370c037be0de639e7226fc8db57",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/colorReplace.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/colorReplace.js"
     },
     {
       "bytes": 13945,
       "path": "effects/filter/convolutionFeedback.js",
       "sha256": "83a38cbc9425ccaa0fb1421baa5e340c238e1d68b6a9f477c60a170aa9f728a5",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/convolutionFeedback.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/convolutionFeedback.js"
     },
     {
       "bytes": 20878,
       "path": "effects/filter/corrupt.js",
       "sha256": "b26c2b98c60a4b519557ce65c8d169872978cb9cbd767b240948062c0878a826",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/corrupt.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/corrupt.js"
     },
     {
       "bytes": 22578,
       "path": "effects/filter/craquelure.js",
       "sha256": "97c27d7f277f94b82f78abf53fce7a2a739e87035db87d18e19884050c74f925",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/craquelure.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/craquelure.js"
     },
     {
       "bytes": 45446,
       "path": "effects/filter/crt.js",
       "sha256": "79dce4beba31f7d003b4d243241c67b78b060f0e6407fb1b9dc163bb13699eb6",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/crt.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/crt.js"
     },
     {
       "bytes": 29367,
       "path": "effects/filter/degauss.js",
       "sha256": "07431cd66b86eff2815e10468ac21c7b8748f3c21905587d0afcad3c09e69574",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/degauss.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/degauss.js"
     },
     {
       "bytes": 5755,
       "path": "effects/filter/deriv.js",
       "sha256": "4a644c5afc81c165f4df8f0b1067a65da2e0020d5bc3dbe566f68543834693a2",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/deriv.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/deriv.js"
     },
     {
       "bytes": 6445,
       "path": "effects/filter/directionalBlur.js",
       "sha256": "492cdf52b9932a7d71cd3ceceda7aa6acc124ec8095ff771cb3b884c88a70d72",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/directionalBlur.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/directionalBlur.js"
     },
     {
       "bytes": 46367,
       "path": "effects/filter/dither.js",
       "sha256": "1b7717b59dd1de255322b09b0c92df9b851ca3a2215dba9fbb790342cddab14e",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/dither.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/dither.js"
     },
     {
       "bytes": 19425,
       "path": "effects/filter/edge.js",
       "sha256": "15338333fbbc9e7e2be6d2ef274e9feecbaa48db9b1ad605f25153e215244901",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/edge.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/edge.js"
     },
     {
       "bytes": 15759,
       "path": "effects/filter/emboss.js",
       "sha256": "abf542712e4d9c8cfc2416cd4007e82fbffa923f0e24433a550d6a232cff3c91",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/emboss.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/emboss.js"
     },
     {
       "bytes": 36714,
       "path": "effects/filter/extrude.js",
       "sha256": "fda15d2d84120045f0f38571ea4398cdf1ff69d4ca0229bd935b064f8469c277",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/extrude.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/extrude.js"
     },
     {
       "bytes": 32881,
       "path": "effects/filter/feedback.js",
       "sha256": "ea1b34d4bc52b6d8980cd22ae6392825054ce5b20e327b2ab3027acc8dfed510",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/feedback.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/feedback.js"
     },
     {
       "bytes": 9545,
       "path": "effects/filter/fibers.js",
       "sha256": "3cf12cf1c62147de9b5ca001ee389bd2aa300105d604d15e4c99199cff10ad09",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/fibers.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/fibers.js"
     },
     {
       "bytes": 9022,
       "path": "effects/filter/flipMirror.js",
       "sha256": "e4b6061cfe0669999e0e0d02e4829835c7ae45610c09026eeda820967990b02f",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/flipMirror.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/flipMirror.js"
     },
     {
       "bytes": 12676,
       "path": "effects/filter/fxaa.js",
       "sha256": "088aa5245470e45c232670dc7ed8ba6cffc60d9d26e18d9b7a27c699303b2513",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/fxaa.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/fxaa.js"
     },
     {
       "bytes": 10330,
       "path": "effects/filter/glowingEdge.js",
       "sha256": "f419cee3ad0394966bdd2c4f2c6e4cbe63286885446dc8ec348c98d13f99f2f9",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/glowingEdge.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/glowingEdge.js"
     },
     {
       "bytes": 18571,
       "path": "effects/filter/glyphMap.js",
       "sha256": "50c8254cda1d6272b08aa6c3d16d32c3d181a1b87b547df725b7644d1e08d275",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/glyphMap.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/glyphMap.js"
     },
     {
       "bytes": 82671,
       "path": "effects/filter/grade.js",
       "sha256": "51afd22174fb4545fc7ed2e9642de2f5d14af33f8029945f4223c77628b1d15f",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/grade.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/grade.js"
     },
     {
       "bytes": 22560,
       "path": "effects/filter/grain.js",
       "sha256": "0f6fc2f0958d49a8cac7ca1162cbf673ee8afa59aa3375a68257893d0ad1250b",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/grain.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/grain.js"
     },
     {
       "bytes": 15875,
       "path": "effects/filter/grime.js",
       "sha256": "6e6cd1a83d653da42f108ed2086d44427a49af0baad42dfb108bed01c4ff9a2c",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/grime.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/grime.js"
     },
     {
       "bytes": 23408,
       "path": "effects/filter/halftone.js",
       "sha256": "521b243debff963eff717f10092e0a7ae508eff8062a7906773b56d89286f7bb",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/halftone.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/halftone.js"
     },
     {
       "bytes": 25408,
       "path": "effects/filter/hatch.js",
       "sha256": "20ef1b78e51ff2a209d15c4c33412bca2736cb6a55bd722b88fb6240d73b382a",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/hatch.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/hatch.js"
     },
     {
       "bytes": 10086,
       "path": "effects/filter/highPass.js",
       "sha256": "cf6b5d0a29dba273875522d4eec23dc49df59132bc6d8e8a67765b6dea986ef5",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/highPass.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/highPass.js"
     },
     {
       "bytes": 32336,
       "path": "effects/filter/historicPalette.js",
       "sha256": "8e36e5a488198fbbdcb970780dcf70c49d45fbd7a1de01972eee994391f3cb7e",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/historicPalette.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/historicPalette.js"
     },
     {
       "bytes": 5308,
       "path": "effects/filter/invert.js",
       "sha256": "714f6f85066de09ca65099932122ad5824e38babb184787033caae9e20a86c7d",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/invert.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/invert.js"
     },
     {
       "bytes": 57578,
       "path": "effects/filter/kaleido.js",
       "sha256": "c849657f8d0c7a6592295a742892953c43985b02ef02e7089d8af2a0ed78a46a",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/kaleido.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/kaleido.js"
     },
     {
       "bytes": 10842,
       "path": "effects/filter/lens.js",
       "sha256": "9b52f06b99378bd4114a95e71c373f36c6f1feb6a623af85817c0423e2da57a7",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/lens.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/lens.js"
     },
     {
       "bytes": 26161,
       "path": "effects/filter/lensFlare.js",
       "sha256": "9a9e3ce5ab0728d7b31a01d10f6d78fe5b2a9ff3af4a813000c1b67946851790",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/lensFlare.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/lensFlare.js"
     },
     {
       "bytes": 13117,
       "path": "effects/filter/lensWarp.js",
       "sha256": "981f53888ecff4c08e03dd0f4da4dee559b7d50a5907c321365c3dc8b4f87a74",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/lensWarp.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/lensWarp.js"
     },
     {
       "bytes": 14930,
       "path": "effects/filter/lightLeak.js",
       "sha256": "1c57fef7ab52d8aa9e942064234fb00bf4f90559f021329e48f33a799cf161ad",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/lightLeak.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/lightLeak.js"
     },
     {
       "bytes": 18838,
       "path": "effects/filter/lighting.js",
       "sha256": "20cb214940bc29c9ce3ed99f523f7e97e44251005a3d20cb40a9ca0b6274fead",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/lighting.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/lighting.js"
     },
     {
       "bytes": 23828,
       "path": "effects/filter/lowPoly.js",
       "sha256": "632225b39d2a06748a617c85d294dc38a07bc6d0e8952b222f55982ea0aa1058",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/lowPoly.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/lowPoly.js"
     },
     {
       "bytes": 11849,
       "path": "effects/filter/median.js",
       "sha256": "78d8147fd825be38c02665ad97da61fed6502c652c514b6cf1a2398bea1d016d",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/median.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/median.js"
     },
     {
       "bytes": 12010,
       "path": "effects/filter/morphology.js",
       "sha256": "c60466dd10687594092d0b20f9d3466b4eb115b9c68783b42b30a5af1ee2462c",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/morphology.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/morphology.js"
     },
     {
       "bytes": 28093,
       "path": "effects/filter/mosaicTiles.js",
       "sha256": "da624eda49af4fd29a4e75657817357fe973ce68ae38f04b37eba5a39ab0baac",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/mosaicTiles.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/mosaicTiles.js"
     },
     {
       "bytes": 6688,
       "path": "effects/filter/motionBlur.js",
       "sha256": "eac6fcc97fab96b052713174674223420f083935f9de0b80b9c31d3200cb3bc3",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/motionBlur.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/motionBlur.js"
     },
     {
       "bytes": 11792,
       "path": "effects/filter/normalMap.js",
       "sha256": "52da9c24e4e81d566889b50eda57c9a458b88e924a025f9e441abdaafd864914",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/normalMap.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/normalMap.js"
     },
     {
       "bytes": 13204,
       "path": "effects/filter/normalize.js",
       "sha256": "be4e3ad01bc4f7dde8e9b6dce3ea4059614fcb47cac9e71b80c4fa4f90ba256d",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/normalize.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/normalize.js"
     },
     {
       "bytes": 14957,
       "path": "effects/filter/octaveWarp.js",
       "sha256": "923c4080a43c1c255ebc84fd75d7e2e5e352c43cfab6e35eb2aaadf451a10abb",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/octaveWarp.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/octaveWarp.js"
     },
     {
       "bytes": 30926,
       "path": "effects/filter/oilPaint.js",
       "sha256": "35f1dee0e5a857e41cd3aa82f9647b5fcc7c7a58aafa8eb83285dc2ab5cdf1ca",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/oilPaint.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/oilPaint.js"
     },
     {
       "bytes": 17561,
       "path": "effects/filter/osd.js",
       "sha256": "f30d4f83b78d4cdaa4456917577f3e8a4041c39be77c1ba487f81f795788b067",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/osd.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/osd.js"
     },
     {
       "bytes": 15019,
       "path": "effects/filter/outline.js",
       "sha256": "a01cfdfc25ba6f024b0f3130657f24f5c70fa4ca357376ba99307951e395e12c",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/outline.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/outline.js"
     },
     {
       "bytes": 33457,
       "path": "effects/filter/palette.js",
       "sha256": "e54de04382b0acc2889d6f52c5bfb40cf12baaf5dfe71543d24619826ef92b29",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/palette.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/palette.js"
     },
     {
       "bytes": 10038,
       "path": "effects/filter/parallax.js",
       "sha256": "3ce5c773e4a3819a1ad0da6fdf5f6db0439645b20f48169aca2bac800a1f0cc7",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/parallax.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/parallax.js"
     },
     {
       "bytes": 22073,
       "path": "effects/filter/patchwork.js",
       "sha256": "701399c5096c72786a47a44b07ee43f02ae64c2e47c9789eb5a7b4fc9a5d1acd",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/patchwork.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/patchwork.js"
     },
     {
       "bytes": 14396,
       "path": "effects/filter/photocopy.js",
       "sha256": "f5fcc0a39d43d2f05d500fb27395db659998a4b12a769d832c8cd95c2b109848",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/photocopy.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/photocopy.js"
     },
     {
       "bytes": 9030,
       "path": "effects/filter/pinch.js",
       "sha256": "726c6e74889314e6e80ede9519d71313d2cd9516cb74b4c4301fbc6fc16f5a1e",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/pinch.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/pinch.js"
     },
     {
       "bytes": 24760,
       "path": "effects/filter/pixelSort.js",
       "sha256": "cee5199bf99cc86b67f1d13e84c0625dd211fd023578e885140541c98616a8ba",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/pixelSort.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/pixelSort.js"
     },
     {
       "bytes": 6246,
       "path": "effects/filter/pixels.js",
       "sha256": "597d2d8cf8fc40d2250df3b342034ac2e00fc54a58e470c42b15a787c0bf2581",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/pixels.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/pixels.js"
     },
     {
       "bytes": 16965,
       "path": "effects/filter/plasticWrap.js",
       "sha256": "e383f520e486131a749395e96615b58f96a804c8bbcc0b5e1a1a5ebd12a5fc14",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/plasticWrap.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/plasticWrap.js"
     },
     {
       "bytes": 8608,
       "path": "effects/filter/polar.js",
       "sha256": "0e2091a48baf0cef17fc5e4793303a124921c98eefb139ce7be6f32abf7f31a0",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/polar.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/polar.js"
     },
     {
       "bytes": 16974,
       "path": "effects/filter/pondRipples.js",
       "sha256": "4c707fdcf824e88a9c93dc3c4577934b838e246eec91d5ad054808662fdcfb05",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/pondRipples.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/pondRipples.js"
     },
     {
       "bytes": 8990,
       "path": "effects/filter/posterize.js",
       "sha256": "a9b5eaf5c9a0b1376182bd8fda4da1dfb0d873e029e5faf3dae037b183f26074",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/posterize.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/posterize.js"
     },
     {
       "bytes": 12602,
       "path": "effects/filter/prismaticAberration.js",
       "sha256": "228670f5da73a00850162acedab9b08498e016b0ef7b53ee43a9b7f01694cad2",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/prismaticAberration.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/prismaticAberration.js"
     },
     {
       "bytes": 21094,
       "path": "effects/filter/refract.js",
       "sha256": "fbff374ec8b058d89d4bbe08fcaaf1eee18be9baeb320243c6d2e630862c9ea7",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/refract.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/refract.js"
     },
     {
       "bytes": 17109,
       "path": "effects/filter/reindex.js",
       "sha256": "2f08d18b810f835e446bcd168e366944efa17d9714b22927adde597e4544e1b2",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/reindex.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/reindex.js"
     },
     {
       "bytes": 21675,
       "path": "effects/filter/relief.js",
       "sha256": "51f10cbb3bd0d29403b53e95b8ef36c8c74170e3acf303179c5df1cc9509073d",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/relief.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/relief.js"
     },
     {
       "bytes": 6234,
       "path": "effects/filter/repeat.js",
       "sha256": "382443e135f2580c383213789c8d51a4d17449be35046fb56374083c3c762360",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/repeat.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/repeat.js"
     },
     {
       "bytes": 8344,
       "path": "effects/filter/reverb.js",
       "sha256": "f5094eac2074f62373bb0327615ea7891705a47f39e212de11b698c0cd3d3ecd",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/reverb.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/reverb.js"
     },
     {
       "bytes": 5540,
       "path": "effects/filter/ridge.js",
       "sha256": "97505dfe01153159ad91cb32d2a15a19e8cfe5729abd7d18ed5b12f4bfffe2c5",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/ridge.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/ridge.js"
     },
     {
       "bytes": 6662,
       "path": "effects/filter/rotate.js",
       "sha256": "1de60fb459d3898f89e80426b59a77616e87396c58fe5c2cef526108ee6cef1c",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/rotate.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/rotate.js"
     },
     {
       "bytes": 6418,
       "path": "effects/filter/scale.js",
       "sha256": "f49ffa78fb4b27b7f855c7e9d76a6f208747e13b29f45938742bdf87308da84b",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/scale.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/scale.js"
     },
     {
       "bytes": 30738,
       "path": "effects/filter/scanlineError.js",
       "sha256": "b7ae214dd988944671682c34de11c1c7ad8230572c16189962d9e60718b9605b",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/scanlineError.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/scanlineError.js"
     },
     {
       "bytes": 18200,
       "path": "effects/filter/scatter.js",
       "sha256": "8c34a54f9eb0fbb9bdca2c7b4bf5ab4975c9d95a1af23cd6ffc623b5ff876fe1",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/scatter.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/scatter.js"
     },
     {
       "bytes": 7738,
       "path": "effects/filter/scratches.js",
       "sha256": "6e98b31f08edec224d4b2ebf11b07123b0fce05445d8e59719d6c524ade5df20",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/scratches.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/scratches.js"
     },
     {
       "bytes": 6054,
       "path": "effects/filter/scroll.js",
       "sha256": "f336dca5227a8f9ecc03716a523c302326821c4fc6b0bfae51a78aff6bd9ea0b",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/scroll.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/scroll.js"
     },
     {
       "bytes": 7243,
       "path": "effects/filter/seamless.js",
       "sha256": "e4c5d6f4611f00e902d8732c642cd2db49a92504791d28571ba87e627728cf19",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/seamless.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/seamless.js"
     },
     {
       "bytes": 6612,
       "path": "effects/filter/sharpen.js",
       "sha256": "41a861094c18a9e32f973ca1f6db057d537ea64a64345f78f961af922ce27861",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/sharpen.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/sharpen.js"
     },
     {
       "bytes": 6205,
       "path": "effects/filter/simpleAberration.js",
       "sha256": "9f9f7accfb9d7590af055df316bef3c1ac207bb733deeca59005bcaa943fb384",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/simpleAberration.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/simpleAberration.js"
     },
     {
       "bytes": 5589,
       "path": "effects/filter/sine.js",
       "sha256": "5fd3e3fb36bb5d5728ce8bc3460d9c7d860d83ea48a10a767ac11768e894e28a",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/sine.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/sine.js"
     },
     {
       "bytes": 7297,
       "path": "effects/filter/skew.js",
       "sha256": "729d0a232ffc9a4627e7d762f02a18e51ad4128351512cce4f928a9a60c0cb17",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/skew.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/skew.js"
     },
     {
       "bytes": 23821,
       "path": "effects/filter/smooth.js",
       "sha256": "6ed776d558eff28f2d5f8b9a9c1450876e34b73d570fd7b0e2403f312f6e6072",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/smooth.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/smooth.js"
     },
     {
       "bytes": 4760,
       "path": "effects/filter/smoothstep.js",
       "sha256": "3f2350f5394d4c6640904ef3db14979eacfc25d309a85281067e10691214b4e2",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/smoothstep.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/smoothstep.js"
     },
     {
       "bytes": 10314,
       "path": "effects/filter/snow.js",
       "sha256": "a424fc52d3e7ad6fa1f15c0598c89bf74f0676b3e6e72941eecc604c53afb913",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/snow.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/snow.js"
     },
     {
       "bytes": 7498,
       "path": "effects/filter/sobel.js",
       "sha256": "8fe5be20b511cd7339a455118896a683ead886556937b92c83c14f56dd09e1bd",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/sobel.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/sobel.js"
     },
     {
       "bytes": 20613,
       "path": "effects/filter/spatter.js",
       "sha256": "0b1c5eac18c3fb6371f7b1047db75349d943ead76e10f199b937df0263548ee0",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/spatter.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/spatter.js"
     },
     {
       "bytes": 9718,
       "path": "effects/filter/spinBlur.js",
       "sha256": "c0d25aeb0eab6697e2a722d32a8bb76a60b5bde54dd2bf4b22a7cbf4c9846565",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/spinBlur.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/spinBlur.js"
     },
     {
       "bytes": 10361,
       "path": "effects/filter/spiral.js",
       "sha256": "141fe63a864f88e227a4f69ce38779f01c94334779fcd76d0dabdd2c1b09eac8",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/spiral.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/spiral.js"
     },
     {
       "bytes": 12248,
       "path": "effects/filter/spookyTicker.js",
       "sha256": "3d138ab7c0d4795eb4bcda9bc1d4fbe372709370ea7ce381871a2c6df3fd3165",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/spookyTicker.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/spookyTicker.js"
     },
     {
       "bytes": 16749,
       "path": "effects/filter/stamp.js",
       "sha256": "2c754d90769e9950eae06e8112ebab976d975ec7968597a49a610a69653e279e",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/stamp.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/stamp.js"
     },
     {
       "bytes": 4973,
       "path": "effects/filter/step.js",
       "sha256": "af7facec3cda4a3e0493986cb18a1cc5a5dd4e4bd5bee7315a87c3ddb3d996f7",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/step.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/step.js"
     },
     {
       "bytes": 25192,
       "path": "effects/filter/stipple.js",
       "sha256": "32fb58d50d9ca63b3347bafeffb3eaa11dbbd39703c5b409904d36187dc10305",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/stipple.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/stipple.js"
     },
     {
       "bytes": 8015,
       "path": "effects/filter/strayHair.js",
       "sha256": "d208093b1e9835659b3ba813972aa59035f79a76ab186e261177cec3657145ba",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/strayHair.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/strayHair.js"
     },
     {
       "bytes": 38053,
       "path": "effects/filter/strokes.js",
       "sha256": "8ba6044400aac0dc573e91caf617a6b560776461e46df0f0f021d95242bb0cb2",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/strokes.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/strokes.js"
     },
     {
       "bytes": 12349,
       "path": "effects/filter/temporalAberration.js",
       "sha256": "e771f942742061625400938687af184efc96683b4cf77a490d41d19bca44ceb9",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/temporalAberration.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/temporalAberration.js"
     },
     {
       "bytes": 33154,
       "path": "effects/filter/tetraColorArray.js",
       "sha256": "ffaadc2b69835f28dadba5c53552c55e42cf6d2f87339e6227ed7a07210862aa",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/tetraColorArray.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/tetraColorArray.js"
     },
     {
       "bytes": 20291,
       "path": "effects/filter/tetraCosine.js",
       "sha256": "c4714590b691bbc5d077cfe1843d2181d24e3a8523fc11c6eacecd66fa46bb75",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/tetraCosine.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/tetraCosine.js"
     },
     {
       "bytes": 9052,
       "path": "effects/filter/text.js",
       "sha256": "7f44c40db337554f9c08c7d4382e398f6757312caa51724655f3f2247bd9353f",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/text.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/text.js"
     },
     {
       "bytes": 36462,
       "path": "effects/filter/texture.js",
       "sha256": "b30b0a835427281f9f1cdecb219cb61d4f0fa4c0954f2e3b9d37045128ccac7a",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/texture.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/texture.js"
     },
     {
       "bytes": 4445,
       "path": "effects/filter/threshold.js",
       "sha256": "c3efcb416ca9080ba71be3ce6e4a9a2bf61fca3add9a9de1991e4638f937b1df",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/threshold.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/threshold.js"
     },
     {
       "bytes": 12676,
       "path": "effects/filter/tile.js",
       "sha256": "33a335580b90838b5a7605e750a667cc2ff448364fb9fb79ef89e75d451e8a53",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/tile.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/tile.js"
     },
     {
       "bytes": 8236,
       "path": "effects/filter/tint.js",
       "sha256": "14490844281727bcc7add6b56b1b1116fad1d43c50091e9a43ab6c1891a96636",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/tint.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/tint.js"
     },
     {
       "bytes": 5198,
       "path": "effects/filter/translate.js",
       "sha256": "af5f8b39bedcd958a22c841212584ae37ec275db5e2bb1562b16848daf2c95f9",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/translate.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/translate.js"
     },
     {
       "bytes": 10953,
       "path": "effects/filter/tunnel.js",
       "sha256": "ceec4f1974764e5b3cd12b2a1f08b6696994b01b8958ae55f40b25db36d29831",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/tunnel.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/tunnel.js"
     },
     {
       "bytes": 9891,
       "path": "effects/filter/unsharpMask.js",
       "sha256": "665b99f114f4b68a83e2fc6549f361371eac62e5c681335dad9538adf2eba6f9",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/unsharpMask.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/unsharpMask.js"
     },
     {
       "bytes": 8508,
       "path": "effects/filter/vaseline.js",
       "sha256": "d717e31440cf41e6c496e03a94139c61e333e7e58ea3a0e5b4ab6cb8704603b3",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/vaseline.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/vaseline.js"
     },
     {
       "bytes": 6381,
       "path": "effects/filter/vignette.js",
       "sha256": "facf88835ee6b2ff72bc798a851ff7171da6abd5e8d5b8c9729d37c81d7f509e",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/vignette.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/vignette.js"
     },
     {
       "bytes": 10905,
       "path": "effects/filter/warp.js",
       "sha256": "388d253539b375247a8b9a676cb66d2111bc83c78b891d82b607806b9b1b3a58",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/warp.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/warp.js"
     },
     {
       "bytes": 19516,
       "path": "effects/filter/watercolor.js",
       "sha256": "89ff2f5031cee00c1c63a7fdf39e610c0bf2c793570292e93598b0f1cfa53581",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/watercolor.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/watercolor.js"
     },
     {
       "bytes": 9905,
       "path": "effects/filter/waves.js",
       "sha256": "2f9bbdaea24e796e8919652fd720ac824fe828a5a6a31948d6dcac88a996ee06",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/waves.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/waves.js"
     },
     {
       "bytes": 11109,
       "path": "effects/filter/wind.js",
       "sha256": "f9f340ea71125bd00a27810c85d12697adb369756c4d233b8314ece89ceb4667",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/wind.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/wind.js"
     },
     {
       "bytes": 10556,
       "path": "effects/filter/wobble.js",
       "sha256": "9c8a6c91abc9dab33d42f16997a0007a0c90111d99a5975457258d85f8b02d4a",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/wobble.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/wobble.js"
     },
     {
       "bytes": 14017,
       "path": "effects/filter/wormhole.js",
       "sha256": "f2c1b1e114deaddfb6d886eacb15c0b320c386b9b1e55f68754dae9039565deb",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/wormhole.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/wormhole.js"
     },
     {
       "bytes": 6520,
       "path": "effects/filter/zoomBlur.js",
       "sha256": "366047862ee36144d4958e631303efdd4ba63e4e5f140ad7144d39aa8ac7b5b7",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter/zoomBlur.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter/zoomBlur.js"
     },
     {
       "bytes": 35413,
       "path": "effects/filter3d/flow3d.js",
       "sha256": "506e86d59f723201144da8c5755cff4821ae5d43a681c7cf986385dc5bc3e232",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter3d/flow3d.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter3d/flow3d.js"
     },
     {
       "bytes": 34380,
       "path": "effects/filter3d/palette3d.js",
       "sha256": "4ae425b0a830af3d84f234c5288a1469d04b24fe2ca9e4394a3624025322bf49",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/filter3d/palette3d.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/filter3d/palette3d.js"
     },
     {
       "bytes": 56617,
       "path": "effects/manifest.json",
       "sha256": "62283e722b4d914b2b66701b737f728eea37555003403bce8d1c636237419f5e",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/manifest.json"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/manifest.json"
     },
     {
       "bytes": 7314,
       "path": "effects/mixer/alphaMask.js",
       "sha256": "96009dbc3c08137f4b0fd0f535e59c199478728bb968d43271ce87e1f4091039",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/mixer/alphaMask.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/mixer/alphaMask.js"
     },
     {
       "bytes": 8121,
       "path": "effects/mixer/applyMode.js",
       "sha256": "c0a6b31cfd9d73ca669b4ed6dba274c08adedba2e61a11ed0b5182848cad66e0",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/mixer/applyMode.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/mixer/applyMode.js"
     },
     {
       "bytes": 13021,
       "path": "effects/mixer/blendMode.js",
       "sha256": "a60dfe35b743e70588195c9c14f3fb1f109395369966cf8226013201a6c10750",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/mixer/blendMode.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/mixer/blendMode.js"
     },
     {
       "bytes": 14173,
       "path": "effects/mixer/cellSplit.js",
       "sha256": "60c334e5cfc793a5e3ff68f54fbafd57efc0ffd4d0c113e9bf150120b61533bf",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/mixer/cellSplit.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/mixer/cellSplit.js"
     },
     {
       "bytes": 14809,
       "path": "effects/mixer/centerMask.js",
       "sha256": "023ced92c3e4079f108585d8de082c382ea2de21b8cd4ae6d43199931cf18a19",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/mixer/centerMask.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/mixer/centerMask.js"
     },
     {
       "bytes": 6679,
       "path": "effects/mixer/channelCombine.js",
       "sha256": "987064bb258932d243f97a6cf5ad3860d38efb170d99e872f0db0c73b9763927",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/mixer/channelCombine.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/mixer/channelCombine.js"
     },
     {
       "bytes": 26036,
       "path": "effects/mixer/coalesce.js",
       "sha256": "4e9661a718032621ced85ef70d5ea87f2f656e4eef5da6938fb683d9b1435762",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/mixer/coalesce.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/mixer/coalesce.js"
     },
     {
       "bytes": 16835,
       "path": "effects/mixer/composite.js",
       "sha256": "6462f41da75eba4568ac9ff13395ee61ff5c49a1053b22aa15469281f8c534b3",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/mixer/composite.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/mixer/composite.js"
     },
     {
       "bytes": 24466,
       "path": "effects/mixer/distortion.js",
       "sha256": "cd94f7efea035d2be3c522bda8dc8f37216151f226de819338decebf37233348",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/mixer/distortion.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/mixer/distortion.js"
     },
     {
       "bytes": 10280,
       "path": "effects/mixer/focusBlur.js",
       "sha256": "889af15c7b95d4078f8d6ecca5f67fc9c701ab9ed08438a70f49198367a781c6",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/mixer/focusBlur.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/mixer/focusBlur.js"
     },
     {
       "bytes": 15849,
       "path": "effects/mixer/mashup.js",
       "sha256": "cb776c04de62fc907d3192ecf94f64a0572648b868c8db376130967dfffc310d",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/mixer/mashup.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/mixer/mashup.js"
     },
     {
       "bytes": 17484,
       "path": "effects/mixer/patternMix.js",
       "sha256": "6e4355c7f65fcc6f3012bf28308d28c23d4e5db4b216334d4b9272a0d83d8e16",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/mixer/patternMix.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/mixer/patternMix.js"
     },
     {
       "bytes": 15376,
       "path": "effects/mixer/shadow.js",
       "sha256": "9c8711c8db412f05845c8d3ca9f9fb68a7993929309d2f06f5f6070ac8726948",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/mixer/shadow.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/mixer/shadow.js"
     },
     {
       "bytes": 13971,
       "path": "effects/mixer/shapeMask.js",
       "sha256": "1bd8a1bdc8feb9ec0fd8bddf451eb88f770785e36a50c5f5ecc3efb239db4100",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/mixer/shapeMask.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/mixer/shapeMask.js"
     },
     {
       "bytes": 9237,
       "path": "effects/mixer/split.js",
       "sha256": "4ea7186f8f00f5aca23843906c8f1afaf9a1451dcc34d0bc322ced35c160932a",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/mixer/split.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/mixer/split.js"
     },
     {
       "bytes": 12972,
       "path": "effects/mixer/thresholdMix.js",
       "sha256": "f88037e74804803329d9f4809c819cbbed61ee37a3fbb10b78278ec624be8e11",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/mixer/thresholdMix.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/mixer/thresholdMix.js"
     },
     {
       "bytes": 9572,
       "path": "effects/mixer/uvRemap.js",
       "sha256": "799ddf9122b9ab1d733b97559da88314080f325c5e61e1b6645f2962bdbe970c",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/mixer/uvRemap.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/mixer/uvRemap.js"
     },
     {
       "bytes": 18222,
       "path": "effects/points/attractor.js",
       "sha256": "563a133d7e205743e2a2ebadd81dc08b8cf6662763252c981dd309801059d0af",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/points/attractor.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/points/attractor.js"
     },
     {
       "bytes": 20841,
       "path": "effects/points/buddhabrot.js",
       "sha256": "514f9f675899ecf20a8bfa424fc82ca9d5871e12d929efbe46df3421b8b53b67",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/points/buddhabrot.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/points/buddhabrot.js"
     },
     {
       "bytes": 32397,
       "path": "effects/points/dla.js",
       "sha256": "3c525365e3db9f695aa51c91a08ccf2b5d3b2254e6edc697d3eb64c874f8a44b",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/points/dla.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/points/dla.js"
     },
     {
       "bytes": 29070,
       "path": "effects/points/flock.js",
       "sha256": "2431174bdf91c2703c482bf815c2075e9430b46891803cf5ce50dfbebc9d4e84",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/points/flock.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/points/flock.js"
     },
     {
       "bytes": 20939,
       "path": "effects/points/flow.js",
       "sha256": "8ebcc5d78fc7c23ab8bb7428370c256747243c2ef5edfa816281a7a3c5a405b6",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/points/flow.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/points/flow.js"
     },
     {
       "bytes": 11710,
       "path": "effects/points/heightGrid.js",
       "sha256": "1a115a8ee4237a1f34ef7339af1f5c0d3d178f464c8afc09e92c427e2a29e379",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/points/heightGrid.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/points/heightGrid.js"
     },
     {
       "bytes": 21644,
       "path": "effects/points/hydraulic.js",
       "sha256": "ab01fed4a00cab2b1b0d8ac6b9735813d8aa7d86f30999f61309c7cc891a668d",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/points/hydraulic.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/points/hydraulic.js"
     },
     {
       "bytes": 24989,
       "path": "effects/points/lenia.js",
       "sha256": "a5a66030c1c3cccc8cb7f9fd2d578c8980a5e1cd88e9877c219f9dae4ed37518",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/points/lenia.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/points/lenia.js"
     },
     {
       "bytes": 33015,
       "path": "effects/points/life.js",
       "sha256": "8b58e80c87f637d4de1705e13e682948eb0ac314e7afcd35d3783bd806e2d8ff",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/points/life.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/points/life.js"
     },
     {
       "bytes": 25335,
       "path": "effects/points/physarum.js",
       "sha256": "e87f99ecb783765bf2c3f45bcc5d3981c75b0fafd17125868beb769eb6181006",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/points/physarum.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/points/physarum.js"
     },
     {
       "bytes": 17065,
       "path": "effects/points/physical.js",
       "sha256": "9ab7f3d9c9c6fa389c9d4ef6e21163fea68c3cab4e3c5d688654925acef35cfd",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/points/physical.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/points/physical.js"
     },
     {
       "bytes": 6017,
       "path": "effects/render/loopBegin.js",
       "sha256": "4674dd37bcd57b5be5b4fee5400de5f2726c4213b0635cdbe51215516d3a5909",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/render/loopBegin.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/render/loopBegin.js"
     },
     {
       "bytes": 4238,
       "path": "effects/render/loopEnd.js",
       "sha256": "d12abc1b4900f21d23575c367cdd1e5803b9e434557f60140fcae99224fc9b95",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/render/loopEnd.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/render/loopEnd.js"
     },
     {
       "bytes": 8651,
       "path": "effects/render/meshLoader.js",
       "sha256": "cf54e261252b249a4d032e7e794b64d83271751ab8e88a0c293b88f760e0f1f3",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/render/meshLoader.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/render/meshLoader.js"
     },
     {
       "bytes": 45311,
       "path": "effects/render/meshRender.js",
       "sha256": "2c97e681f705cc0e227e1ff9827dcebba761da3cc028d0aa72cbe42fb71c41a1",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/render/meshRender.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/render/meshRender.js"
     },
     {
       "bytes": 83859,
       "path": "effects/render/pointsBillboardRender.js",
       "sha256": "3a1b87d5a3da791bca21ac50994a71743226c46a8955eeb1ac4530360c6948c0",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/render/pointsBillboardRender.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/render/pointsBillboardRender.js"
     },
     {
       "bytes": 18601,
       "path": "effects/render/pointsEmit.js",
       "sha256": "90c442c8713ee5119ae3e221a609947b8f660dc5a4b95dd9831b4b669903888c",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/render/pointsEmit.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/render/pointsEmit.js"
     },
     {
       "bytes": 44753,
       "path": "effects/render/pointsRender.js",
       "sha256": "261bdb695215710c2f0aa7fbfdec66f5ba9a66b53a8a6a0bc7457aab2624e985",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/render/pointsRender.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/render/pointsRender.js"
     },
     {
       "bytes": 33261,
       "path": "effects/render/render3d.js",
       "sha256": "5d0844cb5b5da2c111fb33d03890d583acdc77ad93cdf6286702852fda04a210",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/render/render3d.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/render/render3d.js"
     },
     {
       "bytes": 33740,
       "path": "effects/render/renderCubemap3d.js",
       "sha256": "75d9d8f3854690822a4750430311b6088e19032d1777b7f8b79bdd24d1e215d2",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/render/renderCubemap3d.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/render/renderCubemap3d.js"
     },
     {
       "bytes": 14716,
       "path": "effects/render/renderCubemapSurface.js",
       "sha256": "b4c06649ed88e995cda2a5f8bf85622c407b2213c6cf64628c8b0cb2c6a10895",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/render/renderCubemapSurface.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/render/renderCubemapSurface.js"
     },
     {
       "bytes": 64960,
       "path": "effects/render/renderLandscape3d.js",
       "sha256": "c882b26ffceb24b23575a50ad3b588f0b6450f03c8f554bfa0dd340b705428d4",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/render/renderLandscape3d.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/render/renderLandscape3d.js"
     },
     {
       "bytes": 61519,
       "path": "effects/render/renderLit3d.js",
       "sha256": "41f9729b2315b52f2645d377d731afa3b51d3d8c2564242b6b6df22c355830c6",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/render/renderLit3d.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/render/renderLit3d.js"
     },
     {
       "bytes": 13097,
       "path": "effects/synth/bitwise.js",
       "sha256": "1f4eb401f96c7621c98d37d7cdf0d25905aaaf01143e65a4875ab68071d65dc3",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/bitwise.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/bitwise.js"
     },
     {
       "bytes": 13100,
       "path": "effects/synth/cell.js",
       "sha256": "d06664a4fd1ce468f3b42e94fa810a118a6b00cc035eca272943e00ecf2e9503",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/cell.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/cell.js"
     },
     {
       "bytes": 49439,
       "path": "effects/synth/cellularAutomata.js",
       "sha256": "bbacd2f13112b9d9ef490a03a4b400f8af982f6f411750b61b9c48be013d848a",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/cellularAutomata.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/cellularAutomata.js"
     },
     {
       "bytes": 20317,
       "path": "effects/synth/curl.js",
       "sha256": "1748988a956eccdac1f88807327f0b2d381c517e7cf55d0043dd6936a4398b3f",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/curl.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/curl.js"
     },
     {
       "bytes": 13690,
       "path": "effects/synth/gabor.js",
       "sha256": "6c95df763da120f7938443d45310530b1ec203a07fc1ce6ad2c437b01ab180f7",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/gabor.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/gabor.js"
     },
     {
       "bytes": 18801,
       "path": "effects/synth/gradient.js",
       "sha256": "4fc3fabeb4142d4d2a15cf91cdd69c8794f51a4e0f0c61314e1f93b4965edfb2",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/gradient.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/gradient.js"
     },
     {
       "bytes": 34473,
       "path": "effects/synth/julia.js",
       "sha256": "36edffbd6d1ecb6c93474558015c2e25c1bbe4b2cba543caacd12b8d7a5918ee",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/julia.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/julia.js"
     },
     {
       "bytes": 18131,
       "path": "effects/synth/mandala.js",
       "sha256": "2add333b41342d2bb241d12b9fd65c8748c5ba8bbd0afe70cc2487b488bda3e1",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/mandala.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/mandala.js"
     },
     {
       "bytes": 36306,
       "path": "effects/synth/mandelbrot.js",
       "sha256": "389e63fcae5e8b50c2f89c3e0698c73b31c5425f3423d601da53bffa87cafac2",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/mandelbrot.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/mandelbrot.js"
     },
     {
       "bytes": 47944,
       "path": "effects/synth/media.js",
       "sha256": "418dfcc7589433c1d294ed884c63f973d6bc228cb70ffff1968676803d5e91e0",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/media.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/media.js"
     },
     {
       "bytes": 42484,
       "path": "effects/synth/mnca.js",
       "sha256": "1a3fe531d1be9d2d09bd65a45f735adcf497e6aba4f5e9eb69d962fd732e2956",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/mnca.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/mnca.js"
     },
     {
       "bytes": 16507,
       "path": "effects/synth/modPattern.js",
       "sha256": "08ce6df72ed72f87f8b679351f152b7c6ea0b12c44aeca2c2e365b6bff1a8469",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/modPattern.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/modPattern.js"
     },
     {
       "bytes": 44547,
       "path": "effects/synth/navierStokes.js",
       "sha256": "5872ee28b2fc3c89c650bdd542f0bec256c6e3b016ad8fb6b66400519a55e11a",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/navierStokes.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/navierStokes.js"
     },
     {
       "bytes": 29454,
       "path": "effects/synth/newton.js",
       "sha256": "6ec5e5959060447de84032ebaaaa2e12cfc1d2bbda18fc36c02fced678a812f8",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/newton.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/newton.js"
     },
     {
       "bytes": 55679,
       "path": "effects/synth/noise.js",
       "sha256": "0b04a02f0140748d0d261b32d0da45788767ffe7c6c6548c44d3ea9aea935e65",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/noise.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/noise.js"
     },
     {
       "bytes": 13073,
       "path": "effects/synth/osc2d.js",
       "sha256": "342a0db6b5a4c7385993e339eb892d8d32641c6a402df01981428e7a7b765e33",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/osc2d.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/osc2d.js"
     },
     {
       "bytes": 24360,
       "path": "effects/synth/pattern.js",
       "sha256": "ec9794bd0823e23cf769147a0351f69ffd3d703043b9cf47d8ba68181767ce5c",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/pattern.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/pattern.js"
     },
     {
       "bytes": 27244,
       "path": "effects/synth/perlin.js",
       "sha256": "85df70b64fc58e233d557c4d7a27c4882fc7015b57ef6384a7681ec595ca3355",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/perlin.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/perlin.js"
     },
     {
       "bytes": 8584,
       "path": "effects/synth/polygon.js",
       "sha256": "c9492eb38e91e98b33b5c738cc42b461ab48fcb39e064ec33e92e924dade211c",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/polygon.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/polygon.js"
     },
     {
       "bytes": 47072,
       "path": "effects/synth/reactionDiffusion.js",
       "sha256": "8d4b5a9497e9ec845b6225a90a74a2fae19d3825c6f46a961aca8790044e9a59",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/reactionDiffusion.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/reactionDiffusion.js"
     },
     {
       "bytes": 27994,
       "path": "effects/synth/remap.js",
       "sha256": "b76369fd43a4ea78e426ea2af3597a5cd4fd4dc069c949516ce464fb31dd474c",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/remap.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/remap.js"
     },
     {
       "bytes": 9072,
       "path": "effects/synth/roll.js",
       "sha256": "313f345bc5c919f444b4fb724a8d60b4b94c2d0a95efe54fc8981de35ba3c876",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/roll.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/roll.js"
     },
     {
       "bytes": 28215,
       "path": "effects/synth/sacredGeometry.js",
       "sha256": "b02785fef4d6455559c8aa2863dc1ea713d3bd176b9edf67970671143cde27d3",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/sacredGeometry.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/sacredGeometry.js"
     },
     {
       "bytes": 5973,
       "path": "effects/synth/scope.js",
       "sha256": "fc273004242a92f353a669172cfe1acdf4466f349084831afc06a762d61e27e9",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/scope.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/scope.js"
     },
     {
       "bytes": 40050,
       "path": "effects/synth/shape.js",
       "sha256": "4540351fc8eaf74dd64f99af2dbb2a20c049a07ccd4f63b9f2832c218cc696de",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/shape.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/shape.js"
     },
     {
       "bytes": 3842,
       "path": "effects/synth/solid.js",
       "sha256": "2723595a039b48b9466661c4ef88aa77b6cbcd700fde8003782f4a379e105765",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/solid.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/solid.js"
     },
     {
       "bytes": 5940,
       "path": "effects/synth/spectrum.js",
       "sha256": "7ada71cd3ebdaa50c0680a4cce2994c1365f46e38c8035b1d6a167b34736f7a0",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/spectrum.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/spectrum.js"
     },
     {
       "bytes": 24548,
       "path": "effects/synth/subdivide.js",
       "sha256": "7b2862e772e6a89334cd898c54b0adccc38f204c334568a486d1c774abb01b9e",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/subdivide.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/subdivide.js"
     },
     {
       "bytes": 16584,
       "path": "effects/synth/testPattern.js",
       "sha256": "d97eeb234a9c3600a97a695de1b5aae2bfe90329e8f7f2d113c9ac66c1c17a47",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth/testPattern.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth/testPattern.js"
     },
     {
       "bytes": 14489,
       "path": "effects/synth3d/cell3d.js",
       "sha256": "4f0990900584bde5bdc01bd2dcbe28b38ce3014ce7f9595c069741563c8b5a71",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth3d/cell3d.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth3d/cell3d.js"
     },
     {
       "bytes": 24886,
       "path": "effects/synth3d/cellularAutomata3d.js",
       "sha256": "1001e2bb9572d69b1aa5acfb450a734211dca6ea63de5ae3a95bc6a7f76c07bd",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth3d/cellularAutomata3d.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth3d/cellularAutomata3d.js"
     },
     {
       "bytes": 27598,
       "path": "effects/synth3d/flythrough3d.js",
       "sha256": "1f8602d77d00e4a9e89439fda9a3588f0905acd913dc719a60a34ccd940796c4",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth3d/flythrough3d.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth3d/flythrough3d.js"
     },
     {
       "bytes": 22135,
       "path": "effects/synth3d/fractal3d.js",
       "sha256": "b393a98cd526964a79b33fd3f66321a7cf4a8af099ba1e79e65295ad305ca109",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth3d/fractal3d.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth3d/fractal3d.js"
     },
     {
       "bytes": 12983,
       "path": "effects/synth3d/heightmap3d.js",
       "sha256": "2425d5f75c154c08b375e811126c298cf6c249ec7f0c869816c86b33a9260973",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth3d/heightmap3d.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth3d/heightmap3d.js"
     },
     {
       "bytes": 20543,
       "path": "effects/synth3d/noise3d.js",
       "sha256": "1bc91393233051da48051b9ce1d7aa3988572ea66ff9c7aae334f9430d5d86e8",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth3d/noise3d.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth3d/noise3d.js"
     },
     {
       "bytes": 19056,
       "path": "effects/synth3d/reactionDiffusion3d.js",
       "sha256": "54d08bf684ac5013a55a28aa4703ce7d474de02a06b8fa978a5ec01631c5cffe",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth3d/reactionDiffusion3d.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth3d/reactionDiffusion3d.js"
     },
     {
       "bytes": 18884,
       "path": "effects/synth3d/shape3d.js",
       "sha256": "55c9dd844f46559309d9cd726d5d4ee7155e99239827020d89a1c7cc9ed446b8",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth3d/shape3d.js"
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/effects/synth3d/shape3d.js"
     },
     {
-      "bytes": 2311561,
+      "bytes": 2312738,
       "path": "noisemaker-shaders-core.esm.js",
-      "sha256": "fa07eb7083764a6b2bbf5eefd3089dde4d5f43ab98eba662ff32211effefc11d",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.22/noisemaker-shaders-core.esm.js"
+      "sha256": "a8a37139d843b0ba63f5f0e45892c68cd9db68a6ee39261ad0ca284b94e62c08",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.23/noisemaker-shaders-core.esm.js"
     }
   ],
   "coreDerivation": {
     "tool": "tools/lib/stable-core.js",
-    "toolSha256": "c7fd8443a02e8af67daa45ff76f79849462b2dc647216b496f4d01a741007485",
+    "toolSha256": "cbe040cf660189727c543a38591688f11b5be0b0fff87f166228a0f471eeedf7",
     "sources": {
       "release": {
-        "url": "https://shaders.noisedeck.app/2.0.0-pre.22/noisemaker-shaders-core.esm.js",
-        "sha256": "96cedd96d81ebba78dfe2bd441eaa8cfe3f4d8e5b0ea83a9f056ad24e797000b"
+        "url": "https://shaders.noisedeck.app/2.0.0-pre.23/noisemaker-shaders-core.esm.js",
+        "sha256": "be122053db19b847d97aa296e0a8af0c0203db478973f463e2fe20211a0c7dc1"
       }
     }
   }

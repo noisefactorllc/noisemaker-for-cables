@@ -1,5 +1,5 @@
 // Ported from upstream noisemaker's shaders/tests/test_stateful_instances.js
-// (GAP-059, #407, vendored at Build cf95f49c; programs as at 2.0.0-pre.22, 74aae7c5): the expander must give each
+// (GAP-059, #407, vendored at Build cf95f49c; programs as at 2.0.0-pre.23, 50d8877f): the expander must give each
 // stateful effect instance in a chain its own private global_ state texture and
 // its own size parameter, while textures that different effects share (the
 // loop accumulator, mesh buffers) and read-only external uploads keep their

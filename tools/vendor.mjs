@@ -11,7 +11,7 @@ const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const options = {
   cacheRoot: resolve(projectRoot, 'vendor-cache'),
   lockPath: resolve(projectRoot, 'vendor.lock.json'),
-  sourceBaseUrl: 'https://shaders.noisedeck.app/2.0.0-pre.22/',
+  sourceBaseUrl: 'https://shaders.noisedeck.app/2.0.0-pre.23/',
 }
 
 async function derivationRecord() {

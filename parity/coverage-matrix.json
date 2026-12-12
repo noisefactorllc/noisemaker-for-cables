@@ -5,8 +5,8 @@
     "authority": {
       "kind": "vendored Noisemaker runtime pinned by vendor.lock.json",
       "package": "noisemaker",
-      "runtime": "74aae7c5",
-      "coreSha256": "fa07eb7083764a6b2bbf5eefd3089dde4d5f43ab98eba662ff32211effefc11d",
+      "runtime": "50d8877f",
+      "coreSha256": "a8a37139d843b0ba63f5f0e45892c68cd9db68a6ee39261ad0ca284b94e62c08",
       "coreFile": "vendor-cache/noisemaker-shaders-core.esm.js"
     },
     "frameSize": { "width": 64, "height": 48 },

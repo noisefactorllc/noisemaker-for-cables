@@ -72,7 +72,7 @@ render(o0)`,
 }
 
 // Ported from upstream noisemaker's shaders/tests/test_height_grid_orientation.mjs
-// (as it reads at 2.0.0-pre.22, 74aae7c5): seen from directly above, heightGrid
+// (as it reads at 2.0.0-pre.23, 50d8877f): seen from directly above, heightGrid
 // shows its diffuse image as authored — image right is screen right, image top
 // is screen top — and in the proportions of the frame, on a square, a wide and
 // a tall frame, on either backend. A uvMap diffuse image carries u in red and
@@ -358,7 +358,7 @@ render(o0)`,
 })
 
 // Ported from upstream noisemaker's shaders/tests/test_heightmap_landscape.mjs
-// (as it reads at 2.0.0-pre.22, 74aae7c5): seen from directly above, the
+// (as it reads at 2.0.0-pre.23, 50d8877f): seen from directly above, the
 // heightmap3d terrain has the proportions of the frame and shows its images as
 // authored on a square, a wide and a tall frame, on either backend. The
 // background renders with bgAlpha: 0, so the terrain's opaque pixels delimit it.

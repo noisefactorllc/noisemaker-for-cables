@@ -3,8 +3,8 @@
  * Includes: CanvasRenderer + UIController + EffectSelect
  * Copyright (c) 2017-2026 Noise Factor LLC. https://noisefactor.io/
  * SPDX-License-Identifier: MIT
- * Build: 74aae7c5 (stable subset)
- * Date: 2026-12-10T08:16:57.087Z
+ * Build: 50d8877f (stable subset)
+ * Date: 2026-12-12T14:48:03.537Z
  */
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -3863,24 +3863,24 @@ var init_migration_entries = __esm({
 function isValidDiscreteIntBound(value) {
   return typeof value === "number" && Number.isFinite(value) && Number.isInteger(value) && Math.abs(value) < DISCRETE_INT_LIMIT;
 }
-function coerceDiscreteInt(raw, bounds = {}) {
+function coerceDiscreteInt(raw, bounds = {}, validateClampedResult = false) {
   const safeBounds = bounds && typeof bounds === "object" ? bounds : {};
   const min = Object.hasOwn(safeBounds, "min") ? safeBounds.min : void 0;
   const max = Object.hasOwn(safeBounds, "max") ? safeBounds.max : void 0;
   if (typeof raw !== "number" || !Number.isFinite(raw)) {
     return { ok: false, reason: "non-finite" };
   }
-  if (Math.abs(raw) >= DISCRETE_INT_LIMIT) {
-    return { ok: false, reason: "out-of-precision" };
-  }
   let rounded = Math.round(raw);
-  if (Math.abs(rounded) >= DISCRETE_INT_LIMIT) {
+  if (!validateClampedResult && (Math.abs(raw) >= DISCRETE_INT_LIMIT || Math.abs(rounded) >= DISCRETE_INT_LIMIT)) {
     return { ok: false, reason: "out-of-precision" };
   }
   if (rounded === 0) rounded = 0;
   let clamped = rounded;
   if (isValidDiscreteIntBound(min) && clamped < min) clamped = min;
   if (isValidDiscreteIntBound(max) && clamped > max) clamped = max;
+  if (Math.abs(clamped) >= DISCRETE_INT_LIMIT) {
+    return { ok: false, reason: "out-of-precision" };
+  }
   if (clamped === 0) clamped = 0;
   return {
     ok: true,
@@ -4607,10 +4607,10 @@ function validate(ast, options = {}) {
   }
   function clone(node) {
     if (!node || typeof node !== "object") return node;
-    if (!sceneProgram) return JSON.parse(JSON.stringify(node));
+    if (!sceneProgram) return withNegativeZeros(node, JSON.parse(JSON.stringify(node)));
     const copies = /* @__PURE__ */ new Map();
     function copy(value) {
-      if (typeof value === "number") return Number.isFinite(value) ? value || 0 : null;
+      if (typeof value === "number") return Number.isFinite(value) ? value : null;
       if (typeof value === "bigint") throw new TypeError("Cannot copy a BigInt AST field");
       if (typeof value === "undefined" || typeof value === "function" || typeof value === "symbol") return void 0;
       if (!value || typeof value !== "object") return value;
@@ -4636,6 +4636,20 @@ function validate(ast, options = {}) {
       return carryComments(value, out);
     }
     return copy(node);
+  }
+  function withNegativeZeros(source, copy) {
+    if (!source || typeof source !== "object" || !copy || typeof copy !== "object") return copy;
+    if (typeof source.toJSON === "function") return copy;
+    for (const key of Object.keys(source)) {
+      if (!Object.hasOwn(copy, key)) continue;
+      const value = source[key];
+      if (Object.is(value, -0)) {
+        Object.defineProperty(copy, key, { value: -0, enumerable: true, writable: true, configurable: true });
+      } else {
+        withNegativeZeros(value, copy[key]);
+      }
+    }
+    return copy;
   }
   function canResolveOpName(name) {
     for (const ns of programSearchOrder) {
@@ -6675,7 +6689,14 @@ function validate(ast, options = {}) {
               }
             } else if (node && node.type === "Func") {
               try {
-                const fn = new Function("state", `with(state){ return ${node.src}; }`);
+                const body = `with(state){ return ${node.src}; }`;
+                let fn;
+                if (def.type === "int") {
+                  const evaluate2 = new Function("state", "seed", body);
+                  fn = (state) => evaluate2(state, callSeed);
+                } else {
+                  fn = new Function("state", body);
+                }
                 value = { fn, min: def.min, max: def.max, _ast: node };
               } catch {
                 pushDiag("S001", node, `Invalid function for '${def.name}': '${node.src?.slice(0, 50) || "unknown"}'`);
@@ -6714,7 +6735,8 @@ function validate(ast, options = {}) {
               }
             } else if (node && node.type === "Ident" && stateValues.has(node.name) && !isOwnChoice(def, node.name)) {
               const key = node.name;
-              value = { fn: (state) => state[key], min: def.min, max: def.max, _ast: node };
+              const fn = def.type === "int" && key === "seed" ? (state) => state.seed ?? callSeed : (state) => state[key];
+              value = { fn, min: def.min, max: def.max, _ast: node };
             } else if (node && node.type === "Ident" && def.enum) {
               const prefix = normalizeMemberPath(def.enum);
               const path = prefix ? prefix.concat([node.name]) : [node.name];
@@ -23419,6 +23441,9 @@ function oscNoise2d(time, speed, seed) {
 function isAutomationValue2(value) {
   return value && typeof value === "object" && (value.type === "Oscillator" || value.type === "Midi" || value.type === "Audio" || value._ast?.type === "Oscillator" || value._ast?.type === "Midi" || value._ast?.type === "Audio");
 }
+function isRuntimeIntegerFunction(value, spec, graph) {
+  return spec?.type === "int" && typeof value?.fn === "function" && !isLegacy1xEdition(graph);
+}
 function isBoundVector(value) {
   return Array.isArray(value) && value.some(isAutomationValue2);
 }
@@ -26896,19 +26921,21 @@ var init_pipeline = __esm({
        * @param {any} value - The uniform value (may be an automation config)
        * @param {number} time - Current time in seconds
        * @param {Object} [paramSpec] - Consumer parameter range { min, max }
+       * @param {boolean} [resolveFrameFunction] - Whether the value can change without reallocating textures
        * @returns {any} The resolved value
        */
-      resolveUniformValue(value, time, paramSpec) {
+      resolveUniformValue(value, time, paramSpec, resolveFrameFunction = true) {
         if (isBoundVector(value)) {
           return value.map((component, index) => isAutomationValue2(component) ? evaluateAutomation(component, time, componentRange(paramSpec, index), this.externalState) : component);
         }
-        if (!isAutomationValue2(value)) return value;
-        const resolved = evaluateAutomation(value, time, paramSpec, this.externalState);
+        const isFrameFunction = resolveFrameFunction && isRuntimeIntegerFunction(value, paramSpec, this.graph);
+        if (!isFrameFunction && !isAutomationValue2(value)) return value;
+        const resolved = isFrameFunction ? value.fn(this.globalUniforms) : evaluateAutomation(value, time, paramSpec, this.externalState);
         if (paramSpec?.type === "int") {
           if (isLegacy1xEdition(this.graph)) {
             return paramSpec.legacyRound ? Math.round(resolved) : resolved;
           }
-          const coerced = coerceDiscreteInt(resolved, { min: paramSpec.min, max: paramSpec.max });
+          const coerced = coerceDiscreteInt(resolved, { min: paramSpec.min, max: paramSpec.max }, isFrameFunction);
           if (!coerced.ok) {
             throw new RangeError(`Automation value for integer parameter must be finite and within |round(value)| < 2^24 (got ${resolved})`);
           }
@@ -26934,7 +26961,8 @@ var init_pipeline = __esm({
         for (const name in pass.uniforms) {
           const value = pass.uniforms[name];
           const spec = pass.uniformSpecs?.[name];
-          const resolved = this.resolveUniformValue(value, time, spec);
+          const sizesTexture = pass.scopedParams && Object.hasOwn(pass.scopedParams, name) || name === "stateSize" && pass.inheritsStateSize || name === "volumeSize" && pass.inheritsVolumeSize;
+          const resolved = this.resolveUniformValue(value, time, spec, !sizesTexture);
           resolvedUniforms[name] = resolved;
           if (resolved !== value) {
             hasOscillators = true;
@@ -33664,29 +33692,7 @@ ${indent})`;
   }
 }
 function formatNumber(value) {
-  if (!Number.isFinite(value)) return "0";
-  const shortest = Number.isInteger(value) ? value : parseFloat(value.toPrecision(10));
-  return toPlainDecimal(shortest);
-}
-function toPlainDecimal(value) {
-  const text = String(value);
-  if (!/[eE]/.test(text)) return text;
-  const negative = text.startsWith("-");
-  const [mantissa, exponentText] = (negative ? text.slice(1) : text).split(/[eE]/);
-  const exponent = Number(exponentText);
-  const [intPart, fracPart = ""] = mantissa.split(".");
-  const digits = intPart + fracPart;
-  const point = intPart.length + exponent;
-  let out;
-  if (point <= 0) {
-    out = `0.${"0".repeat(-point)}${digits}`;
-  } else if (point >= digits.length) {
-    out = digits + "0".repeat(point - digits.length);
-  } else {
-    out = `${digits.slice(0, point)}.${digits.slice(point)}`;
-  }
-  if (out.includes(".")) out = out.replace(/0+$/, "").replace(/\.$/, "");
-  return negative ? `-${out}` : out;
+  return formatLosslessNumber(value);
 }
 function formatColorLiteral(components) {
   const hex = (v) => {
@@ -33765,6 +33771,7 @@ function formatLosslessNumber(value) {
   if (Number.isNaN(value)) return "0 / 0";
   if (value === Infinity) return "1 / 0";
   if (value === -Infinity) return "-1 / 0";
+  if (Object.is(value, -0)) return "-0";
   const text = String(value);
   if (!/[eE]/.test(text)) return text;
   const [coefficient, exponentText] = text.toLowerCase().split("e");
@@ -43210,6 +43217,7 @@ init_parser();
 init_paramAliases();
 init_effectAliases();
 init_validator();
+init_pipeline();
 init_webgpu();
 
 // shaders/src/renderer/software-rendering.js
@@ -50568,7 +50576,7 @@ var CanvasRenderer = class {
       if (currentValue === void 0) {
         continue;
       }
-      if (isAutomationControlled(currentValue)) continue;
+      if (isAutomationControlled(currentValue) || isRuntimeIntegerFunction(currentValue, spec, this._pipeline.graph)) continue;
       const converted = this.convertParameterForUniform(currentValue, spec);
       for (const pass of this._pipeline.graph.passes) {
         if (!this._isEffectPass(pass, effect)) continue;
@@ -50627,6 +50635,7 @@ var CanvasRenderer = class {
         if (isAutomationControlled(value)) continue;
         const spec = Object.hasOwn(effectDef.globals, paramName) ? effectDef.globals[paramName] : null;
         if (!spec || spec.type === "surface") continue;
+        if (isRuntimeIntegerFunction(value, spec, this._pipeline.graph)) continue;
         const uniformName = spec.uniform || paramName;
         if (colorModeControlledUniforms.has(uniformName)) continue;
         if (!pass.uniforms) continue;
@@ -50772,6 +50781,7 @@ _onceOriginals = new WeakMap();
 
 // demo/shaders/lib/program-state.js
 init_palette_expansion();
+init_pipeline();
 
 // demo/shaders/lib/dsl-utils.js
 function extractEffectsFromDsl(dsl) {
@@ -51867,6 +51877,7 @@ var ProgramState = class extends Emitter {
             continue;
           }
           const spec = effectDef?.globals?.[paramName];
+          if (isRuntimeIntegerFunction(value, spec, pipeline.graph)) continue;
           const uniformName = spec?.uniform || paramName;
           let converted = value;
           if (this._renderer.convertParameterForUniform) {
