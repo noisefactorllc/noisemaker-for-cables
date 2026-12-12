@@ -78,8 +78,12 @@ export function deriveStableCore(release) {
     '          if (call.name === "scene" && SCENE_FUNCTIONS.has(call.name)) {')
 
   // The renderer's scene and glTF interfaces belong to the experimental scene
-  // vocabulary, which the stable core does not have.
+  // vocabulary, which the stable core does not have. The stability registry
+  // lists camera as a scene host member, so the public camera accessors go
+  // too: the renderer keeps its private _camera for its own view calculations.
   for (const signature of [
+    '  get camera() {',
+    '  set camera(fields) {',
     '  get isScene() {',
     '  get sceneTree() {',
     '  get sceneRenderer() {',

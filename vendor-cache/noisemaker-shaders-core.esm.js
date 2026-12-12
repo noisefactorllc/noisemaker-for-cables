@@ -47713,21 +47713,6 @@ var CanvasRenderer = class {
   get isRunning() {
     return this._isRunning;
   }
-  /**
-   * The program camera: pos, target, up, fov, height, near and far.
-   *
-   * Each field reads as a copy and is validated on write; a refused write
-   * throws and changes nothing. Assigning an object writes its fields
-   * together, as camera.set() does. A write does not change the program text.
-   * @returns {ProgramCamera}
-   */
-  get camera() {
-    return this._camera;
-  }
-  /** @param {object} fields - Program camera fields to write together */
-  set camera(fields) {
-    this._camera.set(fields);
-  }
   /** @returns {number} Loop duration in seconds */
   get loopDuration() {
     return this._loopDuration;

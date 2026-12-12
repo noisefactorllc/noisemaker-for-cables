@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceBaseUrl": "https://shaders.noisedeck.app/2.0.0-pre.22/",
-  "generatedAt": "2026-12-12T02:22:22.433Z",
+  "generatedAt": "2026-12-12T04:57:20.593Z",
   "effectCount": 203,
   "artifacts": [
     {
@@ -1229,15 +1229,15 @@
       "url": "https://shaders.noisedeck.app/2.0.0-pre.22/effects/synth3d/shape3d.js"
     },
     {
-      "bytes": 2312079,
+      "bytes": 2311561,
       "path": "noisemaker-shaders-core.esm.js",
-      "sha256": "bab3b1bde1721bce02935bce9364005d46f7c60f8d1f00335b316353a718f997",
+      "sha256": "fa07eb7083764a6b2bbf5eefd3089dde4d5f43ab98eba662ff32211effefc11d",
       "url": "https://shaders.noisedeck.app/2.0.0-pre.22/noisemaker-shaders-core.esm.js"
     }
   ],
   "coreDerivation": {
     "tool": "tools/lib/stable-core.js",
-    "toolSha256": "1df23d10361b5036a610ba22c1f1f61c07e3b0c41aab69ec58129326bfcd0f48",
+    "toolSha256": "c7fd8443a02e8af67daa45ff76f79849462b2dc647216b496f4d01a741007485",
     "sources": {
       "release": {
         "url": "https://shaders.noisedeck.app/2.0.0-pre.22/noisemaker-shaders-core.esm.js",

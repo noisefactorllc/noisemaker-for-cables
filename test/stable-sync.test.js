@@ -202,7 +202,7 @@ test('experimental syntax and renderer interfaces remain absent', () => {
     catch { rejected = true }
     assert.equal(rejected, true, source)
   }
-  for (const member of ['sceneTree', 'sceneRenderer', 'clock', 'isScene', 'loadGLTFFromURL', 'loadGLTFFromString']) {
+  for (const member of ['camera', 'sceneTree', 'sceneRenderer', 'clock', 'isScene', 'loadGLTFFromURL', 'loadGLTFFromString']) {
     assert.equal(member in core.CanvasRenderer.prototype, false, member)
   }
 })
