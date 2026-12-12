@@ -8,9 +8,9 @@
 # exercise those paths: vendor:verify and the op-bundle rebuild still run for
 # any changed path, a unit test file runs when it names one of the changed
 # paths, and a changed browser spec runs through Playwright's runner (which
-# starts the fixture server itself). An empty selection before sharding falls
-# back to the whole unit suite, so no test that exercises a changed path is
-# dropped. With NM_CHANGED_FILES unset the whole check runs exactly as before.
+# starts the fixture server itself). An empty selection falls back to the
+# whole unit suite, so no test that exercises a changed path is dropped. With
+# NM_CHANGED_FILES unset the whole check runs exactly as before.
 # NM_SHARD_INDEX and NM_SHARD_COUNT split the selected unit tests across
 # bounded invocations; together the shards run every selected test.
 set -eu
