@@ -4,7 +4,7 @@
  * Copyright (c) 2017-2026 Noise Factor LLC. https://noisefactor.io/
  * SPDX-License-Identifier: MIT
  * Build: 70f83c89 (stable subset from 478f94ea)
- * Date: 2026-12-11T21:02:00.000Z
+ * Date: 2026-12-11T08:27:08.666Z
  */
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;

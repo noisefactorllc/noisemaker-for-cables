@@ -1272,7 +1272,7 @@
     {
       "bytes": 1004724,
       "path": "noisemaker-shaders-core.esm.js",
-      "sha256": "ee65c6960f682891730fc6f6649a275c732f4a3e3c17e3d148663fcd2cae3f9a",
+      "sha256": "cc10bef23cef60616054f3819ec49675c7b69efe617b5bea14de3ba96fbd7295",
       "url": "https://shaders.noisedeck.app/1.5.55/noisemaker-shaders-core.esm.js"
     }
   ],
@@ -1281,7 +1281,7 @@
     "toolSha256": "5de742fc1d023aa7687414193676fde1b5a9598194042ec7d812f9d9c327b3d9",
     "updates": {
       "path": "tools/lib/stable-core-updates.json",
-      "sha256": "59a7c1d510b402aac6d62bfd695a1ff0bedfbaead1952c2e1c3f388d33396322"
+      "sha256": "149f658d6c25967661491163b1bc034aeb0dde9ea2298024b5bcfbb646862899"
     },
     "sources": {
       "base": {
