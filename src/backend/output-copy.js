@@ -225,6 +225,11 @@ export function createOutputCopier({
   let outputHeight = 0
   let readFramebuffer = null
   let drawFramebuffer = null
+  // The destination framebuffer keeps its color attachment between copies: the
+  // adapter owns it, and the guest GL guard restores bindings but never
+  // attachment points. Re-attaching and re-validating an unchanged attachment
+  // on every frame costs a texture attach plus a completeness query per copy.
+  let attachedDestination = null
   let fallback = null
   const retiredTextures = new Set()
   let disposalStarted = false
@@ -267,11 +272,13 @@ export function createOutputCopier({
   const attachDestination = () => {
     const fbo = ensureDrawFramebuffer()
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fbo)
+    const handle = outputTexture.tex
+    if (attachedDestination === handle) return
     gl.framebufferTexture2D(
       gl.DRAW_FRAMEBUFFER,
       gl.COLOR_ATTACHMENT0,
       gl.TEXTURE_2D,
-      outputTexture.tex,
+      handle,
       0,
     )
     const status = gl.checkFramebufferStatus(gl.DRAW_FRAMEBUFFER)
@@ -282,6 +289,7 @@ export function createOutputCopier({
         { role: 'destination', status },
       )
     }
+    attachedDestination = handle
   }
 
   const prepareReadFramebuffer = (source) => {
@@ -375,6 +383,9 @@ export function createOutputCopier({
       outputTexture = replacement
       outputWidth = width
       outputHeight = height
+      // A replacement texture invalidates the cached destination attachment even
+      // when the runtime reuses the same handle value.
+      attachedDestination = null
       return outputTexture
     },
 
@@ -464,6 +475,7 @@ export function createOutputCopier({
           outputTexture = null
           outputWidth = 0
           outputHeight = 0
+          attachedDestination = null
         })
       }
 

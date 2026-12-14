@@ -1199,6 +1199,71 @@ test('output copier blits exact matching RGBA16F texels between private FBOs', (
   ])
 })
 
+test('output copier reuses one validated destination attachment across steady copies', () => {
+  const { calls, gl } = createTrackingGL()
+  let allocated = 0
+  const copier = createOutputCopier({
+    createTexture: () => ({ tex: `cgl-output-${allocated += 1}` }),
+    destroyTexture() {},
+    gl,
+  })
+  const source = {
+    format: 'rgba16f',
+    glFormat: { internalFormat: gl.RGBA16F },
+    handle: 'noisemaker-source',
+    height: 9,
+    width: 17,
+  }
+  const destinationAttaches = () => calls.filter((call) =>
+    call[0] === 'framebufferTexture2D' && call[1] === gl.DRAW_FRAMEBUFFER)
+  copier.resize(17, 9)
+
+  copier.copy(source)
+  copier.copy(source)
+  copier.copy(source)
+
+  assert.equal(destinationAttaches().length, 1)
+  assert.equal(calls.filter((call) =>
+    call[0] === 'checkFramebufferStatus' && call[1] === gl.DRAW_FRAMEBUFFER).length, 1)
+  // The guest GL guard restores bindings, so every copy still binds the destination.
+  assert.equal(calls.filter((call) =>
+    call[0] === 'bindFramebuffer' && call[1] === gl.DRAW_FRAMEBUFFER).length, 3)
+  assert.equal(calls.filter((call) => call[0] === 'blitFramebuffer').length, 3)
+})
+
+test('output copier re-attaches the destination after a failed attach and a resize', () => {
+  const { calls, gl } = createTrackingGL({ framebufferStatuses: [0x8cd6] })
+  let allocated = 0
+  const copier = createOutputCopier({
+    createTexture: () => ({ tex: `cgl-output-${allocated += 1}` }),
+    destroyTexture() {},
+    gl,
+  })
+  const source = (width, height) => ({
+    format: 'rgba16f',
+    glFormat: { internalFormat: gl.RGBA16F },
+    handle: 'noisemaker-source',
+    height,
+    width,
+  })
+  const destinationAttaches = () => calls.filter((call) =>
+    call[0] === 'framebufferTexture2D' && call[1] === gl.DRAW_FRAMEBUFFER)
+  copier.resize(17, 9)
+
+  assert.throws(
+    () => copier.copy(source(17, 9)),
+    (error) => error instanceof OutputCopyError &&
+      error.code === 'ERR_OUTPUT_DESTINATION_FRAMEBUFFER_INCOMPLETE',
+  )
+  // An incomplete attach is never cached: the next copy validates it again.
+  assert.equal(copier.copy(source(17, 9)), copier.getTexture())
+  assert.equal(destinationAttaches().length, 2)
+
+  copier.resize(33, 18)
+  assert.equal(copier.copy(source(33, 18)), copier.getTexture())
+  assert.equal(destinationAttaches().length, 3)
+})
+
 test('output copier categorizes a null destination FBO without binding the default framebuffer', () => {
   const { calls, gl } = createTrackingGL({ createFramebufferResults: [null] })
   const copier = createOutputCopier({
