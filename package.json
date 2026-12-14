@@ -13,8 +13,10 @@
   "files": [
     "Ops.Extension.Noisemaker/",
     "README.md",
+    "TRADEMARK.md",
     "docs/architecture.md",
     "docs/catalog-update.md",
+    "docs/hero.jpg",
     "docs/installation.md",
     "examples/README.md",
     "examples/noisemaker-program.cables",
