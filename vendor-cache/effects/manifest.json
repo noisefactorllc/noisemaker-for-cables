@@ -3511,7 +3511,7 @@
     }
   },
   "tiles/mirrorDisk": {
-    "description": "A moving centre carries rosettes across a Poincar\u00e9 disk. Near the rim, they settle into fine gold tracery between the arches.",
+    "description": "A moving centre carries rosettes across a Poincaré disk. Near the rim, they settle into fine gold tracery between the arches.",
     "glsl": {
       "tileMirrorDisk": "combined"
     },
@@ -5200,6 +5200,1118 @@
       "isolate": 1,
       "resolve": 1,
       "vjJellyShepherd": 1
+    }
+  },
+  "vj/lacunaChoir": {
+    "description": "Luminous tunnels divide into bundles of arterial chambers. Mids separate the branches.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjLacunaChoir": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjLacunaChoir": 1
+    }
+  },
+  "vj/lastMeridian": {
+    "description": "A ring of debris crosses an eclipsed planet above luminous mountains. Mids sweep light around the corona.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjLastMeridian": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjLastMeridian": 1
+    }
+  },
+  "vj/lightningAtlas": {
+    "description": "A torn horizon propagates through repeated space. The bass lengthens every fork while mids flex the field.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjLightningAtlas": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjLightningAtlas": 1
+    }
+  },
+  "vj/liquidFlake": {
+    "description": "An icy inner star dissolves into a fractal liquid network as the bass changes its inversion radius.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjLiquidFlake": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjLiquidFlake": 1
+    }
+  },
+  "vj/liquidSplice": {
+    "description": "A serpentine seam divides the source from a reflection. Bass scales the mirrored side and mids change its curl.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjLiquidSplice": "combined"
+    },
+    "starter": false,
+    "tags": [
+      "audio",
+      "distort"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjLiquidSplice": 1
+    }
+  },
+  "vj/machinePsalm": {
+    "description": "A mechanical throat of recursive square teeth contracts with sub-bass. Mids roll the walls in opposition.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjMachinePsalm": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjMachinePsalm": 1
+    }
+  },
+  "vj/magmaLace": {
+    "description": "A current of hot glass threads its way between basalt ridges. Mids shift the fissures and treble brightens exposed lava.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjMagmaLace": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjMagmaLace": 1
+    }
+  },
+  "vj/magneticBloom": {
+    "description": "A double whorl of mirrored petals floats above its reflection. Bass swells the petals, mids turn them and treble lights the ribs.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjMagneticBloom": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjMagneticBloom": 1
+    }
+  },
+  "vj/mercuryLock": {
+    "description": "A liquid keyhole stretches into a procession of polished jaws. Open it with the low register.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjMercuryLock": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjMercuryLock": 1
+    }
+  },
+  "vj/mirrorMoth": {
+    "description": "A luminous moth rolls through a vortex of pollen. Bass extends the folded wings and treble catches iridescent scales.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjMirrorMoth": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjMirrorMoth": 1
+    }
+  },
+  "vj/motherOfPearl": {
+    "description": "An iridescent pearl turns in a fluted shell. Bass expands the pearl and mids bring it forward.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjMotherOfPearl": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjMotherOfPearl": 1
+    }
+  },
+  "vj/negativeSun": {
+    "description": "An eclipse cuts through a field of inversions. Treble lights the rim of the dark sphere.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjNegativeSun": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjNegativeSun": 1
+    }
+  },
+  "vj/nightFerry": {
+    "description": "A braided current of liquid metal crosses a dark sea. Bass lifts the waves, mids shift the current and treble lights the ripples.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjNightFerry": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjNightFerry": 1
+    }
+  },
+  "vj/opalineDrift": {
+    "description": "A transparent bell pumps light through a helical bundle of filaments. Bass opens its rim and treble pulses along the trailing strands.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjOpalineDrift": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjOpalineDrift": 1
+    }
+  },
+  "vj/oracleBeetle": {
+    "description": "A segmented beetle banks through a filament cloud. Bass opens the wing cases, mids fan the membranes and treble picks out each groove.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjOracleBeetle": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjOracleBeetle": 1
+    }
+  },
+  "vj/orbitScript": {
+    "description": "An orbital pen draws a shifting calligraphic signature through three harmonic cycles.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjOrbitScript": "combined",
+      "vjOrbitScriptPath": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjOrbitScript": 1,
+      "vjOrbitScriptPath": 1
+    }
+  },
+  "vj/orreryFrieze": {
+    "description": "Orbits tilt around a procession of polished planets. Bass expands the planets and treble swells their moons.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjOrreryFrieze": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjOrreryFrieze": 1
+    }
+  },
+  "vj/parallaxInk": {
+    "description": "Split a source along its own luminance. Mids turn the displacement direction, bass changes the separation.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjParallaxInk": "combined"
+    },
+    "starter": false,
+    "tags": [
+      "audio",
+      "distort"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjParallaxInk": 1
+    }
+  },
+  "vj/peacockDial": {
+    "description": "Rows of iridescent eyes fan out from a central jewel. Bass spreads the feathers and mids angle them towards the viewer.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjPeacockDial": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjPeacockDial": 1
+    }
+  },
+  "vj/petrolCathedral": {
+    "description": "A reflective nave melts into columns of iridescent liquid. Bass spreads a rising ripple through the pillars.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjPetrolCathedral": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjPetrolCathedral": 1
+    }
+  },
+  "vj/plasmaScript": {
+    "description": "Luminous calligraphic loops swim in the grooves of a polished wave plate.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjPlasmaScript": "combined",
+      "vjPlasmaScriptPath": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjPlasmaScript": 1,
+      "vjPlasmaScriptPath": 1
+    }
+  },
+  "vj/prismSwarm": {
+    "description": "Refract live images through shifting triangular panes. Low notes spread the facets, mids rotate their interiors.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjPrismSwarm": "combined"
+    },
+    "starter": false,
+    "tags": [
+      "audio",
+      "distort"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjPrismSwarm": 1
+    }
+  },
+  "vj/prismaticLift": {
+    "description": "An elevator shaft stretches into a star of light rails. The mids spiral the cables, bass widens their housings.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjPrismaticLift": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjPrismaticLift": 1
+    }
+  },
+  "vj/pulsarBraid": {
+    "description": "A coiled filament wraps a tilted orbit. Treble sends sparks through the winding.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjPulsarBraid": "combined",
+      "vjPulsarBraidPath": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjPulsarBraid": 1,
+      "vjPulsarBraidPath": 1
+    }
+  },
+  "vj/quasarMuzzle": {
+    "description": "Triangular prisms twist around a bright central aperture. Bass thickens the armour and treble lights the rails.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjQuasarMuzzle": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjQuasarMuzzle": 1
+    }
+  },
+  "vj/rainGate": {
+    "description": "Rain falls through a succession of ribbed glass portals. Bass sends ripples through the reflected arches and treble brightens the drops.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjRainGate": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjRainGate": 1
+    }
+  },
+  "vj/ribbonAurora": {
+    "description": "Curtains of light sweep across a glacial valley. Bass raises the ridges and mids move the aurora through the sky.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjRibbonAurora": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjRibbonAurora": 1
+    }
+  },
+  "vj/riftLens": {
+    "description": "A moving circular lens turns and magnifies the source. High notes outline the refraction front.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjRiftLens": "combined"
+    },
+    "starter": false,
+    "tags": [
+      "audio",
+      "distort"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjRiftLens": 1
+    }
+  },
+  "vj/rollerGhost": {
+    "description": "Rolling scan bands drag image fragments in opposite directions. Treble lights each passing boundary.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjRollerGhost": "combined"
+    },
+    "starter": false,
+    "tags": [
+      "audio",
+      "distort"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjRollerGhost": 1
+    }
+  },
+  "vj/rootMemory": {
+    "description": "A branching crystal turns above its reflection. Bass opens the forks and treble ignites the buds.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjRootMemory": "combined",
+      "vjRootMemoryBranches": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjRootMemory": 1,
+      "vjRootMemoryBranches": 1
+    }
+  },
+  "vj/saffronStatic": {
+    "description": "Sheets of saffron silk gather into diagonal pleats with silver-threaded hems.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjSaffronStatic": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjSaffronStatic": 1
+    }
+  },
+  "vj/sapphireAtrium": {
+    "description": "Endless paired colonnades rise through bands of blue light. Bass raises the capitals and treble picks out each flute.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjSapphireAtrium": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjSapphireAtrium": 1
+    }
+  },
+  "vj/serpentBanner": {
+    "description": "A pair of hooded serpents rise from braided spines. Midrange motion controls the sway.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjSerpentBanner": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjSerpentBanner": 1
+    }
+  },
+  "vj/serratedSun": {
+    "description": "Rings of rounded teeth turn in opposite directions around a dark sun. Treble lights the inner tips.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjSerratedSun": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjSerratedSun": 1
+    }
+  },
+  "vj/silkVortex": {
+    "description": "Two fish circle through twisting silk ribbons. Bass tightens the swirls and mids tilt the fish as they turn.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjSilkVortex": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjSilkVortex": 1
+    }
+  },
+  "vj/solarFloe": {
+    "description": "A striped sun drifts above a channel of ice. Mids tilt the bands and treble ripples the water.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjSolarFloe": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjSolarFloe": 1
+    }
+  },
+  "vj/solarWhisk": {
+    "description": "A spinning whisk of gold wire opens into a flower and closes into a cage. Mids rotate the arms.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjSolarWhisk": "combined",
+      "vjSolarWhiskPath": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjSolarWhisk": 1,
+      "vjSolarWhiskPath": 1
+    }
+  },
+  "vj/spectralAccordion": {
+    "description": "Fold an image into a fan of vertical strips whose mirrors travel on low notes.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjSpectralAccordion": "combined"
+    },
+    "starter": false,
+    "tags": [
+      "audio",
+      "distort"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjSpectralAccordion": 1
+    }
+  },
+  "vj/sphericalLoom": {
+    "description": "A luminous thread winds around a globe. Bass spreads the latitude rings and thickens the thread.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjSphericalLoom": "combined",
+      "vjSphericalLoomPath": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjSphericalLoom": 1,
+      "vjSphericalLoomPath": 1
+    }
+  },
+  "vj/splitReliquary": {
+    "description": "An octahedral shell fractures into beveled plates, each carrying a travelling seam.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjSplitReliquary": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjSplitReliquary": 1
+    }
+  },
+  "vj/sporeChoir": {
+    "description": "Two mirrored colonies unfold as chains of luminous droplets. Low notes push the colonies apart.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjSporeChoir": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjSporeChoir": 1
+    }
+  },
+  "vj/squidChoir": {
+    "description": "Squid pulse above a coral reef. Bass spreads their fins and mids increase the sway of their arms.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjSquidChoir": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjSquidChoir": 1
+    }
+  },
+  "vj/synapticWell": {
+    "description": "A honeycomb in free fall. The midrange pushes the viewpoint between neighboring shafts.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjSynapticWell": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjSynapticWell": 1
+    }
+  },
+  "vj/tessera": {
+    "description": "A field of articulated tiles breaks into smaller luminous ceramic chips on low notes.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjTessera": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjTessera": 1
+    }
+  },
+  "vj/threeSisters": {
+    "description": "Three winged sentries circle a star. Bass widens their orbit and mids turn the trio.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjThreeSisters": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjThreeSisters": 1
+    }
+  },
+  "vj/tidalCrucible": {
+    "description": "Three molten loops slip through one another. The middle register turns the gyroscope.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjTidalCrucible": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjTidalCrucible": 1
+    }
+  },
+  "vj/timeMosaic": {
+    "description": "A matrix of tilted screens samples overlapping parts of the image. Bass shrinks the frames and mids send a turn across the matrix.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjTimeMosaic": "combined"
+    },
+    "starter": false,
+    "tags": [
+      "audio",
+      "distort"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjTimeMosaic": 1
+    }
+  },
+  "vj/trinaryRising": {
+    "description": "Three dark moons glide in a curved formation over an infinite luminous runway.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjTrinaryRising": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjTrinaryRising": 1
+    }
+  },
+  "vj/vanishingCity": {
+    "description": "Fly between towers along a glowing highway. Mids raise the rooftops and treble lights more windows.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjVanishingCity": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjVanishingCity": 1
+    }
+  },
+  "vj/veiledGiant": {
+    "description": "A ringed planet drifts above lava pools and basalt columns. Mids tilt the planet and its belt of orbiting debris.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjVeiledGiant": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjVeiledGiant": 1
+    }
+  },
+  "vj/velvetAtom": {
+    "description": "A rippling mercury drop flexes inside a perforated cage of light.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjVelvetAtom": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjVelvetAtom": 1
+    }
+  },
+  "vj/venusComb": {
+    "description": "An orb splits into grooved vinyl discs. Bass thickens the discs and treble brightens the grooves.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjVenusComb": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjVenusComb": 1
+    }
+  },
+  "vj/vitreousSeed": {
+    "description": "An articulated seed of lenticular petals. Low notes inflate the kernels while the middle register twists the overlapping scales.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjVitreousSeed": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjVitreousSeed": 1
+    }
+  },
+  "vj/waterClock": {
+    "description": "A brass bead swings over rippling lenses and rotating rings. Mids stretch the lenses sideways.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjWaterClock": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjWaterClock": 1
+    }
+  },
+  "vj/wovenDiamond": {
+    "description": "Shrinking lozenges cross a rhombic lattice. Treble ignites the edges in sequence.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjWovenDiamond": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjWovenDiamond": 1
     }
   }
 }

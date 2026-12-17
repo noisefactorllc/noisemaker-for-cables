@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceBaseUrl": "https://shaders.noisedeck.app/2.0.0-pre.27/",
   "generatedAt": "2026-12-17T08:50:54.449Z",
-  "effectCount": 348,
+  "effectCount": 403,
   "artifacts": [
     {
       "bytes": 33794,
@@ -761,9 +761,9 @@
       "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/filter3d/palette3d.js"
     },
     {
-      "bytes": 112294,
+      "bytes": 138792,
       "path": "effects/manifest.json",
-      "sha256": "2dac24bfc9464a87efbd97dec340832611fbb59a7548f2ea37126ad92866ee50",
+      "sha256": "9a9f3539c72bda43e985a46ce9b3f7c8adf9390f167ad7ee94782254ef94409a",
       "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/manifest.json"
     },
     {
@@ -2097,6 +2097,336 @@
       "path": "effects/vj/jellyShepherd.js",
       "sha256": "943d7da2d11110407408e79b7e92fbcb21c2f426d92e787e2db5d24b49784729",
       "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/jellyShepherd.js"
+    },
+    {
+      "bytes": 30998,
+      "path": "effects/vj/lacunaChoir.js",
+      "sha256": "a0f12e29e32a59933af9aff27f90a8258f070bdcddc2666facc645c469c1629b",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/lacunaChoir.js"
+    },
+    {
+      "bytes": 32466,
+      "path": "effects/vj/lastMeridian.js",
+      "sha256": "1a2f7b7bbbcddc5ab8cdd641f64c86a6fed94af3f971fa2173a3d9b55ff37438",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/lastMeridian.js"
+    },
+    {
+      "bytes": 31803,
+      "path": "effects/vj/lightningAtlas.js",
+      "sha256": "e84db240f66f163f1ce193d2b3df2ba6b1ed178110bac772b115d12511d92813",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/lightningAtlas.js"
+    },
+    {
+      "bytes": 37749,
+      "path": "effects/vj/liquidFlake.js",
+      "sha256": "29de47f39edccbeb2fb209a012f339b216b624478569dda83c97ee549b07a3a9",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/liquidFlake.js"
+    },
+    {
+      "bytes": 23481,
+      "path": "effects/vj/liquidSplice.js",
+      "sha256": "f0c03c012621fba46e662f14f3477f639b92c7744543b8a08db0e8ebf6e082fc",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/liquidSplice.js"
+    },
+    {
+      "bytes": 35670,
+      "path": "effects/vj/machinePsalm.js",
+      "sha256": "a8dca825f6596060f8fb7fb9ff67986eefad7348938ab80310a2241d27b96457",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/machinePsalm.js"
+    },
+    {
+      "bytes": 23077,
+      "path": "effects/vj/magmaLace.js",
+      "sha256": "26a2640aaa770c9d7e6023ec4340c8e72668cec07a4cad151e1a79779d7d9114",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/magmaLace.js"
+    },
+    {
+      "bytes": 41372,
+      "path": "effects/vj/magneticBloom.js",
+      "sha256": "0df83da888df857c40d88ad0b39d79b8a30ed5437d1f59ec5966a57b53163225",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/magneticBloom.js"
+    },
+    {
+      "bytes": 31489,
+      "path": "effects/vj/mercuryLock.js",
+      "sha256": "4cd1978041e8c290de25630585e67eab9046c92f36979c2d8c1361e3c810b95f",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/mercuryLock.js"
+    },
+    {
+      "bytes": 31436,
+      "path": "effects/vj/mirrorMoth.js",
+      "sha256": "4fe71581654e1658422a9bb070fa903a427dc2bbbd2171143748baa8783ef734",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/mirrorMoth.js"
+    },
+    {
+      "bytes": 31277,
+      "path": "effects/vj/motherOfPearl.js",
+      "sha256": "99d0b4739473f3d6f13f27a7c03e54658dc958c6201e0c49f5b98cb3731d2475",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/motherOfPearl.js"
+    },
+    {
+      "bytes": 32675,
+      "path": "effects/vj/negativeSun.js",
+      "sha256": "826a85fa8a8b9ee65afc84b777ff3bbfbd3d033f7ae21c3d61c9e0aba3d971bc",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/negativeSun.js"
+    },
+    {
+      "bytes": 30969,
+      "path": "effects/vj/nightFerry.js",
+      "sha256": "9fe6ab26935753fea5b7dccfc92189eba5feb0f447d57fc39eb8db8a2292b3bf",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/nightFerry.js"
+    },
+    {
+      "bytes": 29320,
+      "path": "effects/vj/opalineDrift.js",
+      "sha256": "6209f5af73de0c405869f9cfeb0570200a2451df7ab02549dedf846753893fc4",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/opalineDrift.js"
+    },
+    {
+      "bytes": 35054,
+      "path": "effects/vj/oracleBeetle.js",
+      "sha256": "f9d5254aa3ffdb36c098ef84ff1fd16a4e81b328c1c457d6a562ac074c723aa3",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/oracleBeetle.js"
+    },
+    {
+      "bytes": 40171,
+      "path": "effects/vj/orbitScript.js",
+      "sha256": "3653be8717c502abad049d17af10e0f9c77a093c2c7cc974907215fec0c3fe29",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/orbitScript.js"
+    },
+    {
+      "bytes": 27865,
+      "path": "effects/vj/orreryFrieze.js",
+      "sha256": "10de91377e9017f638ad2970dacdf1d22ad1e6769a49d969176e23da4a827971",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/orreryFrieze.js"
+    },
+    {
+      "bytes": 23978,
+      "path": "effects/vj/parallaxInk.js",
+      "sha256": "fb0c93099eec29365854030e49352cfd49f25bb5df6c9ce6b532027eb08a1d71",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/parallaxInk.js"
+    },
+    {
+      "bytes": 29380,
+      "path": "effects/vj/peacockDial.js",
+      "sha256": "bc8026096e546b7ad8f442bb2c7b68c817f73a82e4e00aabe22344ffc7906065",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/peacockDial.js"
+    },
+    {
+      "bytes": 28491,
+      "path": "effects/vj/petrolCathedral.js",
+      "sha256": "e107f5bb8e24daca0798d11f542c6a44cc051ed774f1b2a7912f888c7cb1d979",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/petrolCathedral.js"
+    },
+    {
+      "bytes": 34547,
+      "path": "effects/vj/plasmaScript.js",
+      "sha256": "c1690bd6b8b7805b47fb888297dfe6e2fbe5bf33c3f1537eced4ec99b5df58dc",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/plasmaScript.js"
+    },
+    {
+      "bytes": 23598,
+      "path": "effects/vj/prismSwarm.js",
+      "sha256": "7eb7bf2b66f0ebb3c844b0d3e74be10585f6e82d25de44a65517d97a4d8d4bd7",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/prismSwarm.js"
+    },
+    {
+      "bytes": 34660,
+      "path": "effects/vj/prismaticLift.js",
+      "sha256": "9815ca4d48588e753d2bc9b38b79dfd523eb5084e2c3918fdf0062ae9f021378",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/prismaticLift.js"
+    },
+    {
+      "bytes": 42061,
+      "path": "effects/vj/pulsarBraid.js",
+      "sha256": "4a2f6e413650a9e2a2c61190d242cc46ffb0b1339238bee9e71a2a04220cd9bd",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/pulsarBraid.js"
+    },
+    {
+      "bytes": 26337,
+      "path": "effects/vj/quasarMuzzle.js",
+      "sha256": "ac03d5e4fada4b1e11d1510a8847619479d2f5833a252c96c7e587cd89eca149",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/quasarMuzzle.js"
+    },
+    {
+      "bytes": 31094,
+      "path": "effects/vj/rainGate.js",
+      "sha256": "179c31282befc020f3b94084dfa2cca034f03ceccdbbd666cb826031b1a5a7c7",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/rainGate.js"
+    },
+    {
+      "bytes": 25859,
+      "path": "effects/vj/ribbonAurora.js",
+      "sha256": "f11f43facc561f92ef2b3f70e724f3173daca3eefbbe53817a87afd40941653e",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/ribbonAurora.js"
+    },
+    {
+      "bytes": 23274,
+      "path": "effects/vj/riftLens.js",
+      "sha256": "93ad68efea7d5d1a5ca2c8fdf494c6031bdd843645af27f711e61ba836bbb37a",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/riftLens.js"
+    },
+    {
+      "bytes": 24613,
+      "path": "effects/vj/rollerGhost.js",
+      "sha256": "01d7c34bb3e3449613bcf2c80b01c1a0cbabcad23aa820ad290c79cc41cf9df4",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/rollerGhost.js"
+    },
+    {
+      "bytes": 38230,
+      "path": "effects/vj/rootMemory.js",
+      "sha256": "18cd0d742ac41453ca4bdc3134c329da63b2454fa166b5336c8ad6b67c59757f",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/rootMemory.js"
+    },
+    {
+      "bytes": 30343,
+      "path": "effects/vj/saffronStatic.js",
+      "sha256": "94c7d42aed1becb30abdcf634a57fecf2ec07e24d2321af72efac06d6e431a0e",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/saffronStatic.js"
+    },
+    {
+      "bytes": 34839,
+      "path": "effects/vj/sapphireAtrium.js",
+      "sha256": "524bff9233e48dfab7d67c5707e692a9aa59f361d7a40957635c47abe085a1b3",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/sapphireAtrium.js"
+    },
+    {
+      "bytes": 34698,
+      "path": "effects/vj/serpentBanner.js",
+      "sha256": "29f1aaa0db9ce9ae0fb14a6f80ab04e8dcbb9cc700b4160300e08a3e5e881ea4",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/serpentBanner.js"
+    },
+    {
+      "bytes": 34377,
+      "path": "effects/vj/serratedSun.js",
+      "sha256": "37fe41a5e5d16854f350fda0538314ff421d5648fdcb8a1e91dabf138d47a309",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/serratedSun.js"
+    },
+    {
+      "bytes": 32097,
+      "path": "effects/vj/silkVortex.js",
+      "sha256": "a431bb2468084c3401cdf011f1c9eca085ba94e3d8ecbac1ce64cfa44cd3b046",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/silkVortex.js"
+    },
+    {
+      "bytes": 36081,
+      "path": "effects/vj/solarFloe.js",
+      "sha256": "e2f1c940353ac37bb254eb2b8c6b11619d9bf81023f18789da174e4f9cf5f9e9",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/solarFloe.js"
+    },
+    {
+      "bytes": 47477,
+      "path": "effects/vj/solarWhisk.js",
+      "sha256": "662f3384e6702352f229aa8f27db6e222ee7d192824f14040bd744eb1903e1f6",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/solarWhisk.js"
+    },
+    {
+      "bytes": 22098,
+      "path": "effects/vj/spectralAccordion.js",
+      "sha256": "bc0093511b315069c1a895da1a4066d17128c6208ff8da5f06bc35204d0bf32b",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/spectralAccordion.js"
+    },
+    {
+      "bytes": 46326,
+      "path": "effects/vj/sphericalLoom.js",
+      "sha256": "f713b94bc60ecfd07bb71b813d76265990e7a7ff901f96dbdec65a80bc016ffb",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/sphericalLoom.js"
+    },
+    {
+      "bytes": 42225,
+      "path": "effects/vj/splitReliquary.js",
+      "sha256": "2086c9155edc5aed15fde10a1de236f394fb9f9947798c2b0e739d06a6b9f41a",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/splitReliquary.js"
+    },
+    {
+      "bytes": 31076,
+      "path": "effects/vj/sporeChoir.js",
+      "sha256": "a674db9b2ef0b7902a88cbbe3d070eefdca0fe86a5aa9775f0f94282b53620fb",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/sporeChoir.js"
+    },
+    {
+      "bytes": 43019,
+      "path": "effects/vj/squidChoir.js",
+      "sha256": "348becd1b2272a34083b2d22d0178bbc643b6fc173a0822eacb389e7d9dfbef3",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/squidChoir.js"
+    },
+    {
+      "bytes": 31192,
+      "path": "effects/vj/synapticWell.js",
+      "sha256": "ed2d114e11db6e8233d87c77c35bf07080fd87fdc1fca656050b9666f06f35b9",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/synapticWell.js"
+    },
+    {
+      "bytes": 25004,
+      "path": "effects/vj/tessera.js",
+      "sha256": "e521456bd0ff19ef8897fb0a1acb766b5a10b9eb132e9169135a45f601a8d9ff",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/tessera.js"
+    },
+    {
+      "bytes": 31669,
+      "path": "effects/vj/threeSisters.js",
+      "sha256": "b6d5f53d7b414e3c96fb603a11c4d1bb581775aeb827c1bd67ab2e364a0dbca4",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/threeSisters.js"
+    },
+    {
+      "bytes": 38661,
+      "path": "effects/vj/tidalCrucible.js",
+      "sha256": "5107381687ebfed1a16c2136e04ea8d2c160d135331c6455ec7ac3fe3fe31894",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/tidalCrucible.js"
+    },
+    {
+      "bytes": 23022,
+      "path": "effects/vj/timeMosaic.js",
+      "sha256": "d3152bc03f0d359c393b432d0f0aa034c4ff763c792cdb42b08a626d1218b075",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/timeMosaic.js"
+    },
+    {
+      "bytes": 41692,
+      "path": "effects/vj/trinaryRising.js",
+      "sha256": "792b7d05ccc0a41480fc4010e0838fa0a018ad026b857b6a77a0bf9c869d5522",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/trinaryRising.js"
+    },
+    {
+      "bytes": 33484,
+      "path": "effects/vj/vanishingCity.js",
+      "sha256": "937e78c18a787fe162f8b3822d17e7cc80cf683b0bcdf04bb6968ab367f43daa",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/vanishingCity.js"
+    },
+    {
+      "bytes": 41025,
+      "path": "effects/vj/veiledGiant.js",
+      "sha256": "95107b58e3e7878a64cf238ff83e77f64bb0ff41b6899a76c41804f08f950647",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/veiledGiant.js"
+    },
+    {
+      "bytes": 40801,
+      "path": "effects/vj/velvetAtom.js",
+      "sha256": "be4780cb034027f9eee9385fccbe275fe8aa290646d71ff237a78f22d3c960fd",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/velvetAtom.js"
+    },
+    {
+      "bytes": 43221,
+      "path": "effects/vj/venusComb.js",
+      "sha256": "d46edfb675729ae229b76ef3dffc2a57519e219972d0297ff9fc8b6e688bdedc",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/venusComb.js"
+    },
+    {
+      "bytes": 30447,
+      "path": "effects/vj/vitreousSeed.js",
+      "sha256": "a2eb6e1edab8c60a1891a1caec58c18e6cce8ebc9d5ca27be625de4ac4b08eaf",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/vitreousSeed.js"
+    },
+    {
+      "bytes": 32416,
+      "path": "effects/vj/waterClock.js",
+      "sha256": "956783e14f425b0892e7a6e0c8a01baa0fbc66f41a7446f4a897f3a440f04211",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/waterClock.js"
+    },
+    {
+      "bytes": 26525,
+      "path": "effects/vj/wovenDiamond.js",
+      "sha256": "4f2ac6099422e23043e240fc9674a8b6c0c8f8d2e332139770d454162118ed84",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/wovenDiamond.js"
     },
     {
       "bytes": 2381674,

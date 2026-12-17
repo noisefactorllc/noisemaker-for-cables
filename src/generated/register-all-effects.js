@@ -350,8 +350,63 @@ import effect344 from '../../vendor-cache/effects/vj/irisRelay.js'
 import effect345 from '../../vendor-cache/effects/vj/jadeThroat.js'
 import effect346 from '../../vendor-cache/effects/vj/jellyCircuit.js'
 import effect347 from '../../vendor-cache/effects/vj/jellyShepherd.js'
+import effect348 from '../../vendor-cache/effects/vj/lacunaChoir.js'
+import effect349 from '../../vendor-cache/effects/vj/lastMeridian.js'
+import effect350 from '../../vendor-cache/effects/vj/lightningAtlas.js'
+import effect351 from '../../vendor-cache/effects/vj/liquidFlake.js'
+import effect352 from '../../vendor-cache/effects/vj/liquidSplice.js'
+import effect353 from '../../vendor-cache/effects/vj/machinePsalm.js'
+import effect354 from '../../vendor-cache/effects/vj/magmaLace.js'
+import effect355 from '../../vendor-cache/effects/vj/magneticBloom.js'
+import effect356 from '../../vendor-cache/effects/vj/mercuryLock.js'
+import effect357 from '../../vendor-cache/effects/vj/mirrorMoth.js'
+import effect358 from '../../vendor-cache/effects/vj/motherOfPearl.js'
+import effect359 from '../../vendor-cache/effects/vj/negativeSun.js'
+import effect360 from '../../vendor-cache/effects/vj/nightFerry.js'
+import effect361 from '../../vendor-cache/effects/vj/opalineDrift.js'
+import effect362 from '../../vendor-cache/effects/vj/oracleBeetle.js'
+import effect363 from '../../vendor-cache/effects/vj/orbitScript.js'
+import effect364 from '../../vendor-cache/effects/vj/orreryFrieze.js'
+import effect365 from '../../vendor-cache/effects/vj/parallaxInk.js'
+import effect366 from '../../vendor-cache/effects/vj/peacockDial.js'
+import effect367 from '../../vendor-cache/effects/vj/petrolCathedral.js'
+import effect368 from '../../vendor-cache/effects/vj/plasmaScript.js'
+import effect369 from '../../vendor-cache/effects/vj/prismSwarm.js'
+import effect370 from '../../vendor-cache/effects/vj/prismaticLift.js'
+import effect371 from '../../vendor-cache/effects/vj/pulsarBraid.js'
+import effect372 from '../../vendor-cache/effects/vj/quasarMuzzle.js'
+import effect373 from '../../vendor-cache/effects/vj/rainGate.js'
+import effect374 from '../../vendor-cache/effects/vj/ribbonAurora.js'
+import effect375 from '../../vendor-cache/effects/vj/riftLens.js'
+import effect376 from '../../vendor-cache/effects/vj/rollerGhost.js'
+import effect377 from '../../vendor-cache/effects/vj/rootMemory.js'
+import effect378 from '../../vendor-cache/effects/vj/saffronStatic.js'
+import effect379 from '../../vendor-cache/effects/vj/sapphireAtrium.js'
+import effect380 from '../../vendor-cache/effects/vj/serpentBanner.js'
+import effect381 from '../../vendor-cache/effects/vj/serratedSun.js'
+import effect382 from '../../vendor-cache/effects/vj/silkVortex.js'
+import effect383 from '../../vendor-cache/effects/vj/solarFloe.js'
+import effect384 from '../../vendor-cache/effects/vj/solarWhisk.js'
+import effect385 from '../../vendor-cache/effects/vj/spectralAccordion.js'
+import effect386 from '../../vendor-cache/effects/vj/sphericalLoom.js'
+import effect387 from '../../vendor-cache/effects/vj/splitReliquary.js'
+import effect388 from '../../vendor-cache/effects/vj/sporeChoir.js'
+import effect389 from '../../vendor-cache/effects/vj/squidChoir.js'
+import effect390 from '../../vendor-cache/effects/vj/synapticWell.js'
+import effect391 from '../../vendor-cache/effects/vj/tessera.js'
+import effect392 from '../../vendor-cache/effects/vj/threeSisters.js'
+import effect393 from '../../vendor-cache/effects/vj/tidalCrucible.js'
+import effect394 from '../../vendor-cache/effects/vj/timeMosaic.js'
+import effect395 from '../../vendor-cache/effects/vj/trinaryRising.js'
+import effect396 from '../../vendor-cache/effects/vj/vanishingCity.js'
+import effect397 from '../../vendor-cache/effects/vj/veiledGiant.js'
+import effect398 from '../../vendor-cache/effects/vj/velvetAtom.js'
+import effect399 from '../../vendor-cache/effects/vj/venusComb.js'
+import effect400 from '../../vendor-cache/effects/vj/vitreousSeed.js'
+import effect401 from '../../vendor-cache/effects/vj/waterClock.js'
+import effect402 from '../../vendor-cache/effects/vj/wovenDiamond.js'
 
-export const effectCount = 348
+export const effectCount = 403
 export const effectIds = Object.freeze([
   'classicNoisedeck/bitEffects',
   'classicNoisedeck/colorLab',
@@ -701,6 +756,61 @@ export const effectIds = Object.freeze([
   'vj/jadeThroat',
   'vj/jellyCircuit',
   'vj/jellyShepherd',
+  'vj/lacunaChoir',
+  'vj/lastMeridian',
+  'vj/lightningAtlas',
+  'vj/liquidFlake',
+  'vj/liquidSplice',
+  'vj/machinePsalm',
+  'vj/magmaLace',
+  'vj/magneticBloom',
+  'vj/mercuryLock',
+  'vj/mirrorMoth',
+  'vj/motherOfPearl',
+  'vj/negativeSun',
+  'vj/nightFerry',
+  'vj/opalineDrift',
+  'vj/oracleBeetle',
+  'vj/orbitScript',
+  'vj/orreryFrieze',
+  'vj/parallaxInk',
+  'vj/peacockDial',
+  'vj/petrolCathedral',
+  'vj/plasmaScript',
+  'vj/prismSwarm',
+  'vj/prismaticLift',
+  'vj/pulsarBraid',
+  'vj/quasarMuzzle',
+  'vj/rainGate',
+  'vj/ribbonAurora',
+  'vj/riftLens',
+  'vj/rollerGhost',
+  'vj/rootMemory',
+  'vj/saffronStatic',
+  'vj/sapphireAtrium',
+  'vj/serpentBanner',
+  'vj/serratedSun',
+  'vj/silkVortex',
+  'vj/solarFloe',
+  'vj/solarWhisk',
+  'vj/spectralAccordion',
+  'vj/sphericalLoom',
+  'vj/splitReliquary',
+  'vj/sporeChoir',
+  'vj/squidChoir',
+  'vj/synapticWell',
+  'vj/tessera',
+  'vj/threeSisters',
+  'vj/tidalCrucible',
+  'vj/timeMosaic',
+  'vj/trinaryRising',
+  'vj/vanishingCity',
+  'vj/veiledGiant',
+  'vj/velvetAtom',
+  'vj/venusComb',
+  'vj/vitreousSeed',
+  'vj/waterClock',
+  'vj/wovenDiamond',
 ])
 
 const effects = [
@@ -1052,6 +1162,61 @@ const effects = [
   ['vj/jadeThroat', effect345],
   ['vj/jellyCircuit', effect346],
   ['vj/jellyShepherd', effect347],
+  ['vj/lacunaChoir', effect348],
+  ['vj/lastMeridian', effect349],
+  ['vj/lightningAtlas', effect350],
+  ['vj/liquidFlake', effect351],
+  ['vj/liquidSplice', effect352],
+  ['vj/machinePsalm', effect353],
+  ['vj/magmaLace', effect354],
+  ['vj/magneticBloom', effect355],
+  ['vj/mercuryLock', effect356],
+  ['vj/mirrorMoth', effect357],
+  ['vj/motherOfPearl', effect358],
+  ['vj/negativeSun', effect359],
+  ['vj/nightFerry', effect360],
+  ['vj/opalineDrift', effect361],
+  ['vj/oracleBeetle', effect362],
+  ['vj/orbitScript', effect363],
+  ['vj/orreryFrieze', effect364],
+  ['vj/parallaxInk', effect365],
+  ['vj/peacockDial', effect366],
+  ['vj/petrolCathedral', effect367],
+  ['vj/plasmaScript', effect368],
+  ['vj/prismSwarm', effect369],
+  ['vj/prismaticLift', effect370],
+  ['vj/pulsarBraid', effect371],
+  ['vj/quasarMuzzle', effect372],
+  ['vj/rainGate', effect373],
+  ['vj/ribbonAurora', effect374],
+  ['vj/riftLens', effect375],
+  ['vj/rollerGhost', effect376],
+  ['vj/rootMemory', effect377],
+  ['vj/saffronStatic', effect378],
+  ['vj/sapphireAtrium', effect379],
+  ['vj/serpentBanner', effect380],
+  ['vj/serratedSun', effect381],
+  ['vj/silkVortex', effect382],
+  ['vj/solarFloe', effect383],
+  ['vj/solarWhisk', effect384],
+  ['vj/spectralAccordion', effect385],
+  ['vj/sphericalLoom', effect386],
+  ['vj/splitReliquary', effect387],
+  ['vj/sporeChoir', effect388],
+  ['vj/squidChoir', effect389],
+  ['vj/synapticWell', effect390],
+  ['vj/tessera', effect391],
+  ['vj/threeSisters', effect392],
+  ['vj/tidalCrucible', effect393],
+  ['vj/timeMosaic', effect394],
+  ['vj/trinaryRising', effect395],
+  ['vj/vanishingCity', effect396],
+  ['vj/veiledGiant', effect397],
+  ['vj/velvetAtom', effect398],
+  ['vj/venusComb', effect399],
+  ['vj/vitreousSeed', effect400],
+  ['vj/waterClock', effect401],
+  ['vj/wovenDiamond', effect402],
 ]
 
 const registerEffectBatch = createEffectBatchRegistrar(effects, {
