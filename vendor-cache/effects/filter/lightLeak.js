@@ -1,12 +1,82 @@
 /* filter/lightLeak */
-var o=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var t=new o({name:"Light Leak",namespace:"filter",func:"lightLeak",description:"Film light leak overlay with colorful Voronoi regions",tags:["color"],globals:{alpha:{type:"float",default:1,uniform:"alpha",min:0,max:1,step:.01,ui:{label:"alpha",control:"slider"}},color:{type:"color",default:[1,.8,.3],uniform:"color",ui:{label:"color",control:"color"}},speed:{type:"float",default:.5,uniform:"speed",min:0,max:5,step:.01,ui:{label:"speed",control:"slider"}},seed:{type:"int",default:1,uniform:"seed",min:1,max:100,step:1,ui:{label:"seed",control:"slider"}}},passes:[{name:"main",program:"lightLeak",inputs:{inputTex:"inputTex"},uniforms:{alpha:"alpha",color:"color",speed:"speed",seed:"seed"},outputs:{fragColor:"outputTex"}}],tiling:"overlap",samplingRadius:2});var s={lightLeak:{glsl:`/*
+var o=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var t=new o({name:"Light Leak",namespace:"filter",func:"lightLeak",includes:["shared/hash.glsl","shared/hash.wgsl"],description:"Film light leak overlay with colorful Voronoi regions",tags:["color"],globals:{alpha:{type:"float",default:1,uniform:"alpha",min:0,max:1,step:.01,ui:{label:"alpha",control:"slider"}},color:{type:"color",default:[1,.8,.3],uniform:"color",ui:{label:"color",control:"color"}},speed:{type:"float",default:.5,uniform:"speed",min:0,max:5,step:.01,ui:{label:"speed",control:"slider"}},seed:{type:"int",default:1,uniform:"seed",min:1,max:100,step:1,ui:{label:"seed",control:"slider"}}},passes:[{name:"main",program:"lightLeak",inputs:{inputTex:"inputTex"},uniforms:{alpha:"alpha",color:"color",speed:"speed",seed:"seed"},outputs:{fragColor:"outputTex"}}],tiling:"overlap",samplingRadius:2});var s={lightLeak:{glsl:`/*
  * Light Leak: Voronoi-based colored light leak with wormhole distortion,
  * bloom approximation, screen blend, center mask, and vaseline blur.
  */
 
 #ifdef GL_ES
 precision highp float;
+precision highp int;
 #endif
+
+// Bit-exact 32-bit unsigned integer hash, random, and lattice helpers (GLSL ES 3.00).
+// Shared module shared/hash.glsl. Contains no version directive.
+
+uint nm_hash_u32(uint u) {
+    uint state = u * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+uint nm_hash_uvec2(uvec2 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y));
+}
+
+uint nm_hash_uvec3(uvec3 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z)));
+}
+
+uint nm_hash_uvec4(uvec4 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z ^ nm_hash_u32(v.w))));
+}
+
+uvec3 nm_pcg3d(uvec3 v) {
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> 16u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return v;
+}
+
+float nm_hash_to_unorm(uint h) {
+    return float(h >> 8u) * (1.0 / 16777216.0);
+}
+
+uint nm_seed_u32(int seed) {
+    return uint(seed);
+}
+
+uint nm_rand_u32(uint seed, uint index) {
+    return nm_hash_uvec2(uvec2(seed, index));
+}
+
+float nm_rand_f32(uint seed, uint index) {
+    return nm_hash_to_unorm(nm_rand_u32(seed, index));
+}
+
+int nm_lattice_i32(float x) {
+    return int(floor(x));
+}
+
+ivec2 nm_lattice_ivec2(vec2 p) {
+    return ivec2(floor(p));
+}
+
+ivec3 nm_lattice_ivec3(vec3 p) {
+    return ivec3(floor(p));
+}
+
+uint nm_cell_hash2(ivec2 cell, uint seed) {
+    return nm_hash_uvec3(uvec3(uint(cell.x), uint(cell.y), seed));
+}
+
+uint nm_cell_hash3(ivec3 cell, uint seed) {
+    return nm_hash_uvec4(uvec4(uint(cell.x), uint(cell.y), uint(cell.z), seed));
+}
 
 const float TAU = 6.28318530717958647692;
 const int POINT_COUNT = 6;
@@ -23,40 +93,9 @@ uniform float time;
 
 out vec4 fragColor;
 
-// PCG PRNG
-uvec3 pcg(uvec3 v) {
-    v = v * 1664525u + 1013904223u;
-    v.x += v.y * v.z;
-    v.y += v.z * v.x;
-    v.z += v.x * v.y;
-    v ^= v >> 16u;
-    v.x += v.y * v.z;
-    v.y += v.z * v.x;
-    v.z += v.x * v.y;
-    return v;
-}
-
-float hash31(vec3 p) {
-    uvec3 v = uvec3(
-        uint(p.x >= 0.0 ? p.x * 2.0 : -p.x * 2.0 + 1.0),
-        uint(p.y >= 0.0 ? p.y * 2.0 : -p.y * 2.0 + 1.0),
-        uint(p.z >= 0.0 ? p.z * 2.0 : -p.z * 2.0 + 1.0)
-    );
-    return float(pcg(v).x) / float(0xffffffffu);
-}
-
-vec3 hash33(vec3 p) {
-    uvec3 v = uvec3(
-        uint(p.x >= 0.0 ? p.x * 2.0 : -p.x * 2.0 + 1.0),
-        uint(p.y >= 0.0 ? p.y * 2.0 : -p.y * 2.0 + 1.0),
-        uint(p.z >= 0.0 ? p.z * 2.0 : -p.z * 2.0 + 1.0)
-    );
-    uvec3 h = pcg(v);
-    return vec3(
-        float(h.x) / float(0xffffffffu),
-        float(h.y) / float(0xffffffffu),
-        float(h.z) / float(0xffffffffu)
-    );
+vec3 hash_uvec3_unorm(uvec3 v) {
+    uvec3 h = nm_pcg3d(v);
+    return vec3(nm_hash_to_unorm(h.x), nm_hash_to_unorm(h.y), nm_hash_to_unorm(h.z));
 }
 
 float luminance(vec3 c) {
@@ -64,17 +103,18 @@ float luminance(vec3 c) {
 }
 
 // Voronoi: find nearest of 6 seed-based points, return cell color + distance
-void voronoiCell(vec2 uv, float seed_f, float t, out vec3 cell_color, out float cell_dist) {
+void voronoiCell(vec2 uv, uint seedU, float loopPhase, float spd, out vec3 cell_color, out float cell_dist) {
     float best_dist = 1e9;
     int best_index = 0;
     float drift = 0.05;
+    float pX = sin(loopPhase) * spd * 0.7;
+    float pY = (1.0 - cos(loopPhase)) * spd * 0.5;
 
     for (int i = 0; i < POINT_COUNT; i++) {
-        vec3 s = vec3(seed_f, float(i) * 7.31, 0.0);
-        vec2 base = hash33(s).xy;
+        vec2 base = hash_uvec3_unorm(uvec3(seedU, uint(i), 0u)).xy;
         vec2 osc = vec2(
-            sin(t * 0.7 + float(i) * 1.618),
-            cos(t * 0.5 + float(i) * 2.236)
+            sin(pX + float(i) * 1.618),
+            cos(pY + float(i) * 2.236)
         ) * drift;
         vec2 pt = fract(base + osc);
         vec2 delta = abs(uv - pt);
@@ -86,8 +126,8 @@ void voronoiCell(vec2 uv, float seed_f, float t, out vec3 cell_color, out float 
         }
     }
 
-    vec3 s = vec3(seed_f + 100.0, float(best_index) * 13.37, 5.0);
-    cell_color = mix(hash33(s), color, 0.6);
+    vec3 rand_color = hash_uvec3_unorm(uvec3(seedU + 100u, uint(best_index), 5u));
+    cell_color = mix(rand_color, color, 0.6);
     cell_dist = best_dist;
 }
 
@@ -112,24 +152,25 @@ void main() {
         return;
     }
 
-    float seed_f = float(seed);
-    float t = time * speed;
+    uint seedU = nm_seed_u32(seed);
+    float loopPhase = fract(time) * TAU;
+    float spd = max(speed, 0.0);
 
     // Voronoi at current position (for wormhole direction)
     vec3 base_cell;
     float base_dist;
-    voronoiCell(uv, seed_f, t, base_cell, base_dist);
+    voronoiCell(uv, seedU, loopPhase, spd, base_cell, base_dist);
 
     // Wormhole distortion
     float luma = luminance(base_cell);
-    float angle = luma * TAU + t * speed * 0.5;
+    float angle = luma * TAU + sin(loopPhase) * spd * spd * 0.5;
     vec2 warp = vec2(cos(angle), sin(angle)) * 0.25;
     vec2 warped_uv = fract(uv + warp);
 
     // Voronoi at warped position
     vec3 warp_cell;
     float warp_dist;
-    voronoiCell(warped_uv, seed_f, t, warp_cell, warp_dist);
+    voronoiCell(warped_uv, seedU, loopPhase, spd, warp_cell, warp_dist);
 
     // Approximate bloom using distance falloff
     float glow = exp(-warp_dist * 12.0);
@@ -168,6 +209,75 @@ void main() {
  * bloom approximation, screen blend, center mask, and vaseline blur.
  */
 
+// Bit-exact 32-bit unsigned integer hash, random, and lattice helpers (WGSL).
+// Shared module shared/hash.wgsl. Contains no enable or requires directive.
+
+fn nm_hash_u32(u: u32) -> u32 {
+    let state: u32 = u * 747796405u + 2891336453u;
+    let word: u32 = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+fn nm_hash_uvec2(v: vec2<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y));
+}
+
+fn nm_hash_uvec3(v: vec3<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z)));
+}
+
+fn nm_hash_uvec4(v: vec4<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z ^ nm_hash_u32(v.w))));
+}
+
+fn nm_pcg3d(v_in: vec3<u32>) -> vec3<u32> {
+    var v: vec3<u32> = v_in * 1664525u + 1013904223u;
+    v.x = v.x + v.y * v.z;
+    v.y = v.y + v.z * v.x;
+    v.z = v.z + v.x * v.y;
+    v = v ^ (v >> vec3<u32>(16u));
+    v.x = v.x + v.y * v.z;
+    v.y = v.y + v.z * v.x;
+    v.z = v.z + v.x * v.y;
+    return v;
+}
+
+fn nm_hash_to_unorm(h: u32) -> f32 {
+    return f32(h >> 8u) * (1.0 / 16777216.0);
+}
+
+fn nm_seed_u32(seed: i32) -> u32 {
+    return bitcast<u32>(seed);
+}
+
+fn nm_rand_u32(seed: u32, index: u32) -> u32 {
+    return nm_hash_uvec2(vec2<u32>(seed, index));
+}
+
+fn nm_rand_f32(seed: u32, index: u32) -> f32 {
+    return nm_hash_to_unorm(nm_rand_u32(seed, index));
+}
+
+fn nm_lattice_i32(x: f32) -> i32 {
+    return i32(floor(x));
+}
+
+fn nm_lattice_ivec2(p: vec2<f32>) -> vec2<i32> {
+    return vec2<i32>(floor(p));
+}
+
+fn nm_lattice_ivec3(p: vec3<f32>) -> vec3<i32> {
+    return vec3<i32>(floor(p));
+}
+
+fn nm_cell_hash2(cell: vec2<i32>, seed: u32) -> u32 {
+    return nm_hash_uvec3(vec3<u32>(bitcast<u32>(cell.x), bitcast<u32>(cell.y), seed));
+}
+
+fn nm_cell_hash3(cell: vec3<i32>, seed: u32) -> u32 {
+    return nm_hash_uvec4(vec4<u32>(bitcast<u32>(cell.x), bitcast<u32>(cell.y), bitcast<u32>(cell.z), seed));
+}
+
 const TAU : f32 = 6.28318530717958647692;
 const POINT_COUNT : u32 = 6u;
 
@@ -187,38 +297,9 @@ struct Uniforms {
 @group(0) @binding(2) var<uniform> uniforms: Uniforms;
 @group(0) @binding(3) var<uniform> time: f32;
 
-fn pcg(seed: vec3<u32>) -> vec3<u32> {
-    var v = seed * 1664525u + 1013904223u;
-    v.x = v.x + v.y * v.z;
-    v.y = v.y + v.z * v.x;
-    v.z = v.z + v.x * v.y;
-    v = v ^ (v >> vec3<u32>(16u));
-    v.x = v.x + v.y * v.z;
-    v.y = v.y + v.z * v.x;
-    v.z = v.z + v.x * v.y;
-    return v;
-}
-
-fn hash31(p : vec3<f32>) -> f32 {
-    let v = pcg(vec3<u32>(
-        u32(select(-p.x * 2.0 + 1.0, p.x * 2.0, p.x >= 0.0)),
-        u32(select(-p.y * 2.0 + 1.0, p.y * 2.0, p.y >= 0.0)),
-        u32(select(-p.z * 2.0 + 1.0, p.z * 2.0, p.z >= 0.0)),
-    ));
-    return f32(v.x) / f32(0xffffffffu);
-}
-
-fn hash33(p : vec3<f32>) -> vec3<f32> {
-    let v = pcg(vec3<u32>(
-        u32(select(-p.x * 2.0 + 1.0, p.x * 2.0, p.x >= 0.0)),
-        u32(select(-p.y * 2.0 + 1.0, p.y * 2.0, p.y >= 0.0)),
-        u32(select(-p.z * 2.0 + 1.0, p.z * 2.0, p.z >= 0.0)),
-    ));
-    return vec3<f32>(
-        f32(v.x) / f32(0xffffffffu),
-        f32(v.y) / f32(0xffffffffu),
-        f32(v.z) / f32(0xffffffffu),
-    );
+fn hash_uvec3_unorm(v : vec3<u32>) -> vec3<f32> {
+    let h : vec3<u32> = nm_pcg3d(v);
+    return vec3<f32>(nm_hash_to_unorm(h.x), nm_hash_to_unorm(h.y), nm_hash_to_unorm(h.z));
 }
 
 fn luminance(c : vec3<f32>) -> f32 {
@@ -227,21 +308,22 @@ fn luminance(c : vec3<f32>) -> f32 {
 
 // Voronoi: find nearest of 6 seed-based points
 // Returns cell color in rgb and squared distance in w
-fn voronoiCell(uv : vec2<f32>, seed_f : f32, t : f32, user_color : vec3<f32>) -> vec4<f32> {
+fn voronoiCell(uv : vec2<f32>, seedU : u32, loopPhase : f32, spd : f32, user_color : vec3<f32>) -> vec4<f32> {
     var best_dist : f32 = 1e9;
     var best_index : u32 = 0u;
     let drift : f32 = 0.05;
+    let pX : f32 = sin(loopPhase) * spd * 0.7;
+    let pY : f32 = (1.0 - cos(loopPhase)) * spd * 0.5;
 
     var i : u32 = 0u;
     loop {
         if (i >= POINT_COUNT) {
             break;
         }
-        let s : vec3<f32> = vec3<f32>(seed_f, f32(i) * 7.31, 0.0);
-        let base : vec2<f32> = hash33(s).xy;
+        let base : vec2<f32> = hash_uvec3_unorm(vec3<u32>(seedU, i, 0u)).xy;
         let osc : vec2<f32> = vec2<f32>(
-            sin(t * 0.7 + f32(i) * 1.618),
-            cos(t * 0.5 + f32(i) * 2.236),
+            sin(pX + f32(i) * 1.618),
+            cos(pY + f32(i) * 2.236),
         ) * drift;
         let pt : vec2<f32> = fract(base + osc);
         let delta : vec2<f32> = abs(uv - pt);
@@ -254,8 +336,8 @@ fn voronoiCell(uv : vec2<f32>, seed_f : f32, t : f32, user_color : vec3<f32>) ->
         i = i + 1u;
     }
 
-    let cs : vec3<f32> = vec3<f32>(seed_f + 100.0, f32(best_index) * 13.37, 5.0);
-    let cell_color : vec3<f32> = mix(hash33(cs), user_color, 0.6);
+    let rand_color : vec3<f32> = hash_uvec3_unorm(vec3<u32>(seedU + 100u, best_index, 5u));
+    let cell_color : vec3<f32> = mix(rand_color, user_color, 0.6);
     return vec4<f32>(cell_color, best_dist);
 }
 
@@ -280,21 +362,22 @@ fn main(@builtin(position) pos : vec4<f32>) -> @location(0) vec4<f32> {
         return base;
     }
 
-    let seed_f : f32 = f32(uniforms.seed);
-    let t : f32 = time * uniforms.speed;
+    let seedU : u32 = nm_seed_u32(uniforms.seed);
+    let loopPhase : f32 = fract(time) * TAU;
+    let spd : f32 = max(uniforms.speed, 0.0);
     let user_color : vec3<f32> = uniforms.color;
 
     // Voronoi at current position (for wormhole direction)
-    let base_vor : vec4<f32> = voronoiCell(uv, seed_f, t, user_color);
+    let base_vor : vec4<f32> = voronoiCell(uv, seedU, loopPhase, spd, user_color);
 
     // Wormhole distortion
     let luma : f32 = luminance(base_vor.rgb);
-    let angle : f32 = luma * TAU + t * uniforms.speed * 0.5;
+    let angle : f32 = luma * TAU + sin(loopPhase) * spd * spd * 0.5;
     let warp : vec2<f32> = vec2<f32>(cos(angle), sin(angle)) * 0.25;
     let warped_uv : vec2<f32> = fract(uv + warp);
 
     // Voronoi at warped position
-    let warp_vor : vec4<f32> = voronoiCell(warped_uv, seed_f, t, user_color);
+    let warp_vor : vec4<f32> = voronoiCell(warped_uv, seedU, loopPhase, spd, user_color);
 
     // Approximate bloom using distance falloff
     let glow : f32 = exp(-warp_vor.w * 12.0);
@@ -357,4 +440,4 @@ noise(seed: 1, ridges: true)
 
 render(o0)
 \`\`\`
-`;if(t&&Object.keys(s).length>0){t.shaders||(t.shaders={});for(let[i,n]of Object.entries(s))t.shaders[i]={...n}}t&&a&&(t.help=a);var u="filter/lightLeak",p="filter",v="lightLeak",d=t;export{d as default,u as effectId,v as effectName,a as help,p as namespace};
+`;if(t&&Object.keys(s).length>0){t.shaders||(t.shaders={});for(let[i,n]of Object.entries(s))t.shaders[i]={...n}}t&&a&&(t.help=a);var f="filter/lightLeak",v="filter",d="lightLeak",h=t;export{h as default,f as effectId,d as effectName,a as help,v as namespace};

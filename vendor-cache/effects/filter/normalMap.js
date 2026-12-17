@@ -1,5 +1,5 @@
 /* filter/normalMap */
-var i=class{constructor(e={}){this.state={},this.uniforms={};let n=e&&typeof e=="object"?e:{};n.name&&(this.name=n.name),n.namespace&&(this.namespace=n.namespace),n.func&&(this.func=n.func),n.description&&(this.description=n.description),n.tags&&(this.tags=n.tags),n.globals&&(this.globals=n.globals),n.passes&&(this.passes=n.passes),n.textures&&(this.textures=n.textures),n.textures3d&&(this.textures3d=n.textures3d),n.shaders&&(this.shaders=n.shaders),n.externalTexture&&(this.externalTexture=n.externalTexture),n.externalMesh&&(this.externalMesh=n.externalMesh),n.builtinMeshes&&(this.builtinMeshes=n.builtinMeshes),n.outputTex&&(this.outputTex=n.outputTex),n.outputTex3d&&(this.outputTex3d=n.outputTex3d),n.outputGeo&&(this.outputGeo=n.outputGeo),n.outputXyz&&(this.outputXyz=n.outputXyz),n.outputVel&&(this.outputVel=n.outputVel),n.outputRgba&&(this.outputRgba=n.outputRgba),n.cooperatingGroups&&(this.cooperatingGroups=n.cooperatingGroups),n.uniformLayout&&(this.uniformLayout=n.uniformLayout),n.uniformLayouts&&(this.uniformLayouts=n.uniformLayouts),n.paramAliases&&(this.paramAliases=n.paramAliases),n.openCategories&&(this.openCategories=n.openCategories),n.defaultProgram&&(this.defaultProgram=n.defaultProgram),n.hidden&&(this.hidden=!0),n.deprecatedBy&&(this.deprecatedBy=n.deprecatedBy),n.tiling!==void 0&&(this.tiling=n.tiling),n.tilingReason!==void 0&&(this.tilingReason=n.tilingReason),n.samplingRadius!==void 0&&(this.samplingRadius=n.samplingRadius),n.loopLevel!==void 0&&(this.loopLevel=n.loopLevel),typeof n.starter=="boolean"&&Object.defineProperty(this,"starter",{value:n.starter,writable:!0,configurable:!0,enumerable:!1}),n.onInit&&(this._configOnInit=n.onInit),n.onUpdate&&(this._configOnUpdate=n.onUpdate),n.onDestroy&&(this._configOnDestroy=n.onDestroy),n.asyncInit&&(this._configAsyncInit=n.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var t=new i({name:"Normal Map",namespace:"filter",func:"normalMap",description:"Normal map generation",tags:["color"],globals:{},passes:[{name:"main",program:"normalMap",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}],tiling:"none",tilingReason:"wraps Sobel border samples modulo full frame width and height via wrap_coord to the opposite edge (normalMap.glsl:141-142)",loopLevel:"exact"});var o={normalMap:{glsl:`#version 300 es
+var i=class{constructor(e={}){this.state={},this.uniforms={};let n=e&&typeof e=="object"?e:{};n.name&&(this.name=n.name),n.namespace&&(this.namespace=n.namespace),n.func&&(this.func=n.func),n.description&&(this.description=n.description),n.tags&&(this.tags=n.tags),n.globals&&(this.globals=n.globals),n.passes&&(this.passes=n.passes),n.textures&&(this.textures=n.textures),n.textures3d&&(this.textures3d=n.textures3d),n.shaders&&(this.shaders=n.shaders),n.externalTexture&&(this.externalTexture=n.externalTexture),n.externalMesh&&(this.externalMesh=n.externalMesh),n.builtinMeshes&&(this.builtinMeshes=n.builtinMeshes),n.outputTex&&(this.outputTex=n.outputTex),n.outputTex3d&&(this.outputTex3d=n.outputTex3d),n.outputGeo&&(this.outputGeo=n.outputGeo),n.outputXyz&&(this.outputXyz=n.outputXyz),n.outputVel&&(this.outputVel=n.outputVel),n.outputRgba&&(this.outputRgba=n.outputRgba),n.cooperatingGroups&&(this.cooperatingGroups=n.cooperatingGroups),n.uniformLayout&&(this.uniformLayout=n.uniformLayout),n.uniformLayouts&&(this.uniformLayouts=n.uniformLayouts),n.paramAliases&&(this.paramAliases=n.paramAliases),n.openCategories&&(this.openCategories=n.openCategories),n.defaultProgram&&(this.defaultProgram=n.defaultProgram),n.hidden&&(this.hidden=!0),n.deprecatedBy&&(this.deprecatedBy=n.deprecatedBy),n.tiling!==void 0&&(this.tiling=n.tiling),n.tilingReason!==void 0&&(this.tilingReason=n.tilingReason),n.samplingRadius!==void 0&&(this.samplingRadius=n.samplingRadius),n.loopLevel!==void 0&&(this.loopLevel=n.loopLevel),typeof n.starter=="boolean"&&Object.defineProperty(this,"starter",{value:n.starter,writable:!0,configurable:!0,enumerable:!1}),n.onInit&&(this._configOnInit=n.onInit),n.onUpdate&&(this._configOnUpdate=n.onUpdate),n.onDestroy&&(this._configOnDestroy=n.onDestroy),n.asyncInit&&(this._configAsyncInit=n.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var t=new i({name:"Normal Map",namespace:"filter",func:"normalMap",description:"Normal map generation",tags:["color"],globals:{},passes:[{name:"main",program:"normalMap",inputs:{inputTex:"inputTex"},outputs:{fragColor:"outputTex"}}],tiling:"none",tilingReason:"wraps Sobel border samples modulo full frame width and height via wrap_coord to the opposite edge (normalMap.glsl:141-142)",loopLevel:"exact"});var a={normalMap:{glsl:`#version 300 es
 precision highp float;
 precision highp int;
 
@@ -147,15 +147,14 @@ void main() {
         dy += value * SOBEL_Y_KERNEL[i];
     }
 
-    float x_value = clamp(dx * 0.5 + 0.5, 0.0, 1.0);
-    float y_value = clamp(dy * 0.5 + 0.5, 0.0, 1.0);
-    float z_value = clamp(1.0 - (abs(dx) + abs(dy)) * 0.5, 0.0, 1.0);
+    vec3 normal = normalize(vec3(dx, dy, 1.0));
+    vec3 encoded = normal * 0.5 + 0.5;
 
     vec4 texel = texelFetch(inputTex, ivec2(global_id.xy), 0);
-    fragColor = vec4(x_value, y_value, z_value, texel.w);
+    fragColor = vec4(encoded, texel.w);
 }
 `,wgsl:`// Normal map generation, as the GLSL: Sobel derivatives of a reference value
-// and a Z component from their magnitude. Neither backend's size uniform is
+// encoded as a unit tangent-space normal. Neither backend's size uniform is
 // set, so the reference is the input's red channel (channel count 1).
 
 const CHANNEL_COUNT : u32 = 4u;
@@ -293,17 +292,16 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
         dy = dy + value * SOBEL_Y_KERNEL[i];
     }
 
-    let x_value : f32 = clamp01(dx * 0.5 + 0.5);
-    let y_value : f32 = clamp01(dy * 0.5 + 0.5);
-    let z_value : f32 = clamp01(1.0 - (abs(dx) + abs(dy)) * 0.5);
+    let normal : vec3<f32> = normalize(vec3<f32>(dx, dy, 1.0));
+    let encoded : vec3<f32> = normal * 0.5 + 0.5;
 
     let pixel : u32 = y * width + x;
     let base_index : u32 = pixel * CHANNEL_COUNT;
     let texel : vec4<f32> = textureLoad(inputTex, vec2<i32>(i32(x), i32(y)), 0);
 
-    output_buffer[base_index + 0u] = x_value;
-    output_buffer[base_index + 1u] = y_value;
-    output_buffer[base_index + 2u] = z_value;
+    output_buffer[base_index + 0u] = encoded.x;
+    output_buffer[base_index + 1u] = encoded.y;
+    output_buffer[base_index + 2u] = encoded.z;
     output_buffer[base_index + 3u] = texel.w;
 }
 `}},r=`# normalMap
@@ -321,4 +319,4 @@ noise(seed: 1, ridges: true)
 
 render(o0)
 \`\`\`
-`;if(t&&Object.keys(o).length>0){t.shaders||(t.shaders={});for(let[a,e]of Object.entries(o))t.shaders[a]={...e}}t&&r&&(t.help=r);var f="filter/normalMap",p="filter",_="normalMap",d=t;export{d as default,f as effectId,_ as effectName,r as help,p as namespace};
+`;if(t&&Object.keys(a).length>0){t.shaders||(t.shaders={});for(let[o,e]of Object.entries(a))t.shaders[o]={...e}}t&&r&&(t.help=r);var f="filter/normalMap",p="filter",d="normalMap",_=t;export{_ as default,f as effectId,d as effectName,r as help,p as namespace};

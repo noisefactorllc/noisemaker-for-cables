@@ -3,7 +3,7 @@ var i=class{constructor(t={}){this.state={},this.uniforms={};let e=t&&typeof t==
 
 pattern(type: dots, smoothness: 0.04, rotation: 15)
   .sharpen(amount: 5)
-  .write(o0)`,tiling:"overlap",samplingRadius:{param:"amount",renderScale:!0},loopLevel:"exact"});var r={sharpen:{glsl:`/*
+  .write(o0)`,tiling:"overlap",samplingRadius:{param:"amount",renderScale:!0},loopLevel:"exact"});var o={sharpen:{glsl:`/*
  * Sharpen convolution effect
  * Enhances image detail and edges
  */
@@ -12,8 +12,6 @@ pattern(type: dots, smoothness: 0.04, rotation: 15)
 precision highp float;
 #endif
 
-uniform vec2 tileOffset;
-uniform vec2 fullResolution;
 uniform sampler2D inputTex;
 uniform float amount;
 uniform float renderScale;
@@ -21,13 +19,10 @@ uniform float renderScale;
 out vec4 fragColor;
 
 void main() {
-    vec2 globalCoord = gl_FragCoord.xy + tileOffset;
-    ivec2 texSize = textureSize(inputTex, 0);
-    vec2 resolution = vec2(texSize);
-    vec2 uv = globalCoord / fullResolution;
-    vec2 texelSize = 1.0 / resolution;
+    vec2 texSize = vec2(textureSize(inputTex, 0));
+    float stepPx = amount * renderScale;
     
-    vec4 origColor = texture(inputTex, gl_FragCoord.xy / vec2(textureSize(inputTex, 0)));
+    vec4 origColor = texture(inputTex, gl_FragCoord.xy / texSize);
     
     // Sharpen kernel
     // -1  0 -1
@@ -39,20 +34,20 @@ void main() {
     kernel[6] = -1.0; kernel[7] = 0.0; kernel[8] = -1.0;
     
     vec2 offsets[9];
-    offsets[0] = vec2(-texelSize.x, -texelSize.y);
-    offsets[1] = vec2(0.0, -texelSize.y);
-    offsets[2] = vec2(texelSize.x, -texelSize.y);
-    offsets[3] = vec2(-texelSize.x, 0.0);
+    offsets[0] = vec2(-stepPx, -stepPx);
+    offsets[1] = vec2(0.0, -stepPx);
+    offsets[2] = vec2(stepPx, -stepPx);
+    offsets[3] = vec2(-stepPx, 0.0);
     offsets[4] = vec2(0.0, 0.0);
-    offsets[5] = vec2(texelSize.x, 0.0);
-    offsets[6] = vec2(-texelSize.x, texelSize.y);
-    offsets[7] = vec2(0.0, texelSize.y);
-    offsets[8] = vec2(texelSize.x, texelSize.y);
+    offsets[5] = vec2(stepPx, 0.0);
+    offsets[6] = vec2(-stepPx, stepPx);
+    offsets[7] = vec2(0.0, stepPx);
+    offsets[8] = vec2(stepPx, stepPx);
     
     vec3 conv = vec3(0.0);
     
     for (int i = 0; i < 9; i++) {
-        vec3 texSample = texture(inputTex, ((uv + offsets[i] * amount * renderScale) * fullResolution - tileOffset) / vec2(textureSize(inputTex, 0))).rgb;
+        vec3 texSample = texture(inputTex, (gl_FragCoord.xy + offsets[i]) / texSize).rgb;
         conv += texSample * kernel[i];
     }
     
@@ -68,8 +63,6 @@ struct Uniforms {
     renderScale: f32,
     _pad2: f32,
     _pad3: f32,
-    tileOffset: vec2<f32>,
-    fullResolution: vec2<f32>,
 }
 
 @group(0) @binding(0) var inputSampler: sampler;
@@ -78,10 +71,8 @@ struct Uniforms {
 
 @fragment
 fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
-    let globalCoord = pos.xy + uniforms.tileOffset;
     let texSize = vec2<f32>(textureDimensions(inputTex));
-    let uv = globalCoord / uniforms.fullResolution;
-    let texelSize = 1.0 / texSize;
+    let stepPx = uniforms.amount * uniforms.renderScale;
     
     let origColor = textureSampleLevel(inputTex, inputSampler, pos.xy / texSize, 0.0);
     
@@ -89,27 +80,27 @@ fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let kernel = array<f32, 9>(-1.0, 0.0, -1.0, 0.0, 5.0, 0.0, -1.0, 0.0, -1.0);
     
     let offsets = array<vec2<f32>, 9>(
-        vec2<f32>(-texelSize.x, -texelSize.y),
-        vec2<f32>(0.0, -texelSize.y),
-        vec2<f32>(texelSize.x, -texelSize.y),
-        vec2<f32>(-texelSize.x, 0.0),
+        vec2<f32>(-stepPx, -stepPx),
+        vec2<f32>(0.0, -stepPx),
+        vec2<f32>(stepPx, -stepPx),
+        vec2<f32>(-stepPx, 0.0),
         vec2<f32>(0.0, 0.0),
-        vec2<f32>(texelSize.x, 0.0),
-        vec2<f32>(-texelSize.x, texelSize.y),
-        vec2<f32>(0.0, texelSize.y),
-        vec2<f32>(texelSize.x, texelSize.y)
+        vec2<f32>(stepPx, 0.0),
+        vec2<f32>(-stepPx, stepPx),
+        vec2<f32>(0.0, stepPx),
+        vec2<f32>(stepPx, stepPx)
     );
     
     var conv = vec3<f32>(0.0);
     
     for (var i = 0; i < 9; i = i + 1) {
-        let sample = textureSampleLevel(inputTex, inputSampler, ((uv + offsets[i] * uniforms.amount * uniforms.renderScale) * uniforms.fullResolution - uniforms.tileOffset) / texSize, 0.0).rgb;
+        let sample = textureSampleLevel(inputTex, inputSampler, (pos.xy + offsets[i]) / texSize, 0.0).rgb;
         conv = conv + sample * kernel[i];
     }
     
     return vec4<f32>(clamp(conv, vec3<f32>(0.0), vec3<f32>(1.0)), origColor.a);
 }
-`}},s=`# sharpen
+`}},r=`# sharpen
 
 Sharpen using convolution
 
@@ -130,4 +121,4 @@ noise(seed: 1, ridges: true)
 
 render(o0)
 \`\`\`
-`;if(n&&Object.keys(r).length>0){n.shaders||(n.shaders={});for(let[o,t]of Object.entries(r))n.shaders[o]={...t}}n&&s&&(n.help=s);var c="filter/sharpen",p="filter",x="sharpen",h=n;export{h as default,c as effectId,x as effectName,s as help,p as namespace};
+`;if(n&&Object.keys(o).length>0){n.shaders||(n.shaders={});for(let[s,t]of Object.entries(o))n.shaders[s]={...t}}n&&r&&(n.help=r);var c="filter/sharpen",l="filter",h="sharpen",g=n;export{g as default,c as effectId,h as effectName,r as help,l as namespace};

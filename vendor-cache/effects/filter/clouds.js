@@ -3,7 +3,7 @@ var o=class{constructor(t={}){this.state={},this.uniforms={};let e=t&&typeof t==
 
 solid(color: #2d78f0)
 .clouds(scale: 0.55)
-.write(o0)`,tiling:"exact",loopLevel:"exact"});var s={clouds:{glsl:`/*
+.write(o0)`,tiling:"exact",loopLevel:"exact"});var i={clouds:{glsl:`/*
  * Clouds - Cloud texture overlay
  *
  * Ridged multi-octave 2D simplex noise shaped into clouds,
@@ -93,12 +93,12 @@ void main() {
     vec2 tileDims = vec2(texSize);
     vec2 resolution = fullResolution.x > 0.0 ? fullResolution : tileDims;
     vec2 uv = gl_FragCoord.xy / tileDims;
-    vec2 globalUV = (gl_FragCoord.xy + tileOffset) / resolution;
+    vec2 globalUV = globalCoord / resolution;
 
     vec4 inputColor = texture(inputTex, uv);
 
     // Scale UV for cloud size, aspect-correct, offset by seed
-    float aspect = fullResolution.x / fullResolution.y;
+    float aspect = resolution.x / resolution.y;
     vec2 seedOffset = vec2(seed * 17.31, seed * 23.71);
 
     // Animation phase (loops at 0-1 time boundary)
@@ -219,18 +219,20 @@ fn cloudNoise(uv: vec2<f32>, baseFreq: f32, octaves: i32, animPhase: f32, animSp
 @fragment
 fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let texSize = vec2<f32>(textureDimensions(inputTex));
-    let uv = (pos.xy + uniforms.tileOffset) / uniforms.fullResolution;
+    let resolution = select(texSize, uniforms.fullResolution, uniforms.fullResolution.x > 0.0);
+    let uv = pos.xy / texSize;
+    let globalUV = (pos.xy + uniforms.tileOffset) / resolution;
 
     let inputColor = textureSample(inputTex, inputSampler, uv);
 
-    let aspect = uniforms.fullResolution.x / uniforms.fullResolution.y;
+    let aspect = resolution.x / resolution.y;
     let seedOffset = vec2<f32>(uniforms.seed * 17.31, uniforms.seed * 23.71);
 
     // Animation phase (loops at 0-1 time boundary)
     let animPhase = uniforms.time * TAU * f32(uniforms.speed);
     let animSpeed = f32(uniforms.speed);
 
-    let cloudUV = uv * vec2<f32>(aspect, 1.0) / uniforms.scale + seedOffset;
+    let cloudUV = globalUV * vec2<f32>(aspect, 1.0) / uniforms.scale + seedOffset;
 
     let cloud = cloudNoise(cloudUV, 1.0, 7, animPhase, animSpeed);
     let cloudMask = smoothstep(0.45, 0.65, cloud);
@@ -240,9 +242,9 @@ fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let cloudBrightness = mix(0.75, 1.0, cloudDepth);
 
     // Shadow: sample cloud at offset (light from upper-right)
-    let shadowDist = min(texSize.x, texSize.y) * 0.008;
-    let shadowOffset = vec2<f32>(-shadowDist, shadowDist) / texSize;
-    let shadowUV = (uv + shadowOffset) * vec2<f32>(aspect, 1.0) / uniforms.scale + seedOffset;
+    let shadowDist = min(resolution.x, resolution.y) * 0.008;
+    let shadowOffset = vec2<f32>(-shadowDist, shadowDist) / resolution;
+    let shadowUV = (globalUV + shadowOffset) * vec2<f32>(aspect, 1.0) / uniforms.scale + seedOffset;
     let shadowCloud = cloudNoise(shadowUV, 1.0, 7, animPhase, animSpeed);
     let shadowMask = smoothstep(0.45, 0.65, shadowCloud);
 
@@ -276,4 +278,4 @@ noise(seed: 1, ridges: true)
 
 render(o0)
 \`\`\`
-`;if(n&&Object.keys(s).length>0){n.shaders||(n.shaders={});for(let[i,t]of Object.entries(s))n.shaders[i]={...t}}n&&a&&(n.help=a);var c="filter/clouds",d="filter",p="clouds",m=n;export{m as default,c as effectId,p as effectName,a as help,d as namespace};
+`;if(n&&Object.keys(i).length>0){n.shaders||(n.shaders={});for(let[s,t]of Object.entries(i))n.shaders[s]={...t}}n&&a&&(n.help=a);var c="filter/clouds",d="filter",p="clouds",m=n;export{m as default,c as effectId,p as effectName,a as help,d as namespace};

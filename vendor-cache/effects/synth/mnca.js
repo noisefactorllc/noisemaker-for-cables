@@ -1,5 +1,5 @@
 /* synth/mnca */
-var o=class{constructor(t={}){this.state={},this.uniforms={};let e=t&&typeof t=="object"?t:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(t){return this._configOnUpdate?this._configOnUpdate.call(this,t):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(t){return this._configAsyncInit?this._configAsyncInit.call(this,t):Promise.resolve()}};var n=new o({name:"Mnca",func:"mnca",description:"Multi-neighborhood cellular automata",tags:["sim"],globals:{seedTex:{type:"surface",default:"none",unset:"black",ui:{label:"texture",category:"input",control:"surface"}},zoom:{type:"int",default:8,choices:{x1:1,x2:2,x4:4,x8:8,x16:16,x32:32,x64:64},randChoices:[4,8,16,32,64],ui:{label:"zoom",control:"dropdown"}},seed:{type:"int",default:1,min:1,max:100,ui:{label:"seed",control:!1},uniform:"seed"},smoothing:{type:"int",default:0,choices:{constant:0,linear:1,hermite:2,catmullRom3x3:3,catmullRom4x4:4,bSpline3x3:5,bSpline4x4:6},ui:{label:"smoothing",control:"dropdown"},uniform:"smoothing"},speed:{type:"float",default:10,min:1,max:100,ui:{label:"speed",control:"slider"},uniform:"speed"},resetState:{type:"boolean",default:!1,uniform:"resetState",ui:{control:"button",buttonLabel:"reset",label:"state"}},weight:{type:"float",default:0,min:0,max:100,randChance:0,ui:{label:"input weight",control:"slider",category:"input",enabledBy:{param:"seedTex",neq:"none"}},uniform:"weight"},n1v1:{type:"float",default:21,min:0,max:100,randMin:20,ui:{label:"n1 thresh 1",control:"slider",category:"rules"},uniform:"n1v1"},n1r1:{type:"float",default:1,min:0,max:100,ui:{label:"n1 range 1",control:"slider",category:"rules"},uniform:"n1r1"},n1v2:{type:"float",default:35,min:0,max:100,randMin:20,ui:{label:"n1 thresh 2",control:"slider",category:"rules"},uniform:"n1v2"},n1r2:{type:"float",default:15,min:0,max:100,ui:{label:"n1 range 2",control:"slider",category:"rules"},uniform:"n1r2"},n1v3:{type:"float",default:75,min:0,max:100,randMin:20,ui:{label:"n1 thresh 3",control:"slider",category:"rules"},uniform:"n1v3"},n1r3:{type:"float",default:10,min:0,max:100,ui:{label:"n1 range 3",control:"slider",category:"rules"},uniform:"n1r3"},n1v4:{type:"float",default:12,min:0,max:100,randMin:20,ui:{label:"n1 thresh 4",control:"slider",category:"rules"},uniform:"n1v4"},n1r4:{type:"float",default:3,min:0,max:100,ui:{label:"n1 range 4",control:"slider",category:"rules"},uniform:"n1r4"},n2v1:{type:"float",default:10,min:0,max:100,randMin:20,ui:{label:"n2 thresh 1",control:"slider",category:"rules"},uniform:"n2v1"},n2r1:{type:"float",default:18,min:0,max:100,ui:{label:"n2 range 1",control:"slider",category:"rules"},uniform:"n2r1"},n2v2:{type:"float",default:43,min:0,max:100,randMin:20,ui:{label:"n2 thresh 2",control:"slider",category:"rules"},uniform:"n2v2"},n2r2:{type:"float",default:12,min:0,max:100,ui:{label:"n2 range 2",control:"slider",category:"rules"},uniform:"n2r2"},source:{type:"int",default:0,min:0,max:7,ui:{control:!1,category:"misc"},uniform:"source"}},passes:[{name:"update",program:"mncaFb",inputs:{bufTex:"global_mnca_state",seedTex:"seedTex"},outputs:{fragColor:"global_mnca_state"}},{name:"render",program:"mnca",inputs:{fbTex:"global_mnca_state",prevFrameTex:"global_mnca_state",bufTex:"global_mnca_state",seedTex:"seedTex"},outputs:{fragColor:"outputTex"}}],textures:{global_mnca_state:{width:{screenDivide:"zoom",default:8},height:{screenDivide:"zoom",default:8}}},uniformLayout:{resolution:{slot:0,components:"xy"},time:{slot:0,components:"z"},deltaTime:{slot:0,components:"w"},speed:{slot:1,components:"x"},smoothing:{slot:1,components:"y"},weight:{slot:1,components:"z"},seed:{slot:1,components:"w"},resetState:{slot:2,components:"x"},n1v1:{slot:2,components:"y"},n1r1:{slot:2,components:"z"},n1v2:{slot:2,components:"w"},n1r2:{slot:3,components:"x"},n1v3:{slot:3,components:"y"},n1r3:{slot:3,components:"z"},n1v4:{slot:3,components:"w"},n1r4:{slot:4,components:"x"},n2v1:{slot:4,components:"y"},n2r1:{slot:4,components:"z"},n2v2:{slot:4,components:"w"},n2r2:{slot:5,components:"x"},tileOffset:{slot:6,components:"xy"},fullResolution:{slot:6,components:"zw"}},tiling:"none",tilingReason:"reads previous-frame cellular automata state (global_mnca_state)",paramAliases:{tex:"seedTex"}});var l={mnca:{glsl:`#version 300 es
+var o=class{constructor(t={}){this.state={},this.uniforms={};let e=t&&typeof t=="object"?t:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(t){return this._configOnUpdate?this._configOnUpdate.call(this,t):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(t){return this._configAsyncInit?this._configAsyncInit.call(this,t):Promise.resolve()}};var n=new o({name:"Mnca",func:"mnca",includes:["shared/hash.glsl","shared/hash.wgsl"],description:"Multi-neighborhood cellular automata",tags:["sim"],globals:{seedTex:{type:"surface",default:"none",unset:"black",ui:{label:"texture",category:"input",control:"surface"}},zoom:{type:"int",default:8,choices:{x1:1,x2:2,x4:4,x8:8,x16:16,x32:32,x64:64},randChoices:[4,8,16,32,64],ui:{label:"zoom",control:"dropdown"}},seed:{type:"int",default:1,min:1,max:100,ui:{label:"seed",control:!1},uniform:"seed"},smoothing:{type:"int",default:0,choices:{constant:0,linear:1,hermite:2,catmullRom3x3:3,catmullRom4x4:4,bSpline3x3:5,bSpline4x4:6},ui:{label:"smoothing",control:"dropdown"},uniform:"smoothing"},speed:{type:"float",default:10,min:1,max:100,ui:{label:"speed",control:"slider"},uniform:"speed"},resetState:{type:"boolean",default:!1,uniform:"resetState",ui:{control:"button",buttonLabel:"reset",label:"state"}},weight:{type:"float",default:0,min:0,max:100,randChance:0,ui:{label:"input weight",control:"slider",category:"input",enabledBy:{param:"seedTex",neq:"none"}},uniform:"weight"},n1v1:{type:"float",default:21,min:0,max:100,randMin:20,ui:{label:"n1 thresh 1",control:"slider",category:"rules"},uniform:"n1v1"},n1r1:{type:"float",default:1,min:0,max:100,ui:{label:"n1 range 1",control:"slider",category:"rules"},uniform:"n1r1"},n1v2:{type:"float",default:35,min:0,max:100,randMin:20,ui:{label:"n1 thresh 2",control:"slider",category:"rules"},uniform:"n1v2"},n1r2:{type:"float",default:15,min:0,max:100,ui:{label:"n1 range 2",control:"slider",category:"rules"},uniform:"n1r2"},n1v3:{type:"float",default:75,min:0,max:100,randMin:20,ui:{label:"n1 thresh 3",control:"slider",category:"rules"},uniform:"n1v3"},n1r3:{type:"float",default:10,min:0,max:100,ui:{label:"n1 range 3",control:"slider",category:"rules"},uniform:"n1r3"},n1v4:{type:"float",default:12,min:0,max:100,randMin:20,ui:{label:"n1 thresh 4",control:"slider",category:"rules"},uniform:"n1v4"},n1r4:{type:"float",default:3,min:0,max:100,ui:{label:"n1 range 4",control:"slider",category:"rules"},uniform:"n1r4"},n2v1:{type:"float",default:10,min:0,max:100,randMin:20,ui:{label:"n2 thresh 1",control:"slider",category:"rules"},uniform:"n2v1"},n2r1:{type:"float",default:18,min:0,max:100,ui:{label:"n2 range 1",control:"slider",category:"rules"},uniform:"n2r1"},n2v2:{type:"float",default:43,min:0,max:100,randMin:20,ui:{label:"n2 thresh 2",control:"slider",category:"rules"},uniform:"n2v2"},n2r2:{type:"float",default:12,min:0,max:100,ui:{label:"n2 range 2",control:"slider",category:"rules"},uniform:"n2r2"},source:{type:"int",default:0,min:0,max:7,ui:{control:!1,category:"misc"},uniform:"source"}},passes:[{name:"update",program:"mncaFb",inputs:{bufTex:"global_mnca_state",seedTex:"seedTex"},outputs:{fragColor:"global_mnca_state"}},{name:"render",program:"mnca",inputs:{fbTex:"global_mnca_state",prevFrameTex:"global_mnca_state",bufTex:"global_mnca_state",seedTex:"seedTex"},outputs:{fragColor:"outputTex"}}],textures:{global_mnca_state:{width:{screenDivide:"zoom",default:8},height:{screenDivide:"zoom",default:8}}},uniformLayout:{resolution:{slot:0,components:"xy"},time:{slot:0,components:"z"},deltaTime:{slot:0,components:"w"},speed:{slot:1,components:"x"},smoothing:{slot:1,components:"y"},weight:{slot:1,components:"z"},seed:{slot:1,components:"w"},resetState:{slot:2,components:"x"},n1v1:{slot:2,components:"y"},n1r1:{slot:2,components:"z"},n1v2:{slot:2,components:"w"},n1r2:{slot:3,components:"x"},n1v3:{slot:3,components:"y"},n1r3:{slot:3,components:"z"},n1v4:{slot:3,components:"w"},n1r4:{slot:4,components:"x"},n2v1:{slot:4,components:"y"},n2r1:{slot:4,components:"z"},n2v2:{slot:4,components:"w"},n2r2:{slot:5,components:"x"},tileOffset:{slot:6,components:"xy"},fullResolution:{slot:6,components:"zw"}},tiling:"none",tilingReason:"reads previous-frame cellular automata state (global_mnca_state)",paramAliases:{tex:"seedTex"}});var l={mnca:{glsl:`#version 300 es
 
 /*
  * Cellular automata display pass.
@@ -608,8 +608,73 @@ float lum(vec3 color) {
     return 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
 }
 
-float random(vec2 st) {
-    return fract(sin(dot(st.xy, vec2(12.9898,78.233))) * 43758.5453123);
+// Bit-exact 32-bit unsigned integer hash, random, and lattice helpers (GLSL ES 3.00).
+// Shared module shared/hash.glsl. Contains no version directive.
+
+uint nm_hash_u32(uint u) {
+    uint state = u * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+uint nm_hash_uvec2(uvec2 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y));
+}
+
+uint nm_hash_uvec3(uvec3 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z)));
+}
+
+uint nm_hash_uvec4(uvec4 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z ^ nm_hash_u32(v.w))));
+}
+
+uvec3 nm_pcg3d(uvec3 v) {
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> 16u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return v;
+}
+
+float nm_hash_to_unorm(uint h) {
+    return float(h >> 8u) * (1.0 / 16777216.0);
+}
+
+uint nm_seed_u32(int seed) {
+    return uint(seed);
+}
+
+uint nm_rand_u32(uint seed, uint index) {
+    return nm_hash_uvec2(uvec2(seed, index));
+}
+
+float nm_rand_f32(uint seed, uint index) {
+    return nm_hash_to_unorm(nm_rand_u32(seed, index));
+}
+
+int nm_lattice_i32(float x) {
+    return int(floor(x));
+}
+
+ivec2 nm_lattice_ivec2(vec2 p) {
+    return ivec2(floor(p));
+}
+
+ivec3 nm_lattice_ivec3(vec3 p) {
+    return ivec3(floor(p));
+}
+
+uint nm_cell_hash2(ivec2 cell, uint seed) {
+    return nm_hash_uvec3(uvec3(uint(cell.x), uint(cell.y), seed));
+}
+
+uint nm_cell_hash3(ivec3 cell, uint seed) {
+    return nm_hash_uvec4(uvec4(uint(cell.x), uint(cell.y), uint(cell.z), seed));
 }
 
 // Neighbourhood 1 = circle with r = 3.
@@ -690,7 +755,7 @@ void main() {
 
     // Initialize when reset button pressed or when buffer is completely empty (first load)
     if (resetState || bufferIsEmpty) {
-        float r = random(uv + vec2(float(seed)));
+        float r = nm_hash_to_unorm(nm_cell_hash2(ivec2(gl_FragCoord.xy), nm_seed_u32(seed)));
         float alive = step(0.5, r);
         fragColor = vec4(alive, alive, alive, 1.0);
         return;
@@ -724,6 +789,75 @@ void main() {
  * consistent across module variants.
  */
 
+// Bit-exact 32-bit unsigned integer hash, random, and lattice helpers (WGSL).
+// Shared module shared/hash.wgsl. Contains no enable or requires directive.
+
+fn nm_hash_u32(u: u32) -> u32 {
+    let state: u32 = u * 747796405u + 2891336453u;
+    let word: u32 = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+fn nm_hash_uvec2(v: vec2<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y));
+}
+
+fn nm_hash_uvec3(v: vec3<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z)));
+}
+
+fn nm_hash_uvec4(v: vec4<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z ^ nm_hash_u32(v.w))));
+}
+
+fn nm_pcg3d(v_in: vec3<u32>) -> vec3<u32> {
+    var v: vec3<u32> = v_in * 1664525u + 1013904223u;
+    v.x = v.x + v.y * v.z;
+    v.y = v.y + v.z * v.x;
+    v.z = v.z + v.x * v.y;
+    v = v ^ (v >> vec3<u32>(16u));
+    v.x = v.x + v.y * v.z;
+    v.y = v.y + v.z * v.x;
+    v.z = v.z + v.x * v.y;
+    return v;
+}
+
+fn nm_hash_to_unorm(h: u32) -> f32 {
+    return f32(h >> 8u) * (1.0 / 16777216.0);
+}
+
+fn nm_seed_u32(seed: i32) -> u32 {
+    return bitcast<u32>(seed);
+}
+
+fn nm_rand_u32(seed: u32, index: u32) -> u32 {
+    return nm_hash_uvec2(vec2<u32>(seed, index));
+}
+
+fn nm_rand_f32(seed: u32, index: u32) -> f32 {
+    return nm_hash_to_unorm(nm_rand_u32(seed, index));
+}
+
+fn nm_lattice_i32(x: f32) -> i32 {
+    return i32(floor(x));
+}
+
+fn nm_lattice_ivec2(p: vec2<f32>) -> vec2<i32> {
+    return vec2<i32>(floor(p));
+}
+
+fn nm_lattice_ivec3(p: vec3<f32>) -> vec3<i32> {
+    return vec3<i32>(floor(p));
+}
+
+fn nm_cell_hash2(cell: vec2<i32>, seed: u32) -> u32 {
+    return nm_hash_uvec3(vec3<u32>(bitcast<u32>(cell.x), bitcast<u32>(cell.y), seed));
+}
+
+fn nm_cell_hash3(cell: vec3<i32>, seed: u32) -> u32 {
+    return nm_hash_uvec4(vec4<u32>(bitcast<u32>(cell.x), bitcast<u32>(cell.y), bitcast<u32>(cell.z), seed));
+}
+
 struct Uniforms {
     data : array<vec4<f32>, 6>,
 };
@@ -739,10 +873,6 @@ fn map(value: f32, inMin: f32, inMax: f32, outMin: f32, outMax: f32) -> f32 {
 
 fn lum(color: vec3<f32>) -> f32 {
     return 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b;
-}
-
-fn random(st: vec2<f32>) -> f32 {
-    return fract(sin(dot(st, vec2<f32>(12.9898, 78.233))) * 43758.5453123);
 }
 
 // Clamp a texel coordinate to the valid texture bounds
@@ -854,7 +984,7 @@ fn main(@builtin(position) fragCoord: vec4<f32>) -> @location(0) vec4<f32> {
 
     // Initialize when reset button pressed or when buffer is completely empty (first load)
     if (resetState || bufferIsEmpty) {
-        let r: f32 = random(uv + vec2<f32>(f32(seed), f32(seed)));
+        let r: f32 = nm_hash_to_unorm(nm_cell_hash2(base, nm_seed_u32(seed)));
         let alive: f32 = step(0.5, r);
         return vec4<f32>(alive, alive, alive, 1.0);
     }
@@ -918,4 +1048,4 @@ mnca(seedTex: read(o0))
 
 render(o1)
 \`\`\`
-`;if(n&&Object.keys(l).length>0){n.shaders||(n.shaders={});for(let[a,t]of Object.entries(l))n.shaders[a]={...t}}n&&r&&(n.help=r);var x="synth/mnca",c="synth",v="mnca",m=n;export{m as default,x as effectId,v as effectName,r as help,c as namespace};
+`;if(n&&Object.keys(l).length>0){n.shaders||(n.shaders={});for(let[a,t]of Object.entries(l))n.shaders[a]={...t}}n&&r&&(n.help=r);var v="synth/mnca",f="synth",x="mnca",m=n;export{m as default,v as effectId,x as effectName,r as help,f as namespace};

@@ -121,23 +121,24 @@ float simplex3D(vec3 v) {
 }
 
 // FBM \u2014 loop bound is the compile-time OCTAVES macro so ANGLE fully unrolls
-// and DCE's the unused iterations.
+// and DCE's the unused iterations. Centered octaves with an RMS weight norm
+// keep the summed field's spread constant across octave counts.
 float fbmSimplex3D(vec3 p) {
     float sum = 0.0;
     float amp = 1.0;
     float freq = 1.0;
-    float maxAmp = 0.0;
+    float weightNormAcc = 0.0;
 
     for (int i = 0; i < OCTAVES; i++) {
         float n = simplex3D(p * freq);
 
         sum += n * amp;
-        maxAmp += amp;
+        weightNormAcc += amp * amp;
         freq *= 2.0;
         amp *= 0.5;
     }
 
-    return sum / maxAmp;
+    return sum / sqrt(max(weightNormAcc, 1e-12));
 }
 
 // ============================================================================
@@ -199,9 +200,15 @@ void main() {
     // Center and scale coordinates
     vec2 centered = (uv - 0.5) * vec2(aspect, 1.0);
     vec3 p = vec3(centered * (21.0 - scale), 0.5);
+    // ridges folds the sampling domain, not the field values, so
+    // the ridged variant keeps the unridged value distribution across seeds.
+    vec3 pd = p;
+    if (RIDGES) {
+        pd.xy = floor(p.xy) + (1.0 - abs(2.0 * fract(p.xy) - 1.0));
+    }
 
     // Compute 3D curl noise
-    vec3 curl = curlNoise3D(p);
+    vec3 curl = curlNoise3D(pd);
 
     // Smooth compression to [0, 1] \u2014 tanh saturates gracefully, intensity controls curve
     curl = tanh(curl * intensity) * 0.5 + 0.5;
@@ -229,13 +236,8 @@ void main() {
     }
 #endif
 
-    if (RIDGES) {
-        color = 1.0 - abs(color * 2.0 - 1.0);
-    }
-
     fragColor = vec4(color, 1.0);
-}
-`,wgsl:`// OCTAVES, RIDGES, OUTPUT_MODE are compile-time consts injected by the
+}`,wgsl:`// OCTAVES, RIDGES, OUTPUT_MODE are compile-time consts injected by the
 // runtime via injectDefines (see definition.js \`globals.{octaves,ridges,
 // outputMode}.define\`). Same fix as the GLSL backend \u2014 collapsing the
 // fbmSimplex3D loop bound from runtime to compile-time drops the default
@@ -353,23 +355,24 @@ fn simplex3D(v: vec3f) -> f32 {
 }
 
 // FBM \u2014 loop bound is the compile-time OCTAVES const so Dawn fully unrolls
-// and DCE's the unused iterations.
+// and DCE's the unused iterations. Centered octaves with an RMS weight norm
+// keep the summed field's spread constant across octave counts.
 fn fbmSimplex3D(p: vec3f) -> f32 {
     var sum: f32 = 0.0;
     var amp: f32 = 1.0;
     var freq: f32 = 1.0;
-    var maxAmp: f32 = 0.0;
+    var weightNormAcc: f32 = 0.0;
 
     for (var i: i32 = 0; i < OCTAVES; i = i + 1) {
         var n = simplex3D(p * freq);
 
         sum = sum + n * amp;
-        maxAmp = maxAmp + amp;
+        weightNormAcc = weightNormAcc + amp * amp;
         freq = freq * 2.0;
         amp = amp * 0.5;
     }
 
-    return sum / maxAmp;
+    return sum / sqrt(max(weightNormAcc, 1e-12));
 }
 
 // ============================================================================
@@ -430,7 +433,14 @@ fn main(@builtin(position) fragCoord: vec4f) -> @location(0) vec4f {
 
     // Center and scale coordinates
     let centered = (uv - 0.5) * vec2f(aspect, 1.0);
-    let p = vec3f(centered * (21.0 - u.scale), 0.5);
+    var p = vec3f(centered * (21.0 - u.scale), 0.5);
+
+    // ridges folds the sampling domain, not the field values, so
+    // the ridged variant keeps the unridged value distribution across seeds.
+    if (RIDGES) {
+        let f = fract(p.xy);
+        p = vec3f(floor(p.xy) + (1.0 - abs(2.0 * f - 1.0)), p.z);
+    }
 
     // Compute 3D curl noise
     var curl = curlNoise3D(p);
@@ -457,10 +467,6 @@ fn main(@builtin(position) fragCoord: vec4f) -> @location(0) vec4f {
         let curlCentered = curlNorm * 2.0 - 1.0; // Back to [-1, 1]
         let mag = length(curlCentered);
         color = vec3f(mag);
-    }
-
-    if (RIDGES) {
-        color = 1.0 - abs(color * 2.0 - 1.0);
     }
 
     return vec4f(color, 1.0);
