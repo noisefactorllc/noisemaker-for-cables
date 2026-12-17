@@ -29,7 +29,15 @@ export function parseShadersPragma(dsl) {
 
 export async function compileWithPragma(dsl, { compile2x, compileLegacy } = {}) {
   const pragma = parseShadersPragma(dsl)
-  if (pragma && SHADERS_PRAGMA_PATTERN.test(pragma.version) && typeof compileLegacy === 'function') {
+  if (pragma && SHADERS_PRAGMA_PATTERN.test(pragma.version)) {
+    if (typeof compileLegacy !== 'function') {
+      const error = new Error(
+        `Program declares 'shaders ${pragma.version}', which requires a 1.x shader edition compiler`,
+      )
+      error.code = 'ERR_UNSUPPORTED_SHADERS_PRAGMA'
+      error.pragma = pragma
+      throw error
+    }
     return compileLegacy(dsl, pragma)
   }
   if (typeof compile2x !== 'function') {

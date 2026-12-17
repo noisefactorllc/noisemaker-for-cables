@@ -1,10 +1,12 @@
 import {
   AudioState,
+  CAMERA_FIELDS,
   CanvasRenderer,
   MidiState,
   Pipeline,
   WebGL2Backend,
   compileGraph,
+  createLegacyEdition,
   getEffect,
   mergeIntoEnums,
   registerEffect,
@@ -13,6 +15,8 @@ import {
   registerValidatorHook,
   sanitizeEnumName,
   stdEnums,
+  validateProgramCamera,
+  withLegacyEdition,
 } from '../../vendor-cache/noisemaker-shaders-core.esm.js'
 
 import { effectCount, effectIds, registerAllEffects } from '../generated/register-all-effects.js'
@@ -61,19 +65,28 @@ const ensureRegistered = createLazyReadiness(() => registerAllEffects(core))
 
 export async function compileProgram(dsl, options) {
   await ensureRegistered()
+  const compileLegacy = typeof options?.compileLegacy === 'function'
+    ? options.compileLegacy
+    : (options?.legacyEdition
+        ? (source) => withLegacyEdition(options.legacyEdition, () => compileGraph(source, options))
+        : undefined)
   return compileWithPragma(dsl, {
     compile2x: (source) => compileGraph(source, options),
-    compileLegacy: options?.compileLegacy,
+    compileLegacy,
   })
 }
 
 const loadedEngine = Object.freeze({
   AudioState,
+  CAMERA_FIELDS,
   MidiState,
   Pipeline,
   WebGL2Backend,
   catalogInfo,
   compileProgram,
+  createLegacyEdition,
+  validateProgramCamera,
+  withLegacyEdition,
 })
 
 export async function loadEngine() {
@@ -81,4 +94,13 @@ export async function loadEngine() {
   return loadedEngine
 }
 
-export { AudioState, MidiState, Pipeline, WebGL2Backend }
+export {
+  AudioState,
+  CAMERA_FIELDS,
+  MidiState,
+  Pipeline,
+  WebGL2Backend,
+  createLegacyEdition,
+  validateProgramCamera,
+  withLegacyEdition,
+}

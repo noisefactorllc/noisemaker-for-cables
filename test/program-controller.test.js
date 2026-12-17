@@ -42,6 +42,7 @@ function graphFor(dsl, options = {}) {
     passes: [{ id: `pass:${dsl}`, program, ...options.pass }],
     programs: new Map([[program, { source: dsl, ...options.programSpec }]]),
     renderSurface: 'o0',
+    ...(options._isScene ? { _isScene: true, sceneIR: options.sceneIR ?? {} } : {}),
     ...(options.textures ? { textures: options.textures } : {}),
   }
 }
@@ -1464,5 +1465,297 @@ test('a blended pass whose output format the graph does not record still require
         false,
       )
     })
+  }
+})
+
+test('byte-offset uniform layouts enforce maxUniformBlockSize and maxUniformBufferBindings capabilities', async () => {
+  const oversizedDsl = 'oversized byte uniform block'
+  const oversizedHarness = createHarness({
+    capabilityInspector: () => completeCapabilityReport({
+      limits: { maxUniformBlockSize: 16384 },
+    }),
+    graphOptionsByDsl: new Map([[oversizedDsl, {
+      programSpec: {
+        uniformLayout: {
+          layout: [{ name: 'big', offset: 0, size: 32768, type: 'f32' }],
+          type: 'byte',
+        },
+      },
+    }]]),
+  })
+
+  const oversized = await oversizedHarness.controller.setProgram(oversizedDsl)
+  assert.equal(oversized.ready, false)
+  assert.equal(oversized.error.code, 'ERR_CAPABILITY')
+  assert.equal(oversized.error.phase, 'capability')
+  assert.equal(oversized.error.capability, 'maxUniformBlockSize')
+  assert.equal(oversized.error.required, 32768)
+  assert.equal(oversized.error.actual, 16384)
+  assert.equal(
+    oversizedHarness.events.some((event) => event.startsWith('gpu:shader-compile:')),
+    false,
+  )
+
+  const alignedDsl = 'aligned byte uniform block'
+  const alignedHarness = createHarness({
+    capabilityInspector: () => completeCapabilityReport({
+      limits: { maxUniformBlockSize: 16, maxUniformBufferBindings: 0 },
+    }),
+    graphOptionsByDsl: new Map([[alignedDsl, {
+      programSpec: {
+        uniformLayout: {
+          layout: [{ name: 'vec', offset: 4, size: 16, type: 'vec4' }],
+          type: 'byte',
+        },
+      },
+    }]]),
+  })
+
+  const aligned = await alignedHarness.controller.setProgram(alignedDsl)
+  assert.equal(aligned.ready, false)
+  assert.equal(aligned.error.code, 'ERR_CAPABILITY')
+  assert.equal(aligned.error.capability, 'maxUniformBlockSize')
+  assert.equal(aligned.error.required, 32)
+})
+
+test('scene graphs fail closed during configure while retaining any last-good active pipeline', async () => {
+  const sceneDsl = 'scene graph dsl'
+  const harness = createHarness({
+    graphOptionsByDsl: new Map([[sceneDsl, { _isScene: true, sceneIR: { meshes: [] } }]]),
+  })
+
+  const first = await harness.controller.setProgram('good 2d dsl')
+  assert.equal(first.ready, true)
+  const outputBefore = first.texture
+
+  const rejected = await harness.controller.setProgram(sceneDsl)
+  assert.equal(rejected.ready, true)
+  assert.equal(rejected.activeDsl, 'good 2d dsl')
+  assert.equal(rejected.texture, outputBefore)
+  assert.ok(rejected.error instanceof ControllerError)
+  assert.equal(rejected.error.code, 'ERR_DSL_COMPILE')
+  assert.equal(rejected.error.phase, 'compile')
+  assert.equal(rejected.error.cause?.code, 'ERR_UNSUPPORTED_SCENE')
+  assert.equal(
+    harness.events.some((event) => event.startsWith(`gpu:shader-compile:${sceneDsl}`)),
+    false,
+  )
+})
+
+test('program controller commits static camera fields and evaluates bound camera fields per frame', async () => {
+  installTestDomShim()
+  const { createProgramController: createController } = await import('../src/controller/program-controller.js')
+  const { CablesWebGL2Backend } = await import('../src/backend/cables-webgl2-backend.js')
+  const { loadEngine } = await import('../src/runtime/engine.js')
+  const { createFakeWebGL2 } = await import('./support/fake-webgl2.js')
+
+  const gl = createFakeWebGL2({ maxDrawBuffers: 8, maxTextureUnits: 16, maxUniformBindings: 8 })
+  const canvas = { height: 64, width: 64 }
+  gl.canvas = canvas
+  gl.drawingBufferWidth = 64
+  gl.drawingBufferHeight = 64
+  const origGetParameter = gl.getParameter.bind(gl)
+  gl.getParameter = (pname) => {
+    if (pname === gl.MAX_COLOR_ATTACHMENTS) return 8
+    if (pname === gl.MAX_TEXTURE_IMAGE_UNITS) return 16
+    if (pname === gl.MAX_TEXTURE_SIZE) return 4096
+    if (pname === gl.MAX_UNIFORM_BLOCK_SIZE) return 65536
+    return origGetParameter(pname)
+  }
+  Object.assign(gl, {
+    ACTIVE_UNIFORMS: 0x8b86, ACTIVE_UNIFORM_BLOCKS: 0x8a36, CLAMP_TO_EDGE: 0x812f,
+    COLOR_ATTACHMENT0: 0x8ce0, COLOR_BUFFER_BIT: 0x4000, COMPILE_STATUS: 0x8b81,
+    DEPTH_ATTACHMENT: 0x8d00, DEPTH_COMPONENT16: 0x81a5, DYNAMIC_DRAW: 0x88e8,
+    FLOAT: 0x1406, FRAGMENT_SHADER: 0x8b30, FRAMEBUFFER_COMPLETE: 0x8cd5,
+    HALF_FLOAT: 0x140b, LINEAR: 0x2601, LINEAR_MIPMAP_LINEAR: 0x2703, LINK_STATUS: 0x8b82,
+    MAX_COLOR_ATTACHMENTS: 0x8cdf, MAX_TEXTURE_IMAGE_UNITS: 0x8872,
+    MAX_TEXTURE_SIZE: 0x0d33, MAX_UNIFORM_BLOCK_SIZE: 0x8a30, NEAREST: 0x2600,
+    NO_ERROR: 0, R16F: 0x822d, R32F: 0x822e, R8: 0x8229, RED: 0x1903, RG: 0x8227,
+    RG16F: 0x822f, RG32F: 0x8230, RG8: 0x822b, RGBA: 0x1908, RGBA16F: 0x881a,
+    RGBA32F: 0x8814, RGBA8: 0x8058, STATIC_DRAW: 0x88e4, TEXTURE_MAG_FILTER: 0x2800,
+    TEXTURE_MIN_FILTER: 0x2801, TEXTURE_WRAP_S: 0x2802, TEXTURE_WRAP_T: 0x2803,
+    TRIANGLES: 0x0004, UNIFORM_BLOCK_DATA_SIZE: 0x8a40, UNSIGNED_BYTE: 0x1401,
+    VERTEX_SHADER: 0x8b31,
+    attachShader() {}, bindAttribLocation() {}, blitFramebuffer() {}, bufferData() {},
+    bufferSubData() {}, checkFramebufferStatus: () => 0x8cd5, clear() {}, compileShader() {},
+    createBuffer: () => ({}), createFramebuffer: () => ({}), createProgram: () => ({}),
+    createRenderbuffer: () => ({}), createShader: () => ({}), createTexture: () => ({}),
+    createVertexArray: () => ({}), deleteBuffer() {}, deleteFramebuffer() {}, deleteProgram() {},
+    deleteRenderbuffer() {}, deleteShader() {}, deleteTexture() {}, deleteVertexArray() {},
+    drawArrays() {}, enableVertexAttribArray() {}, flush() {}, framebufferRenderbuffer() {},
+    framebufferTexture2D() {}, getActiveUniform: () => null, getActiveUniformBlockName: () => null,
+    getActiveUniformBlockParameter: () => 0, getAttribLocation: () => 0, getError: () => 0,
+    getExtension: (name) => ({ name }), getProgramInfoLog: () => '',
+    getProgramParameter: (_p, pname) => (pname === 0x8b82 ? true : 0),
+    getShaderInfoLog: () => '', getShaderParameter: () => true, getUniformLocation: () => null,
+    linkProgram() {}, renderbufferStorage() {}, shaderSource() {}, texImage2D() {},
+    texImage3D() {}, texParameteri() {}, uniformBlockBinding() {}, vertexAttribPointer() {},
+  })
+  const CGL = { MESH: { lastMesh: null } }
+  const cgl = { CGL, canvas, canvasHeight: 64, canvasWidth: 64, currentProgram: null, gl }
+  const realEngine = await loadEngine()
+  const createdPipelines = []
+  class TrackingPipeline extends realEngine.Pipeline {
+    constructor(graph, backend, options) {
+      super(graph, backend, options)
+      createdPipelines.push(this)
+    }
+  }
+
+  const cameraByDsl = new Map([
+    [
+      'static-camera',
+      {
+        bound: [],
+        fields: {
+          far: 1000,
+          fov: 30,
+          height: 2,
+          near: 0.1,
+          pos: [0, 0, 2],
+          target: [0, 0, 0],
+          up: [0, 1, 0],
+        },
+        source: 'statement',
+      },
+    ],
+    [
+      'bound-camera',
+      {
+        bound: ['pos'],
+        fields: {
+          far: 1000,
+          fov: 30,
+          height: 2,
+          near: 0.1,
+          pos: [
+            { max: 1, min: 0, offset: 0, oscType: 0, seed: 1, speed: 1, type: 'Oscillator' },
+            0,
+            2,
+          ],
+          target: [0, 0, 0],
+          up: [0, 1, 0],
+        },
+        source: 'statement',
+      },
+    ],
+    [
+      'refused-camera',
+      {
+        bound: ['pos'],
+        fields: {
+          far: 1000,
+          fov: 30,
+          height: 2,
+          near: 0.1,
+          pos: [
+            { max: 1, min: 0, offset: 0, oscType: 0, seed: 1, speed: 1, type: 'Oscillator' },
+            0,
+            0,
+          ],
+          target: [-100, 0, 0],
+          up: [0, 1, 0],
+        },
+        source: 'statement',
+      },
+    ],
+  ])
+
+  const controller = createController({
+    CGL,
+    backendFactory: ({ canvas: targetCanvas, cgl: targetCgl }) => new CablesWebGL2Backend(targetCgl, targetCanvas),
+    canvas,
+    cgl,
+    createOutputTexture: ({ height, width }) => ({ delete() {}, height, tex: {}, width }),
+    engineLoader: async () => ({
+      ...realEngine,
+      Pipeline: TrackingPipeline,
+      async compileProgram(dsl, options) {
+        if (cameraByDsl.has(dsl)) {
+          const graph = await realEngine.compileProgram(
+            'search synth\nnoise().write(o0)\nrender(o0)',
+            options,
+          )
+          graph.camera = cameraByDsl.get(dsl)
+          return graph
+        }
+        if (dsl === 'scene-graph') {
+          const graph = await realEngine.compileProgram(
+            'search synth\nnoise().write(o0)\nrender(o0)',
+            options,
+          )
+          graph._isScene = true
+          graph.sceneIR = { meshes: [{ type: 'sphere' }] }
+          return graph
+        }
+        return realEngine.compileProgram(dsl, options)
+      },
+    }),
+  })
+
+  try {
+    // 1. Static graph.camera fields commit on configure and drive view globals
+    const staticState = await controller.configure({
+      dsl: 'static-camera',
+      size: { height: 64, mode: 'manual', width: 64 },
+    })
+    assert.equal(staticState.error, null, staticState.error?.message)
+    assert.equal(staticState.ready, true)
+    const staticPipeline = createdPipelines.at(-1)
+    assert.deepEqual(staticPipeline.viewContext.camera.pos, [0, 0, 2])
+    assert.equal(staticPipeline.viewContext.camera.fov, 30)
+
+    const staticRender = await controller.render(0.25)
+    assert.equal(staticRender.rendered, true, staticRender.error?.message)
+    assert.deepEqual(Array.from(staticPipeline.globalUniforms.viewPosition), [0, 0, 2])
+    assert.ok(
+      Math.abs(staticPipeline.globalUniforms.viewTanHalfFov - Math.tan((30 * Math.PI) / 360)) < 1e-6,
+      `expected tan(15deg), got ${staticPipeline.globalUniforms.viewTanHalfFov}`,
+    )
+
+    // 2. Bound graph.camera fields evaluate per frame before pipeline.render
+    const boundState = await controller.setProgram('bound-camera')
+    assert.equal(boundState.error, null, boundState.error?.message)
+    const boundPipeline = createdPipelines.at(-1)
+
+    await controller.render(0)
+    const xAt0 = boundPipeline.globalUniforms.viewPosition[0]
+    const viewAt0 = Array.from(boundPipeline.globalUniforms.viewMatrix)
+    await controller.render(0.25)
+    const xAtQuarter = boundPipeline.globalUniforms.viewPosition[0]
+    const viewAtQuarter = Array.from(boundPipeline.globalUniforms.viewMatrix)
+    assert.notEqual(xAt0, xAtQuarter, 'bound camera pos must update across normalizedTime')
+    assert.notDeepEqual(viewAt0, viewAtQuarter, 'viewMatrix must update with bound camera')
+    assert.ok(
+      Math.abs(boundPipeline.globalUniforms.viewTanHalfFov - Math.tan((30 * Math.PI) / 360)) < 1e-6,
+    )
+
+    // 3. Invalid evaluated bound camera refuses the frame without poisoning the pipeline
+    const refState = await controller.setProgram('refused-camera')
+    assert.equal(refState.error, null, refState.error?.message)
+    const validFrame = await controller.render(0.25)
+    assert.equal(validFrame.rendered, true)
+    const refusedFrame = await controller.render(0)
+    assert.equal(refusedFrame.rendered, false)
+    assert.equal(refusedFrame.error?.cause?.code, 'ERR_CAMERA_REFUSED')
+    const recoveredFrame = await controller.render(0.25)
+    assert.equal(recoveredFrame.rendered, true)
+    assert.equal(recoveredFrame.error, null)
+
+    // 4. shaders 1 pragma fails closed through controller.setProgram
+    const legacyState = await controller.setProgram(
+      'search synth\nshaders 1\nnoise().write(o0)\nrender(o0)',
+    )
+    assert.equal(legacyState.error?.code, 'ERR_DSL_COMPILE')
+    assert.equal(legacyState.error?.cause?.code, 'ERR_UNSUPPORTED_SHADERS_PRAGMA')
+    assert.equal(legacyState.ready, true, 'last-good pipeline stays active after rejected shaders 1 edit')
+
+    // 5. scene(...) graphs fail closed through controller.setProgram
+    const sceneState = await controller.setProgram('scene-graph')
+    assert.equal(sceneState.error?.code, 'ERR_DSL_COMPILE')
+    assert.equal(sceneState.error?.cause?.code, 'ERR_UNSUPPORTED_SCENE')
+    assert.equal(sceneState.ready, true, 'last-good pipeline stays active after rejected scene edit')
+  } finally {
+    await controller.dispose()
   }
 })

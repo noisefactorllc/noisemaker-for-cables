@@ -253,6 +253,17 @@ test('parseShadersPragma and compileWithPragma handle all three 1.x pragma preci
     compileLegacy: async () => ({ edition: '1x' }),
   })
   assert.deepEqual(native, { edition: '2x' })
+
+  for (const [dsl, expectedVersion] of cases) {
+    let called2x = false
+    await assert.rejects(
+      () => compileWithPragma(dsl, {
+        compile2x: async () => { called2x = true; return { edition: '2x' } },
+      }),
+      (error) => error?.code === 'ERR_UNSUPPORTED_SHADERS_PRAGMA' && error?.pragma?.version === expectedVersion,
+    )
+    assert.equal(called2x, false, `shaders ${expectedVersion} must not fall through to compile2x`)
+  }
 })
 
 test('CablesWebGL2BackendAdapter.moveTexture preserves texture, FBO, ownership, kind, and presented ID', () => {

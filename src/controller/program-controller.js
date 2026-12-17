@@ -79,7 +79,34 @@ function controllerError(phase, error, details = {}) {
   return toControllerError(phase, error, details)
 }
 
+const DEFAULT_CAMERA_FIELD_RANGES = Object.freeze({
+  far: [1e-4, 1e4],
+  fov: [1, 179],
+  height: [0.01, 100],
+  near: [1e-4, 1e4],
+  pos: [-100, 100],
+  target: [-100, 100],
+  up: [-1, 1],
+})
+
 function packedUniformLayoutSize(layout) {
+  if (layout && !Array.isArray(layout) && layout.type === 'byte' && Array.isArray(layout.layout)) {
+    let totalSize = 0
+    if (Number.isFinite(layout.layout.structSize) && layout.layout.structSize > 0) {
+      totalSize = Math.max(totalSize, layout.layout.structSize)
+    }
+    if (Number.isFinite(layout.structSize) && layout.structSize > 0) {
+      totalSize = Math.max(totalSize, layout.structSize)
+    }
+    for (const entry of layout.layout) {
+      if (!entry || typeof entry !== 'object') continue
+      const offset = Number(entry.offset)
+      const size = Number(entry.size)
+      if (!Number.isFinite(offset) || !Number.isFinite(size) || offset < 0 || size < 0) continue
+      totalSize = Math.max(totalSize, offset + size)
+    }
+    return totalSize > 0 ? Math.ceil(totalSize / 16) * 16 : 0
+  }
   const entries = Array.isArray(layout) ? layout : Object.values(layout ?? {})
   if (entries.length === 0) return 0
   let maximumSlot = -1
@@ -88,6 +115,57 @@ function packedUniformLayoutSize(layout) {
     if (Number.isFinite(slot)) maximumSlot = Math.max(maximumSlot, Math.floor(slot))
   }
   return maximumSlot < 0 ? 0 : (maximumSlot + 1) * 16
+}
+
+function evaluateProgramCameraForCandidate(candidate, normalizedTime) {
+  const programCamera = candidate.graph?.camera
+  const pipeline = candidate.pipeline
+  const camera = pipeline?.viewContext?.camera
+  if (!programCamera || !camera || typeof camera.set !== 'function') return null
+  const bound = Array.isArray(programCamera.bound) ? programCamera.bound : []
+  const pending = candidate.cameraLiteralPending
+  if (bound.length === 0 && !pending) return null
+
+  const fieldSpecs = candidate.engine?.CAMERA_FIELDS
+  const updates = {}
+  for (const [name, value] of Object.entries(pending ?? {})) {
+    updates[name] = value
+  }
+  for (const name of bound) {
+    const range = fieldSpecs?.[name]?.range ?? DEFAULT_CAMERA_FIELD_RANGES[name]
+    const paramSpec = Array.isArray(range) ? { max: range[1], min: range[0] } : undefined
+    const raw = programCamera.fields?.[name]
+    updates[name] = typeof pipeline.resolveUniformValue === 'function'
+      ? pipeline.resolveUniformValue(raw, normalizedTime, paramSpec)
+      : raw
+  }
+
+  try {
+    camera.set(updates)
+  } catch (error) {
+    const refusal = new RangeError(
+      `The program camera at time ${normalizedTime} is refused: ${error.message}`,
+    )
+    refusal.code = 'ERR_CAMERA_REFUSED'
+    refusal.time = normalizedTime
+    return refusal
+  }
+  candidate.cameraLiteralPending = null
+  return null
+}
+
+function commitProgramCameraForCandidate(candidate, normalizedTime) {
+  const programCamera = candidate.graph?.camera
+  const camera = candidate.pipeline?.viewContext?.camera
+  candidate.cameraLiteralPending = null
+  if (!programCamera || !camera || typeof camera.set !== 'function') return null
+  const bound = Array.isArray(programCamera.bound) ? programCamera.bound : []
+  const literal = {}
+  for (const [name, value] of Object.entries(programCamera.fields ?? {})) {
+    if (!bound.includes(name)) literal[name] = value
+  }
+  candidate.cameraLiteralPending = literal
+  return evaluateProgramCameraForCandidate(candidate, normalizedTime)
 }
 
 // WebGL2 blends into 8-bit and 16-bit float color attachments without an
@@ -806,6 +884,15 @@ export function createProgramController({
           pipeline: candidate.pipeline,
           texture: currentInputTexture,
         })
+        const cameraRefusal = commitProgramCameraForCandidate(candidate, lastNormalizedTime)
+        if (!cameraRefusal && candidate.pipeline.viewContext && !candidate.pipeline.viewContext.held) {
+          candidate.pipeline.viewContext.latch?.(
+            candidate.size.width,
+            candidate.size.height,
+            candidate.pipeline._tileRegion,
+          )
+          candidate.pipeline.writeViewGlobals?.()
+        }
         candidate.pipeline.syncTime(lastNormalizedTime)
       },
       () => isCurrentCandidate(candidate),
@@ -883,6 +970,13 @@ export function createProgramController({
       publish({ build: 'compiling' })
       const graph = await engine.compileProgram(dsl)
       if (!isCurrent(generation, epoch)) return snapshot()
+      if (graph?._isScene) {
+        const error = new Error(
+          'Scene graphs (scene(...)) are not supported by the Cables program controller',
+        )
+        error.code = 'ERR_UNSUPPORTED_SCENE'
+        throw error
+      }
 
       phase = 'capability'
       const capabilityReport = assertCompleteCatalogCapabilities(
@@ -895,10 +989,12 @@ export function createProgramController({
       const backend = await createBackend({ canvas: targetCanvas, cgl, engine, gl })
       candidate = {
         backend,
+        cameraLiteralPending: null,
         capabilityReport,
         cleanupComplete: false,
         disposed: false,
         dsl,
+        engine,
         epoch,
         generation,
         graph,
@@ -1015,6 +1111,22 @@ export function createProgramController({
 
     try {
       const pipeline = candidate.pipeline
+      const cameraRefusal = evaluateProgramCameraForCandidate(candidate, normalizedTime)
+      if (cameraRefusal) {
+        const categorized = toControllerError('render', cameraRefusal, {
+          generation: candidate.generation,
+        })
+        const nextState = activeCandidate === candidate && state.lifecycle === 'active'
+          ? publish({ error: categorized })
+          : snapshot()
+        return {
+          error: categorized,
+          reason: 'render-error',
+          rendered: false,
+          state: nextState,
+          texture: state.texture,
+        }
+      }
       const pacedFrame = Boolean(pipeline.usesPacedWebGPUSteps?.())
       if (pacedFrame) {
         candidate.backend.presentedTextureId = undefined
