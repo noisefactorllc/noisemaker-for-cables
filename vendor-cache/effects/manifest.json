@@ -4897,5 +4897,309 @@
       "resolve": 1,
       "vjFoldingGem": 1
     }
+  },
+  "vj/frostVault": {
+    "description": "Diamond crystals hang like stalactites. Bass drops each tip while the midrange sways between rows.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjFrostVault": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjFrostVault": 1
+    }
+  },
+  "vj/glassHive": {
+    "description": "A faceted hive turns over a field of repeating hexagons. Mids open the windows between its crystal walls.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjGlassHive": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjGlassHive": 1
+    }
+  },
+  "vj/glassRain": {
+    "description": "Magnify fragments of a feed in falling beads. Low notes swell the drops and mids stretch the reflections.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjGlassRain": "combined"
+    },
+    "starter": false,
+    "tags": [
+      "audio",
+      "distort"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjGlassRain": 1
+    }
+  },
+  "vj/gordianCurrent": {
+    "description": "Electric beads run around a trefoil. The low band opens the knot and mids turn its crossing points.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjGordianCurrent": "combined",
+      "vjGordianCurrentPath": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjGordianCurrent": 1,
+      "vjGordianCurrentPath": 1
+    }
+  },
+  "vj/gyroidLantern": {
+    "description": "A chrome gyroid opens inside a sphere. Bass swells the voids and treble lights the cut face.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjGyroidLantern": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjGyroidLantern": 1
+    }
+  },
+  "vj/helixLadder": {
+    "description": "A gently rocking ladder coils around an invisible cylinder. Bass lengthens the rungs and mids spread the coils.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjHelixLadder": "combined",
+      "vjHelixLadderPath": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjHelixLadder": 1,
+      "vjHelixLadderPath": 1
+    }
+  },
+  "vj/horizonBloom": {
+    "description": "A low star lights a winding river between dark ridges. Bass widens the river and lifts the star. High notes split each beam.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjHorizonBloom": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjHorizonBloom": 1
+    }
+  },
+  "vj/hornedSentinel": {
+    "description": "Two swept horns curve above a lacquered mask. The middle register shifts its gaze.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjHornedSentinel": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjHornedSentinel": 1
+    }
+  },
+  "vj/infiniteAbacus": {
+    "description": "Floating beads recede along an open cubic lattice. Bass changes their radius and mids rotate the entire room.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjInfiniteAbacus": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjInfiniteAbacus": 1
+    }
+  },
+  "vj/infinityEngine": {
+    "description": "A figure eight turns inside out, carrying a fast electrical trace on the return path.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjInfinityEngine": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjInfinityEngine": 1
+    }
+  },
+  "vj/ionNautilus": {
+    "description": "A chain of mirrored chambers turns about a tilted axis. The bass inflates the shell.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjIonNautilus": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjIonNautilus": 1
+    }
+  },
+  "vj/irisRelay": {
+    "description": "Send a live image around a turning iris and unfold the center on bass accents.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjIrisRelay": "combined"
+    },
+    "starter": false,
+    "tags": [
+      "audio",
+      "distort"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjIrisRelay": 1
+    }
+  },
+  "vj/jadeThroat": {
+    "description": "A living fluted throat turns around a hollow core. Mids twist the ridges and low notes close the aperture.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjJadeThroat": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjJadeThroat": 1
+    }
+  },
+  "vj/jellyCircuit": {
+    "description": "Transparent cells orbit a pulsing core. Bass swells the cells and mids shift the center of the surrounding liquid circuits.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjJellyCircuit": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjJellyCircuit": 1
+    }
+  },
+  "vj/jellyShepherd": {
+    "description": "A translucent floating bell trails a fan of fine tentacles. Mids set the long tentacles swaying.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjJellyShepherd": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjJellyShepherd": 1
+    }
   }
 }

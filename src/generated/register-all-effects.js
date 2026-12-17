@@ -335,8 +335,23 @@ import effect329 from '../../vendor-cache/effects/vj/endlessPrint.js'
 import effect330 from '../../vendor-cache/effects/vj/eventHorizon.js'
 import effect331 from '../../vendor-cache/effects/vj/fernCrown.js'
 import effect332 from '../../vendor-cache/effects/vj/foldingGem.js'
+import effect333 from '../../vendor-cache/effects/vj/frostVault.js'
+import effect334 from '../../vendor-cache/effects/vj/glassHive.js'
+import effect335 from '../../vendor-cache/effects/vj/glassRain.js'
+import effect336 from '../../vendor-cache/effects/vj/gordianCurrent.js'
+import effect337 from '../../vendor-cache/effects/vj/gyroidLantern.js'
+import effect338 from '../../vendor-cache/effects/vj/helixLadder.js'
+import effect339 from '../../vendor-cache/effects/vj/horizonBloom.js'
+import effect340 from '../../vendor-cache/effects/vj/hornedSentinel.js'
+import effect341 from '../../vendor-cache/effects/vj/infiniteAbacus.js'
+import effect342 from '../../vendor-cache/effects/vj/infinityEngine.js'
+import effect343 from '../../vendor-cache/effects/vj/ionNautilus.js'
+import effect344 from '../../vendor-cache/effects/vj/irisRelay.js'
+import effect345 from '../../vendor-cache/effects/vj/jadeThroat.js'
+import effect346 from '../../vendor-cache/effects/vj/jellyCircuit.js'
+import effect347 from '../../vendor-cache/effects/vj/jellyShepherd.js'
 
-export const effectCount = 333
+export const effectCount = 348
 export const effectIds = Object.freeze([
   'classicNoisedeck/bitEffects',
   'classicNoisedeck/colorLab',
@@ -671,6 +686,21 @@ export const effectIds = Object.freeze([
   'vj/eventHorizon',
   'vj/fernCrown',
   'vj/foldingGem',
+  'vj/frostVault',
+  'vj/glassHive',
+  'vj/glassRain',
+  'vj/gordianCurrent',
+  'vj/gyroidLantern',
+  'vj/helixLadder',
+  'vj/horizonBloom',
+  'vj/hornedSentinel',
+  'vj/infiniteAbacus',
+  'vj/infinityEngine',
+  'vj/ionNautilus',
+  'vj/irisRelay',
+  'vj/jadeThroat',
+  'vj/jellyCircuit',
+  'vj/jellyShepherd',
 ])
 
 const effects = [
@@ -1007,6 +1037,21 @@ const effects = [
   ['vj/eventHorizon', effect330],
   ['vj/fernCrown', effect331],
   ['vj/foldingGem', effect332],
+  ['vj/frostVault', effect333],
+  ['vj/glassHive', effect334],
+  ['vj/glassRain', effect335],
+  ['vj/gordianCurrent', effect336],
+  ['vj/gyroidLantern', effect337],
+  ['vj/helixLadder', effect338],
+  ['vj/horizonBloom', effect339],
+  ['vj/hornedSentinel', effect340],
+  ['vj/infiniteAbacus', effect341],
+  ['vj/infinityEngine', effect342],
+  ['vj/ionNautilus', effect343],
+  ['vj/irisRelay', effect344],
+  ['vj/jadeThroat', effect345],
+  ['vj/jellyCircuit', effect346],
+  ['vj/jellyShepherd', effect347],
 ]
 
 const registerEffectBatch = createEffectBatchRegistrar(effects, {

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceBaseUrl": "https://shaders.noisedeck.app/2.0.0-pre.27/",
   "generatedAt": "2026-12-17T08:50:54.449Z",
-  "effectCount": 333,
+  "effectCount": 348,
   "artifacts": [
     {
       "bytes": 33794,
@@ -761,9 +761,9 @@
       "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/filter3d/palette3d.js"
     },
     {
-      "bytes": 105045,
+      "bytes": 112294,
       "path": "effects/manifest.json",
-      "sha256": "3a2ba999c0b7bc9f4aa4805585a746669c1cddf4f60561ed83a249e532e2d36f",
+      "sha256": "2dac24bfc9464a87efbd97dec340832611fbb59a7548f2ea37126ad92866ee50",
       "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/manifest.json"
     },
     {
@@ -2007,6 +2007,96 @@
       "path": "effects/vj/foldingGem.js",
       "sha256": "4e651b9b4d46e3422388bdcb462c9f2fb90cac284cb3957865334e1755ec25cf",
       "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/foldingGem.js"
+    },
+    {
+      "bytes": 33629,
+      "path": "effects/vj/frostVault.js",
+      "sha256": "9976635d03cd58972fcd20b3b75639e97afd5ca4ca9e6b56d6949cc8831c91f7",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/frostVault.js"
+    },
+    {
+      "bytes": 33349,
+      "path": "effects/vj/glassHive.js",
+      "sha256": "ddaa211b4a3a6966a04389b0f562f6d5732104a038846a14eaf8a97b8b6e2b4e",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/glassHive.js"
+    },
+    {
+      "bytes": 24429,
+      "path": "effects/vj/glassRain.js",
+      "sha256": "0db8514d9280766a7c97f50d77b061537599e9383e9610cb0e645f2e962110da",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/glassRain.js"
+    },
+    {
+      "bytes": 39661,
+      "path": "effects/vj/gordianCurrent.js",
+      "sha256": "98e4eda6417ce675906dff5dd763080bca57105eb9b3475cbd866875498259f5",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/gordianCurrent.js"
+    },
+    {
+      "bytes": 41692,
+      "path": "effects/vj/gyroidLantern.js",
+      "sha256": "ba3e58ef4133280064590ffda22e8adebb3dd509f92662a21af70d67c80092b7",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/gyroidLantern.js"
+    },
+    {
+      "bytes": 42534,
+      "path": "effects/vj/helixLadder.js",
+      "sha256": "9bca9bd177e18d02a9b10d5726ad1d9ddac5ae002dd2cf73147644b41902bb65",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/helixLadder.js"
+    },
+    {
+      "bytes": 30240,
+      "path": "effects/vj/horizonBloom.js",
+      "sha256": "57c43fd5e39ab9704590e80fc70336e2a7802139011d2087939be3e00d7f8a1b",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/horizonBloom.js"
+    },
+    {
+      "bytes": 35331,
+      "path": "effects/vj/hornedSentinel.js",
+      "sha256": "db4d3e5935d113af3bf04c8c5e7b0a6ffe677143ddc1ccc653eafbfea55a39db",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/hornedSentinel.js"
+    },
+    {
+      "bytes": 33902,
+      "path": "effects/vj/infiniteAbacus.js",
+      "sha256": "534e566f46be230bf01d77645b638730d81d011be7b62397431df1dd1303e906",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/infiniteAbacus.js"
+    },
+    {
+      "bytes": 30745,
+      "path": "effects/vj/infinityEngine.js",
+      "sha256": "524ab46044e568e6cfea9cefce85f80a2320c368998319c4a36442638b5880a7",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/infinityEngine.js"
+    },
+    {
+      "bytes": 40848,
+      "path": "effects/vj/ionNautilus.js",
+      "sha256": "5c68e80bc2bbd7365be529f40b0b1bf5454a5976d5194d933c3a455447768ef8",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/ionNautilus.js"
+    },
+    {
+      "bytes": 23707,
+      "path": "effects/vj/irisRelay.js",
+      "sha256": "6a58532137dad3229d950c0c050b58b5b7a21a0d34a5db1968d159e55ca04e1c",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/irisRelay.js"
+    },
+    {
+      "bytes": 32443,
+      "path": "effects/vj/jadeThroat.js",
+      "sha256": "bda7bf4ee53f5772d272a97e4df8ffd5d40876d58d4e1d41e9d9f9d722ff85f2",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/jadeThroat.js"
+    },
+    {
+      "bytes": 32528,
+      "path": "effects/vj/jellyCircuit.js",
+      "sha256": "0eef02faf5dd374f85cc5ec57ab089272a8b3976020448db4db8fb43392269df",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/jellyCircuit.js"
+    },
+    {
+      "bytes": 34560,
+      "path": "effects/vj/jellyShepherd.js",
+      "sha256": "943d7da2d11110407408e79b7e92fbcb21c2f426d92e787e2db5d24b49784729",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/jellyShepherd.js"
     },
     {
       "bytes": 2381674,
