@@ -52,17 +52,27 @@ function assertSize(width, height) {
 
 function compileShader(gl, type, source) {
   const shader = gl.createShader(type)
-  gl.shaderSource(shader, source)
-  gl.compileShader(shader)
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    const log = gl.getShaderInfoLog(shader) || 'unknown shader compiler error'
-    gl.deleteShader(shader)
-    throw new OutputCopyError(
-      'ERR_OUTPUT_COPY_SHADER_COMPILE',
-      `Output copy shader compilation failed: ${log}`,
-    )
+  try {
+    gl.shaderSource(shader, source)
+    gl.compileShader(shader)
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      const log = gl.getShaderInfoLog(shader) || 'unknown shader compiler error'
+      throw new OutputCopyError(
+        'ERR_OUTPUT_COPY_SHADER_COMPILE',
+        `Output copy shader compilation failed: ${log}`,
+      )
+    }
+    return shader
+  } catch (error) {
+    if (shader) {
+      try {
+        gl.deleteShader(shader)
+      } catch {
+        // Preserve the original shader compilation failure.
+      }
+    }
+    throw error
   }
-  return shader
 }
 
 function createTexelFetchFallback(gl) {

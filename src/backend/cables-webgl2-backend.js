@@ -208,12 +208,13 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       return result
     }
 
-    _releaseUniformBlockBuffers(buffers) {
+    _releaseUniformBlockBuffers(buffers, gl = this.gl) {
       const failures = []
+      if (!gl) return failures
       for (const buffer of new Set(buffers)) {
         if (!this._uniformBlockBuffers.has(buffer)) continue
         try {
-          this.gl.deleteBuffer(buffer)
+          gl.deleteBuffer(buffer)
           this._uniformBlockBuffers.delete(buffer)
         } catch (error) {
           failures.push(error)
@@ -280,7 +281,9 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       // tries each one, and a buffer whose deletion fails stays tracked for
       // destroy() to retry. The core release then deletes only the program.
       const blocks = Array.isArray(program?.uniformBlocks) ? program.uniformBlocks : []
-      const cleanupErrors = this._releaseUniformBlockBuffers(blocks.map((block) => block?.buffer))
+      const cleanupErrors = this._inDestroy
+        ? []
+        : this._releaseUniformBlockBuffers(blocks.map((block) => block?.buffer))
       for (const block of blocks) {
         if (block) block.buffer = null
       }
@@ -319,6 +322,10 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       let uniformBlocks = []
       let compiledProgram
 
+      let primaryError
+      let hasPrimaryError = false
+      const cleanupErrors = []
+
       try {
         vertexShader = this.compileShader(gl.VERTEX_SHADER, vertexSource)
         fragmentShader = this.compileShader(gl.FRAGMENT_SHADER, source)
@@ -346,7 +353,8 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
           },
         }
       } catch (error) {
-        const cleanupErrors = []
+        hasPrimaryError = true
+        primaryError = error
         if (program) {
           try {
             gl.deleteProgram(program)
@@ -357,14 +365,42 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
         cleanupErrors.push(...this._releaseUniformBlockBuffers(
           uniformBlocks.map((block) => block.buffer),
         ))
+      } finally {
+        if (vertexShader) {
+          try {
+            gl.deleteShader(vertexShader)
+          } catch (cleanupError) {
+            cleanupErrors.push(cleanupError)
+          }
+        }
+        if (fragmentShader) {
+          try {
+            gl.deleteShader(fragmentShader)
+          } catch (cleanupError) {
+            cleanupErrors.push(cleanupError)
+          }
+        }
+      }
+
+      if (hasPrimaryError) {
         throwWithCleanupFailures(
-          error,
+          primaryError,
           cleanupErrors,
           'Uniform block cleanup failed after program compilation failure',
         )
-      } finally {
-        if (vertexShader) gl.deleteShader(vertexShader)
-        if (fragmentShader) gl.deleteShader(fragmentShader)
+      }
+      if (cleanupErrors.length > 0) {
+        if (program) {
+          try {
+            gl.deleteProgram(program)
+          } catch (cleanupError) {
+            cleanupErrors.push(cleanupError)
+          }
+        }
+        cleanupErrors.push(...this._releaseUniformBlockBuffers(
+          uniformBlocks.map((block) => block.buffer),
+        ))
+        throw new AggregateError(cleanupErrors, 'Shader cleanup failed after program compilation')
       }
 
       const previousProgram = this.programs.get(id)
@@ -575,51 +611,92 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       this.textures.delete(id)
     }
 
+    _runAdapterCleanup(gl) {
+      const failures = []
+      const restoreGl = this.gl === null
+      if (restoreGl) this.gl = gl
+      try {
+        for (const id of [...this._pendingTextureCleanup]) {
+          try {
+            this.destroyTexture(id)
+          } catch (error) {
+            failures.push(error)
+          }
+        }
+
+        if (this._fullscreenBuffer) {
+          try {
+            gl.deleteBuffer(this._fullscreenBuffer)
+            this._fullscreenBuffer = null
+          } catch (error) {
+            failures.push(error)
+          }
+        }
+
+        if (!this._defaultTextureReleased && this.defaultTexture) {
+          try {
+            gl.deleteTexture(this.defaultTexture)
+            this._defaultTextureReleased = true
+            this.defaultTexture = null
+          } catch (error) {
+            failures.push(error)
+          }
+        }
+
+        failures.push(...this._releaseUniformBlockBuffers(this._uniformBlockBuffers, gl))
+      } finally {
+        if (restoreGl) this.gl = null
+      }
+      return failures
+    }
+
     destroy(options = {}) {
-      if (this._destroyed || !this.gl) return
+      if (this._destroyed) {
+        if (!this._retryGl) return
+        const retryFailures = this._runAdapterCleanup(this._retryGl)
+        if (retryFailures.length === 0) {
+          this._retryGl = null
+          return
+        }
+        throw new AggregateError(retryFailures, 'Cables backend cleanup failed')
+      }
+      if (!this.gl) return
       const gl = this.gl
 
-      const adapterCleanupFailures = []
+      const adapterCleanupFailures = this._runAdapterCleanup(gl)
 
-      for (const id of [...this._pendingTextureCleanup]) {
-        try {
-          this.destroyTexture(id)
-        } catch (error) {
-          adapterCleanupFailures.push(error)
+      let superError
+      let superFailed = false
+      this._inDestroy = true
+      try {
+        super.destroy(options)
+      } catch (error) {
+        superFailed = true
+        superError = error
+      } finally {
+        this._inDestroy = false
+      }
+
+      if (!superFailed) {
+        this._mrtAttachments.clear()
+        for (const id of [...this.textureOwnership.keys()]) {
+          if (!this._pendingTextureCleanup.has(id)) this.textureOwnership.delete(id)
         }
-      }
-
-      if (this._fullscreenBuffer) {
-        try {
-          gl.deleteBuffer(this._fullscreenBuffer)
-          this._fullscreenBuffer = null
-        } catch (error) {
-          adapterCleanupFailures.push(error)
+        for (const id of [...this.textureKinds.keys()]) {
+          if (!this._pendingTextureCleanup.has(id)) this.textureKinds.delete(id)
         }
+        this.presentedTextureId = undefined
+        this._destroyed = true
+        this._retryGl = adapterCleanupFailures.length > 0 ? gl : null
       }
 
-      if (!this._defaultTextureReleased && this.defaultTexture) {
-        try {
-          gl.deleteTexture(this.defaultTexture)
-          this._defaultTextureReleased = true
-          this.defaultTexture = null
-        } catch (error) {
-          adapterCleanupFailures.push(error)
-        }
+      if (adapterCleanupFailures.length > 0 || superFailed) {
+        if (adapterCleanupFailures.length === 0) throw superError
+        const failures = superFailed
+          ? [...adapterCleanupFailures, superError]
+          : adapterCleanupFailures
+        throw new AggregateError(failures, 'Cables backend cleanup failed')
       }
-
-      adapterCleanupFailures.push(...this._releaseUniformBlockBuffers(this._uniformBlockBuffers))
-      if (adapterCleanupFailures.length > 0) {
-        throw new AggregateError(adapterCleanupFailures, 'Cables backend cleanup failed')
-      }
-
-      super.destroy(options)
-      this._mrtAttachments.clear()
-      this._pendingTextureCleanup.clear()
-      this.textureOwnership.clear()
-      this.textureKinds.clear()
-      this.presentedTextureId = undefined
-      this._destroyed = true
     }
   }
 }
