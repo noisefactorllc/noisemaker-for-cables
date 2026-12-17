@@ -794,7 +794,7 @@ test('valid automation invocations retain AST defaults and keys', async () => {
     [
       {
         type: 'Oscillator',
-        oscType: { type: 'Member', path: ['oscKind', 'sine'] },
+        oscType: { type: 'Ident', name: 'sine' },
         min: { type: 'Number', value: 0 },
         max: { type: 'Number', value: 1 },
         speed: { type: 'Number', value: 1 },
@@ -805,7 +805,7 @@ test('valid automation invocations retain AST defaults and keys', async () => {
       {
         type: 'Midi',
         channel: { type: 'Number', value: 1, loc: { line: 2, col: 29 } },
-        mode: { type: 'Member', path: ['midiMode', 'velocity'] },
+        mode: { type: 'Ident', name: 'velocity' },
         min: { type: 'Number', value: 0 },
         max: { type: 'Number', value: 1 },
         sensitivity: { type: 'Number', value: 1 },
@@ -850,7 +850,7 @@ test('structured DSL search directive diagnostics attach diagnostic metadata to 
     [
       'invalid namespace',
       'search bogus',
-      "Invalid namespace 'bogus' at line 1 col 8. Valid namespaces: io, classicNoisedeck, synth, mixer, filter, render, points, synth3d, filter3d, user",
+      "Invalid namespace 'bogus' at line 1 col 8. Valid namespaces: io, classicNoisedeck, synth, mixer, filter, render, points, synth3d, filter3d, vj, tiles, user",
       1,
       8,
     ],

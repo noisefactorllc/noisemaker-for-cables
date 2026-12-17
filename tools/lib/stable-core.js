@@ -7,8 +7,8 @@ import { createHash } from 'node:crypto'
 // stable surface.
 export const coreSources = Object.freeze({
   release: {
-    url: 'https://shaders.noisedeck.app/2.0.0-pre.23/noisemaker-shaders-core.esm.js',
-    sha256: 'be122053db19b847d97aa296e0a8af0c0203db478973f463e2fe20211a0c7dc1',
+    url: 'https://shaders.noisedeck.app/2.0.0-pre.27/noisemaker-shaders-core.esm.js',
+    sha256: 'c5f4e2f04633ca00445f433f61754f174910ee7cf23607bbccd4e5d8b0c46c20',
   },
 })
 
@@ -102,6 +102,6 @@ export function deriveStableCore(release) {
     '  const rawOrigin = typeof legacyShadersOrigin === "string" && legacyShadersOrigin.trim() ? legacyShadersOrigin.trim() : DEFAULT_SHADERS_CDN_ORIGIN;\n' +
     '  if (!rawOrigin) throw new Error("A shaders pragma needs legacyShadersOrigin or legacyShadersProvider: this core has no default shaders origin");\n')
 
-  core = replaceOnce(core, ' * Build: 50d8877f\n', ' * Build: 50d8877f (stable subset)\n')
+  core = replaceOnce(core, ' * Build: 0bd35aa1\n', ' * Build: 0bd35aa1 (stable subset)\n')
   return core
 }

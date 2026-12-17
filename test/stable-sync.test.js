@@ -42,7 +42,7 @@ test('array-valued bindings unparse to valid stable DSL', () => {
     ['[1, 2, 3]', '[1, 2, 3]'],
     ['[0.0000001, #33669980, false, "uv", [1, 2]]', '[0.0000001, #33669980, false, "uv", [1, 2]]'],
     ['[osc(type: oscKind.sine), audio(band: audioBand.low), midi(channel: 1), solid(), o0]',
-      '[osc(type: oscKind.sine), audio(band: audioBand.low), midi(channel: 1), solid(), o0]'],
+      '[osc(type: sine), audio(band: low), midi(channel: 1), solid(), o0]'],
   ]) {
     const compiled = core.compile(`search synth; let p = ${input}; solid().write(o0)`)
     assert.deepEqual(compiled.diagnostics.filter(d => d.severity === 'error'), [])
@@ -81,7 +81,7 @@ function cubemapHarness(backendName, fail = false) {
     width: 8, height: 4,
     clock: { clearEdit() {} },
     resize(width, height) { this.width = width; this.height = height },
-    setUniform() {}, render() {},
+    setUniform() {}, render() {}, renderPaced() {},
     surfaces: new Map([['o0', { read: 'frame' }]]),
     backend: {
       getName: () => backendName,

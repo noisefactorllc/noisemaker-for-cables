@@ -257,6 +257,19 @@ function createHarness(options = {}) {
       this.syncedTime = time
     }
 
+    usesPacedWebGPUSteps() {
+      return options.pacedDsl?.has(this.graph.dsl) ?? false
+    }
+
+    renderPaced(time) {
+      events.push(`render-paced:${this.graph.dsl}:${time}`)
+      this.renderTimes.push(time)
+      return Promise.resolve().then(() => {
+        events.push(`render-paced-settled:${this.graph.dsl}`)
+        this.backend.presentedTextureId = `surface:${this.graph.dsl}:${time}`
+      })
+    }
+
     render(time) {
       gpu(`render:${this.graph.dsl}:${time}`)
       this.renderTimes.push(time)
@@ -701,6 +714,21 @@ test('render jobs serialize normalized times, clear stale presentation, and publ
     harness.events.indexOf('gpu:presented-info:render dsl') <
       harness.events.findLastIndex((event) => event.startsWith('gpu:output-copy:')),
   )
+})
+
+test('paced WebGPU frames render through renderPaced before the guarded readback', async () => {
+  const harness = createHarness({ pacedDsl: new Set(['paced dsl']) })
+  await harness.controller.setProgram('paced dsl')
+
+  const result = await harness.controller.render(0.25)
+
+  assert.equal(result.rendered, true)
+  assert.ok(harness.events.includes('render-paced:paced dsl:0.25'))
+  assert.ok(!harness.events.includes('gpu:render:paced dsl:0.25'))
+  const settled = harness.events.indexOf('render-paced-settled:paced dsl')
+  const readback = harness.events.indexOf('gpu:presented-info:paced dsl')
+  assert.ok(settled >= 0, 'the paced render settles before readback')
+  assert.ok(readback > settled, 'the readback follows the settled paced frame')
 })
 
 test('media replacement and disconnect rebind without deleting any host texture', async () => {

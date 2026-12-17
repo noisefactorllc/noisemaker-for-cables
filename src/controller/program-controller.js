@@ -835,12 +835,21 @@ export function createProgramController({
     }
 
     try {
+      const pipeline = candidate.pipeline
+      const pacedFrame = Boolean(pipeline.usesPacedWebGPUSteps?.())
+      if (pacedFrame) {
+        candidate.backend.presentedTextureId = undefined
+        const pending = pipeline.renderPaced(normalizedTime)
+        if (pending) await pending
+      }
       const rendered = await enqueueGuarded(
         candidate.epoch,
         candidate.backend,
         () => {
-          candidate.backend.presentedTextureId = undefined
-          candidate.pipeline.render(normalizedTime)
+          if (!pacedFrame) {
+            candidate.backend.presentedTextureId = undefined
+            pipeline.render(normalizedTime)
+          }
           const source = candidate.backend.getPresentedTextureInfo()
           return copier.copy(source)
         },

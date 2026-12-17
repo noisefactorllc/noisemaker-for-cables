@@ -3,8 +3,8 @@
  * Includes: CanvasRenderer + UIController + EffectSelect
  * Copyright (c) 2017-2026 Noise Factor LLC. https://noisefactor.io/
  * SPDX-License-Identifier: MIT
- * Build: 50d8877f (stable subset)
- * Date: 2026-12-12T14:48:03.537Z
+ * Build: 0bd35aa1 (stable subset)
+ * Date: 2026-12-16T23:08:20.269Z
  */
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -28,7 +28,23 @@ var __privateGet = (obj, member, getter) => (__accessCheck(obj, member, "read fr
 var __privateAdd = (obj, member, value) => member.has(obj) ? __typeError("Cannot add the same private member more than once") : member instanceof WeakSet ? member.add(obj) : member.set(obj, value);
 
 // shaders/src/lang/diagnostics.js
-var diagnostics, diagnostics_default;
+function rememberSourceLocation(loc, position) {
+  sourceLocations.set(loc, {
+    line: loc.line,
+    col: loc.col,
+    source: { line: position.line, col: position.column }
+  });
+}
+function copySourceLocation(from, to) {
+  const saved = sourceLocations.get(from);
+  if (saved) sourceLocations.set(to, saved);
+}
+function diagnosticLocation(loc) {
+  const saved = sourceLocations.get(loc);
+  if (!saved || loc.column != null || saved.line !== loc.line || saved.col !== loc.col) return loc;
+  return saved.source;
+}
+var diagnostics, sourceLocations, diagnostics_default;
 var init_diagnostics = __esm({
   "shaders/src/lang/diagnostics.js"() {
     diagnostics = {
@@ -68,6 +84,7 @@ var init_diagnostics = __esm({
       S016: { stage: "semantic", severity: "error", message: "Invalid integer parameter value" },
       R001: { stage: "runtime", severity: "error", message: "Runtime error" }
     };
+    sourceLocations = /* @__PURE__ */ new WeakMap();
     diagnostics_default = diagnostics;
   }
 });
@@ -377,7 +394,8 @@ function lex(src) {
         }
         const expr = src.slice(exprStart, j).trim();
         add("FUNC", expr, startLine, startCol, j);
-        col += j - i;
+        line = srcLine;
+        col = srcCol;
         i = j;
         continue;
       }
@@ -522,7 +540,8 @@ function lex(src) {
       }
       const content = src.slice(i + 1, j);
       add("STRING", content, startLine, startCol, j + 1);
-      col += j - i + 1;
+      line = srcLine;
+      col = srcCol;
       i = j + 1;
       continue;
     }
@@ -577,6 +596,171 @@ var init_lexer = __esm({
       search: "SEARCH",
       subchain: "SUBCHAIN"
     });
+  }
+});
+
+// share/palettes.json
+var palettes_default;
+var init_palettes = __esm({
+  "share/palettes.json"() {
+    palettes_default = {
+      none: { mode: "none", amp: [0.5, 0.5, 0.5], freq: [2, 2, 2], offset: [0.5, 0.5, 0.5], phase: [1, 1, 1] },
+      seventiesShirt: { mode: "rgb", amp: [0.76, 0.88, 0.37], freq: [1, 1, 1], offset: [0.93, 0.97, 0.52], phase: [0.21, 0.41, 0.56] },
+      fiveG: { mode: "rgb", amp: [0.56851584, 0.7740668, 0.23485267], freq: [1, 1, 1], offset: [0.5, 0.5, 0.5], phase: [0.727029, 0.08039695, 0.10427457] },
+      afterimage: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.5, 0.5, 0.5], phase: [0.3, 0.2, 0.2] },
+      barstow: { mode: "rgb", amp: [0.45, 0.2, 0.1], freq: [1, 1, 1], offset: [0.7, 0.2, 0.2], phase: [0.5, 0.4, 0] },
+      bloob: { mode: "rgb", amp: [0.09, 0.59, 0.48], freq: [1, 1, 1], offset: [0.2, 0.31, 0.98], phase: [0.88, 0.4, 0.33] },
+      blueSkies: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.1, 0.4, 0.7], phase: [0.1, 0.1, 0.1] },
+      brushedMetal: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.5, 0.5, 0.5], phase: [0, 0.1, 0.2] },
+      burningSky: { mode: "rgb", amp: [0.7259015, 0.7004237, 0.9494409], freq: [1, 1, 1], offset: [0.63290054, 0.37883538, 0.29405284], phase: [0, 0.1, 0.2] },
+      california: { mode: "rgb", amp: [0.94, 0.33, 0.27], freq: [1, 1, 1], offset: [0.74, 0.37, 0.73], phase: [0.44, 0.17, 0.88] },
+      columbia: { mode: "rgb", amp: [1, 0.7, 1], freq: [1, 1, 1], offset: [1, 0.4, 0.9], phase: [0.4, 0.5, 0.6] },
+      cottonCandy: { mode: "rgb", amp: [0.51, 0.39, 0.41], freq: [1, 1, 1], offset: [0.59, 0.53, 0.94], phase: [0.15, 0.41, 0.46] },
+      darkSatin: { mode: "hsv", amp: [0, 0, 0.51], freq: [1, 1, 1], offset: [0, 0, 0.43], phase: [0, 0, 0.36] },
+      dealerHat: { mode: "rgb", amp: [0.83, 0.45, 0.19], freq: [1, 1, 1], offset: [0.79, 0.45, 0.35], phase: [0.28, 0.91, 0.61] },
+      dreamy: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.5, 0.5, 0.5], phase: [0, 0.2, 0.25] },
+      eventHorizon: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.22, 0.48, 0.62], phase: [0.1, 0.3, 0.2] },
+      ghostly: { mode: "hsv", amp: [0.02, 0.92, 0.76], freq: [1, 1, 1], offset: [0.51, 0.49, 0.51], phase: [0.71, 0.23, 0.66] },
+      grayscale: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [2, 2, 2], offset: [0.5, 0.5, 0.5], phase: [1, 1, 1] },
+      hazySunset: { mode: "rgb", amp: [0.79, 0.56, 0.22], freq: [1, 1, 1], offset: [0.96, 0.5, 0.49], phase: [0.15, 0.98, 0.87] },
+      heatmap: { mode: "rgb", amp: [0.75804377, 0.62868536, 0.2227562], freq: [1, 1, 1], offset: [0.35536355, 0.12935615, 0.17060602], phase: [0, 0.25, 0.5] },
+      hypercolor: { mode: "rgb", amp: [0.79, 0.5, 0.23], freq: [1, 1, 1], offset: [0.75, 0.47, 0.45], phase: [0.08, 0.84, 0.16] },
+      jester: { mode: "rgb", amp: [0.7, 0.81, 0.73], freq: [1, 1, 1], offset: [0.1, 0.22, 0.27], phase: [0.99, 0.12, 0.94] },
+      justBlue: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [0, 0, 1], offset: [0.5, 0.5, 0.5], phase: [0.5, 0.5, 0.5] },
+      justCyan: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [0, 1, 1], offset: [0.5, 0.5, 0.5], phase: [0.5, 0.5, 0.5] },
+      justGreen: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [0, 1, 0], offset: [0.5, 0.5, 0.5], phase: [0.5, 0.5, 0.5] },
+      justPurple: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 0, 1], offset: [0.5, 0.5, 0.5], phase: [0.5, 0.5, 0.5] },
+      justRed: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 0, 0], offset: [0.5, 0.5, 0.5], phase: [0.5, 0.5, 0.5] },
+      justYellow: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 0], offset: [0.5, 0.5, 0.5], phase: [0.5, 0.5, 0.5] },
+      mars: { mode: "rgb", amp: [0.74, 0.33, 0.09], freq: [1, 1, 1], offset: [0.62, 0.2, 0.2], phase: [0.2, 0.1, 0] },
+      modesto: { mode: "rgb", amp: [0.56, 0.68, 0.39], freq: [1, 1, 1], offset: [0.72, 0.07, 0.62], phase: [0.25, 0.4, 0.41] },
+      moss: { mode: "rgb", amp: [0.78, 0.39, 0.07], freq: [1, 1, 1], offset: [0, 0.53, 0.33], phase: [0.94, 0.92, 0.9] },
+      neptune: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.2, 0.64, 0.62], phase: [0.15, 0.2, 0.3] },
+      netOfGems: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.64, 0.12, 0.84], phase: [0.1, 0.25, 0.15] },
+      organic: { mode: "rgb", amp: [0.42, 0.42, 0.04], freq: [1, 1, 1], offset: [0.47, 0.27, 0.27], phase: [0.41, 0.14, 0.11] },
+      papaya: { mode: "rgb", amp: [0.65, 0.4, 0.11], freq: [1, 1, 1], offset: [0.72, 0.45, 0.08], phase: [0.71, 0.8, 0.84] },
+      radioactive: { mode: "rgb", amp: [0.62, 0.79, 0.11], freq: [1, 1, 1], offset: [0.22, 0.56, 0.17], phase: [0.15, 0.1, 0.25] },
+      royal: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.41, 0.22, 0.67], phase: [0.2, 0.25, 0.2] },
+      santaCruz: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.5, 0.5, 0.5], phase: [0.25, 0.5, 0.75] },
+      sherbet: { mode: "rgb", amp: [0.6059281, 0.17591387, 0.17166573], freq: [1, 1, 1], offset: [0.5224456, 0.3864609, 0.36020845], phase: [0, 0.25, 0.5] },
+      sherbetDouble: { mode: "rgb", amp: [0.6059281, 0.17591387, 0.17166573], freq: [2, 2, 2], offset: [0.5224456, 0.3864609, 0.36020845], phase: [0, 0.25, 0.5] },
+      silvermane: { mode: "oklab", amp: [0.42, 0, 0], freq: [2, 2, 2], offset: [0.45, 0.5, 0.42], phase: [0.63, 1, 1] },
+      skykissed: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.83, 0.6, 0.63], phase: [0.3, 0.1, 0] },
+      solaris: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.6, 0.4, 0.1], phase: [0.3, 0.2, 0.1] },
+      spooky: { mode: "oklab", amp: [0.46, 0.73, 0.19], freq: [1, 1, 1], offset: [0.27, 0.79, 0.78], phase: [0.27, 0.16, 0.04] },
+      springtime: { mode: "rgb", amp: [0.67, 0.25, 0.27], freq: [1, 1, 1], offset: [0.74, 0.48, 0.46], phase: [0.07, 0.79, 0.39] },
+      sproingtime: { mode: "rgb", amp: [0.9, 0.43, 0.34], freq: [1, 1, 1], offset: [0.56, 0.69, 0.32], phase: [0.03, 0.8, 0.4] },
+      sulphur: { mode: "rgb", amp: [0.73, 0.36, 0.52], freq: [1, 1, 1], offset: [0.78, 0.68, 0.15], phase: [0.74, 0.93, 0.28] },
+      summoning: { mode: "rgb", amp: [1, 0, 0.8], freq: [1, 1, 1], offset: [0, 0, 0], phase: [0, 0.5, 0.1] },
+      superhero: { mode: "rgb", amp: [1, 0.25, 0.5], freq: [0.5, 0.5, 0.5], offset: [0, 0, 0.25], phase: [0.5, 0, 0] },
+      toxic: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.26, 0.57, 0.03], phase: [0, 0.1, 0.3] },
+      tropicalia: { mode: "oklab", amp: [0.28, 0.08, 0.65], freq: [1, 1, 1], offset: [0.48, 0.6, 0.03], phase: [0.1, 0.15, 0.3] },
+      tungsten: { mode: "rgb", amp: [0.65, 0.93, 0.73], freq: [1, 1, 1], offset: [0.31, 0.21, 0.27], phase: [0.43, 0.45, 0.48] },
+      vaporwave: { mode: "rgb", amp: [0.9, 0.76, 0.63], freq: [1, 1, 1], offset: [0, 0.19, 0.68], phase: [0.43, 0.23, 0.32] },
+      vibrant: { mode: "rgb", amp: [0.78, 0.63, 0.68], freq: [1, 1, 1], offset: [0.41, 0.03, 0.16], phase: [0.81, 0.61, 0.06] },
+      vintage: { mode: "rgb", amp: [0.97, 0.74, 0.23], freq: [1, 1, 1], offset: [0.97, 0.38, 0.35], phase: [0.34, 0.41, 0.44] },
+      vintagePhoto: { mode: "rgb", amp: [0.68, 0.79, 0.57], freq: [1, 1, 1], offset: [0.56, 0.35, 0.14], phase: [0.73, 0.9, 0.99] }
+    };
+  }
+});
+
+// shaders/src/palettes.js
+var TAU, PALETTES, palettes_default2;
+var init_palettes2 = __esm({
+  "shaders/src/palettes.js"() {
+    init_palettes();
+    TAU = Math.PI * 2;
+    PALETTES = palettes_default;
+    palettes_default2 = PALETTES;
+  }
+});
+
+// shaders/src/lang/std_enums.js
+var paletteEnum, oscKindEnum, midiModeEnum, audioBandEnum, stdEnums;
+var init_std_enums = __esm({
+  "shaders/src/lang/std_enums.js"() {
+    init_palettes2();
+    paletteEnum = {};
+    Object.keys(palettes_default2).forEach((name, index) => {
+      paletteEnum[name] = { type: "Number", value: index };
+    });
+    oscKindEnum = {
+      sine: { type: "Number", value: 0 },
+      // 0 -> 1 -> 0
+      tri: { type: "Number", value: 1 },
+      // 0 -> 1 -> 0 (linear)
+      saw: { type: "Number", value: 2 },
+      // 0 -> 1
+      sawInv: { type: "Number", value: 3 },
+      // 1 -> 0
+      square: { type: "Number", value: 4 },
+      // on/off
+      noise: { type: "Number", value: 5 },
+      // periodic noise (alias for noise1d)
+      noise1d: { type: "Number", value: 5 },
+      // scrolling periodic noise
+      noise2d: { type: "Number", value: 6 }
+      // two-stage periodic noise
+    };
+    midiModeEnum = {
+      noteChange: { type: "Number", value: 0 },
+      // value from note regardless of gate
+      gateNote: { type: "Number", value: 1 },
+      // value from note only while gate on
+      gateVelocity: { type: "Number", value: 2 },
+      // value from velocity only while gate on
+      triggerNote: { type: "Number", value: 3 },
+      // note value with time-based falloff
+      velocity: { type: "Number", value: 4 },
+      // velocity with time-based falloff (default)
+      cc: { type: "Number", value: 5 },
+      // 7-bit control change
+      cc14: { type: "Number", value: 6 },
+      // paired 14-bit control change
+      nrpn: { type: "Number", value: 7 },
+      pitchBend: { type: "Number", value: 8 },
+      pressure: { type: "Number", value: 9 },
+      polyPressure: { type: "Number", value: 10 }
+    };
+    audioBandEnum = {
+      low: { type: "Number", value: 0 },
+      // Low frequency band (~0-200Hz)
+      mid: { type: "Number", value: 1 },
+      // Mid frequency band (~200-2000Hz)
+      high: { type: "Number", value: 2 },
+      // High frequency band (~2000Hz+)
+      vol: { type: "Number", value: 3 },
+      // Overall volume (average)
+      raw: { type: "Number", value: 4 }
+      // Bipolar time-domain/DC signal (-1 to 1)
+    };
+    stdEnums = {
+      channel: {
+        r: { type: "Number", value: 0 },
+        g: { type: "Number", value: 1 },
+        b: { type: "Number", value: 2 },
+        a: { type: "Number", value: 3 }
+      },
+      color: {
+        mono: { type: "Number", value: 0 },
+        rgb: { type: "Number", value: 1 },
+        hsv: { type: "Number", value: 2 }
+      },
+      oscType: {
+        sine: { type: "Number", value: 0 },
+        linear: { type: "Number", value: 1 },
+        sawtooth: { type: "Number", value: 2 },
+        sawtoothInv: { type: "Number", value: 3 },
+        square: { type: "Number", value: 4 },
+        noise1d: { type: "Number", value: 5 },
+        noise2d: { type: "Number", value: 6 }
+      },
+      oscKind: oscKindEnum,
+      midiMode: midiModeEnum,
+      midiZone: { lower: { type: "Number", value: 0 }, upper: { type: "Number", value: 1 } },
+      audioBand: audioBandEnum,
+      palette: paletteEnum
+    };
   }
 });
 
@@ -797,6 +981,8 @@ var init_tags = __esm({
       { id: "points", description: "Particle and agent-based simulations" },
       { id: "synth3d", description: "3D volumetric generators" },
       { id: "filter3d", description: "3D volumetric processors" },
+      { id: "vj", description: "Audio-reactive generators and filters" },
+      { id: "tiles", description: "Tiling patterns and repeating forms" },
       { id: "user", description: "User-defined effects" }
     ];
     _namespaces = new Map(
@@ -871,18 +1057,20 @@ function ownProp(obj, key) {
 function parse(tokens, options = {}) {
   const opts = options && typeof options === "object" ? options : {};
   let current = 0;
-  let parsingPartLetExpression = false;
-  let partLetExpressionStart = null;
+  let partLetDepth = null;
   const strictSubchainArguments = opts.subchainArguments === "strict";
   let programSearchOrder = null;
   const programNamespace = {
     imports: [],
     default: null
   };
+  function validPosition(position) {
+    return position && Number.isInteger(position.line) && position.line > 0 && Number.isInteger(position.column) && position.column > 0 && Number.isInteger(position.start) && position.start >= 0 && Number.isInteger(position.end) && position.end >= position.start;
+  }
   const parserError = (code, message, token, severityOverride) => {
     const error = new SyntaxError(message);
     const position = token && typeof token === "object" ? token.position : null;
-    const hasPosition = position && Number.isInteger(position.line) && position.line > 0 && Number.isInteger(position.column) && position.column > 0 && Number.isInteger(position.start) && position.start >= 0 && Number.isInteger(position.end) && position.end >= position.start;
+    const hasPosition = validPosition(position);
     const hasLocation = Number.isInteger(token?.line) && token.line > 0 && Number.isInteger(token?.col) && token.col > 0;
     Object.defineProperty(error, "diagnostic", {
       value: {
@@ -915,7 +1103,16 @@ function parse(tokens, options = {}) {
   }
   const eofToken = tokens[tokens.length - 1];
   const peek = () => tokens[current] ?? eofToken;
-  const advance = () => current < tokens.length ? tokens[current++] : eofToken;
+  const advance = () => {
+    if (current >= tokens.length) return eofToken;
+    const token = tokens[current++];
+    if (partLetDepth !== null) {
+      const type = token.type;
+      if (type === "LPAREN" || type === "LBRACKET" || type === "LBRACE") partLetDepth++;
+      else if (type === "RPAREN" || type === "RBRACKET" || type === "RBRACE") partLetDepth--;
+    }
+    return token;
+  };
   const expect = (type, msg) => {
     const token = peek();
     if (token.type === type) return advance();
@@ -1025,7 +1222,7 @@ function parse(tokens, options = {}) {
     const paramOrder = ["type", "min", "max", "speed", "offset", "seed"];
     const validParams = new Set(paramOrder);
     const defaults = {
-      type: { type: "Member", path: ["oscKind", "sine"] },
+      type: { type: "Ident", name: "sine" },
       min: { type: "Number", value: 0 },
       max: { type: "Number", value: 1 },
       speed: { type: "Number", value: 1 },
@@ -1060,7 +1257,7 @@ function parse(tokens, options = {}) {
       speed: resolved.speed,
       offset: resolved.offset,
       seed: resolved.seed,
-      loc: { line: nameToken.line, col: nameToken.col }
+      loc: locOf2(nameToken)
     };
   }
   function transformMidiInvocation(call, nameToken) {
@@ -1078,7 +1275,7 @@ function parse(tokens, options = {}) {
       }
     }
     const defaults = {
-      mode: { type: "Member", path: ["midiMode", "velocity"] },
+      mode: { type: "Ident", name: "velocity" },
       min: { type: "Number", value: 0 },
       max: { type: "Number", value: 1 },
       sensitivity: { type: "Number", value: 1 }
@@ -1141,7 +1338,7 @@ function parse(tokens, options = {}) {
       members: membersVal,
       name: nameVal,
       id: idVal,
-      loc: { line: nameToken.line, col: nameToken.col }
+      loc: locOf2(nameToken)
     };
   }
   function transformAudioInvocation(call, nameToken) {
@@ -1209,7 +1406,7 @@ function parse(tokens, options = {}) {
       channel: channelVal,
       name: nameVal,
       id: idVal,
-      loc: { line: nameToken.line, col: nameToken.col }
+      loc: locOf2(nameToken)
     };
   }
   function transformFromInvocation(call, nameToken) {
@@ -1265,12 +1462,14 @@ function parse(tokens, options = {}) {
     replacement.namespace = overrideNamespace;
     return replacement;
   }
+  function expressionTokenType() {
+    const type = peek().type;
+    if (type === "RENDER" && tokens[current + 1]?.type === "DOT" && !isPartLetTailDot(current + 1) && !hasCallAfterDot(current)) return "IDENT";
+    return type;
+  }
   function hasCallAfterDot(index) {
     let i = index + 1;
     if (tokens[i]?.type !== "DOT") {
-      return false;
-    }
-    if (isPartLetTailDot(i)) {
       return false;
     }
     while (tokens[i]?.type === "DOT") {
@@ -1286,13 +1485,7 @@ function parse(tokens, options = {}) {
     return tokens[i]?.type === "LPAREN";
   }
   function isPartLetTailDot(index) {
-    if (!parsingPartLetExpression || tokens[index]?.type !== "DOT") return false;
-    let depth = 0;
-    for (let i = partLetExpressionStart; i < index; i++) {
-      if (tokens[i]?.type === "LPAREN" || tokens[i]?.type === "LBRACKET" || tokens[i]?.type === "LBRACE") depth++;
-      else if (tokens[i]?.type === "RPAREN" || tokens[i]?.type === "RBRACKET" || tokens[i]?.type === "RBRACE") depth--;
-    }
-    if (depth !== 0) return false;
+    if (partLetDepth !== 0 || tokens[index]?.type !== "DOT") return false;
     let previous = index - 1;
     while (tokens[previous]?.type === "COMMENT") previous--;
     const line = tokens[index].position?.line ?? tokens[index].line;
@@ -1663,20 +1856,17 @@ function parse(tokens, options = {}) {
       advance();
       const name = expect("IDENT", "Expected identifier").lexeme;
       expect("EQUAL", "Expect '='");
-      if (!exprStartTokens.has(peek().type)) {
+      if (!exprStartTokens.has(expressionTokenType())) {
         const t = peek();
         throw parserError("P001", `Expected expression after '=' at line ${t.line} col ${t.col}`, t);
       }
-      const previousPartLetExpression = parsingPartLetExpression;
-      const previousPartLetExpressionStart = partLetExpressionStart;
-      parsingPartLetExpression = inPartBody;
-      partLetExpressionStart = inPartBody ? current : null;
+      const previousDepth = partLetDepth;
+      partLetDepth = inPartBody ? 0 : null;
       let expr;
       try {
         expr = parseAdditive();
       } finally {
-        parsingPartLetExpression = previousPartLetExpression;
-        partLetExpressionStart = previousPartLetExpressionStart;
+        partLetDepth = previousDepth;
       }
       return { type: "VarAssign", name, expr };
     }
@@ -1721,7 +1911,7 @@ function parse(tokens, options = {}) {
       }
       case "RETURN": {
         advance();
-        if (exprStartTokens.has(peek().type)) {
+        if (exprStartTokens.has(expressionTokenType())) {
           const value = parseAdditive();
           return { type: "Return", value };
         }
@@ -1761,7 +1951,7 @@ function parse(tokens, options = {}) {
   }
   function toUse(call) {
     if (call.args.length !== 1) {
-      throw parserError("P007", `use() takes one part, and its other arguments by name, at line ${call.loc.line} col ${call.loc.col}`, call.loc);
+      throw parserError("P007", `use() takes one part, and its other arguments by name, at line ${call.loc.line} col ${call.loc.col}`, diagnosticLocation(call.loc));
     }
     const node = { type: "Use", target: call.args[0], loc: call.loc };
     if (call.kwargs) node.kwargs = call.kwargs;
@@ -1894,9 +2084,10 @@ function parse(tokens, options = {}) {
     return calls;
   }
   function parseWriteCall() {
-    const tokenType = peek().type;
-    const tokenLine = peek().line;
-    const tokenCol = peek().col;
+    const token = peek();
+    const tokenType = token.type;
+    const tokenLine = token.line;
+    const tokenCol = token.col;
     if (tokenType === "WRITE") {
       advance();
       expect("LPAREN", "Expect '('");
@@ -1921,7 +2112,7 @@ function parse(tokens, options = {}) {
       const node = {
         type: "Write",
         surface,
-        loc: { line: tokenLine, col: tokenCol }
+        loc: locOf2(token)
       };
       if (id !== void 0) node._id = id;
       return node;
@@ -1949,7 +2140,7 @@ function parse(tokens, options = {}) {
         type: "Write3D",
         tex3d,
         geo,
-        loc: { line: tokenLine, col: tokenCol }
+        loc: locOf2(token)
       };
       if (id !== void 0) node._id = id;
       return node;
@@ -1979,7 +2170,7 @@ function parse(tokens, options = {}) {
         throw parserError(code, message, token, "error");
       }
       const position = token && typeof token === "object" ? token.position : null;
-      const hasPosition = position && Number.isInteger(position.line) && position.line > 0 && Number.isInteger(position.column) && position.column > 0 && Number.isInteger(position.start) && position.start >= 0 && Number.isInteger(position.end) && position.end >= position.start;
+      const hasPosition = validPosition(position);
       const hasLocation = Number.isInteger(token?.line) && token.line > 0 && Number.isInteger(token?.col) && token.col > 0;
       argDiagnostics.push({
         code,
@@ -2045,7 +2236,7 @@ function parse(tokens, options = {}) {
       name: ownProp(kwargs, "name")?.value || null,
       id: ownProp(kwargs, "id")?.value || null,
       body,
-      loc: { line: tokenLine, col: tokenCol }
+      loc: locOf2(nameToken)
     };
     if (argDiagnostics.length > 0) {
       Object.defineProperty(node, "subchainArgumentDiagnostics", {
@@ -2131,7 +2322,7 @@ function parse(tokens, options = {}) {
       }
     }
     expect("RPAREN", "Expect ')'");
-    const call = { type: "Call", name: nameToken.lexeme, args, loc: { line: nameToken.line, col: nameToken.col } };
+    const call = { type: "Call", name: nameToken.lexeme, args, loc: locOf2(nameToken) };
     keepComments(call, "commentsAtEnd", pending);
     if (keyword) call.kwargs = kwargs;
     if (nameToken.lexeme === "from") {
@@ -2140,7 +2331,8 @@ function parse(tokens, options = {}) {
     if (nameToken.lexeme === "osc") {
       const oscKwargs = /* @__PURE__ */ new Set(["type", "min", "max", "speed", "offset", "seed"]);
       const hasTypeKwarg = kwargs && Object.hasOwn(kwargs, "type");
-      const firstArgIsOscKind = args.length > 0 && args[0] && args[0].type === "Member" && args[0].path && args[0].path[0] === "oscKind";
+      const first = args[0];
+      const firstArgIsOscKind = first?.type === "Member" && first.path[0] === "oscKind" || first?.type === "Ident" && Object.hasOwn(stdEnums.oscKind, first.name);
       const isBareOsc = args.length === 0 && (!kwargs || Object.keys(kwargs).length === 0);
       const hasOnlyOscKwargs = kwargs && Object.keys(kwargs).length > 0 && Object.keys(kwargs).every((k) => oscKwargs.has(k));
       if (hasTypeKwarg || firstArgIsOscKind || isBareOsc || hasOnlyOscKwargs) {
@@ -2158,7 +2350,7 @@ function parse(tokens, options = {}) {
       const node = {
         type: "Read",
         surface,
-        loc: { line: nameToken.line, col: nameToken.col }
+        loc: locOf2(nameToken)
       };
       if (kwargs._skip?.type === "Boolean" && kwargs._skip.value === true) {
         node._skip = true;
@@ -2174,7 +2366,7 @@ function parse(tokens, options = {}) {
         tex3d,
         geo: geo || null,
         // null for single-arg form
-        loc: { line: nameToken.line, col: nameToken.col }
+        loc: locOf2(nameToken)
       };
       if (kwargs._skip?.type === "Boolean" && kwargs._skip.value === true) {
         node._skip = true;
@@ -2185,7 +2377,12 @@ function parse(tokens, options = {}) {
     return call;
   }
   function locOf2(token) {
-    return { line: token.line, col: token.col };
+    const loc = { line: token.line, col: token.col };
+    const pos = token.position;
+    if (pos && (pos.line !== loc.line || pos.column !== loc.col) && validPosition(pos)) {
+      rememberSourceLocation(loc, pos);
+    }
+    return loc;
   }
   function parseArg() {
     return parseAdditive();
@@ -2235,7 +2432,7 @@ function parse(tokens, options = {}) {
   }
   function parsePrimary() {
     const token = peek();
-    switch (token.type) {
+    switch (expressionTokenType()) {
       case "NUMBER":
         advance();
         return { type: "Number", value: parseFloat(token.lexeme), loc: locOf2(token) };
@@ -2263,8 +2460,6 @@ function parse(tokens, options = {}) {
         return { type: "Color", value: [r / 255, g / 255, b / 255, a], loc: locOf2(token) };
       }
       case "LBRACKET": {
-        const startLine = token.line;
-        const startCol = token.col;
         const bracketPosition = token.position;
         advance();
         const elements = [];
@@ -2287,7 +2482,7 @@ function parse(tokens, options = {}) {
           throw parserError("P001", `Expected ']' at line ${t.line} col ${t.col}`, t);
         }
         advance();
-        const arrayNode = { type: "ArrayLiteral", elements, loc: { line: startLine, col: startCol } };
+        const arrayNode = { type: "ArrayLiteral", elements, loc: locOf2(token) };
         keepComments(arrayNode, "commentsAtEnd", pending);
         if (bracketPosition) {
           Object.defineProperty(arrayNode, "position", {
@@ -2342,13 +2537,12 @@ function parse(tokens, options = {}) {
           advance();
           path.push(next.lexeme);
         }
-        if (path.length > 1) {
-          return { type: "Member", path };
-        }
-        const ident = { type: "Ident", name: path[0] };
-        if (token.position) {
+        const ident = path.length > 1 ? { type: "Member", path } : { type: "Ident", name: path[0] };
+        const first = token.position;
+        const last = tokens[current - 1].position;
+        if (validPosition(first) && validPosition(last) && (path.length === 1 || last.start >= first.end)) {
           Object.defineProperty(ident, "position", {
-            value: { line: token.position.line, column: token.position.column, start: token.position.start, end: token.position.end },
+            value: { line: first.line, column: first.column, start: first.start, end: last.end },
             enumerable: false
           });
         }
@@ -2418,10 +2612,11 @@ function parse(tokens, options = {}) {
   }
   function toNumber(node) {
     if (node.type !== "Number") {
+      const loc = diagnosticLocation(node.loc);
       throw parserError("P001", "Expected number", {
         position: node.position,
-        line: node.loc?.line,
-        col: node.loc?.col
+        line: loc?.line,
+        col: loc?.col
       });
     }
     return node.value;
@@ -2430,7 +2625,7 @@ function parse(tokens, options = {}) {
     const key = expect("IDENT", "Expected identifier").lexeme;
     expect("COLON", "Expect ':'");
     const comments = [...before, ...collectComments()];
-    if (!exprStartTokens.has(peek().type)) {
+    if (!exprStartTokens.has(expressionTokenType())) {
       const t = peek();
       throw parserError("P001", `Expected expression after '=' at line ${t.line} col ${t.col}`, t);
     }
@@ -2446,6 +2641,7 @@ function parse(tokens, options = {}) {
 var SYNTHETIC_EOF;
 var init_parser = __esm({
   "shaders/src/lang/parser.js"() {
+    init_std_enums();
     init_tags();
     init_diagnostics();
     SYNTHETIC_EOF = Object.freeze({ type: "EOF", lexeme: "", line: 1, col: 1 });
@@ -2574,171 +2770,6 @@ var init_enums = __esm({
   }
 });
 
-// share/palettes.json
-var palettes_default;
-var init_palettes = __esm({
-  "share/palettes.json"() {
-    palettes_default = {
-      none: { mode: "none", amp: [0.5, 0.5, 0.5], freq: [2, 2, 2], offset: [0.5, 0.5, 0.5], phase: [1, 1, 1] },
-      seventiesShirt: { mode: "rgb", amp: [0.76, 0.88, 0.37], freq: [1, 1, 1], offset: [0.93, 0.97, 0.52], phase: [0.21, 0.41, 0.56] },
-      fiveG: { mode: "rgb", amp: [0.56851584, 0.7740668, 0.23485267], freq: [1, 1, 1], offset: [0.5, 0.5, 0.5], phase: [0.727029, 0.08039695, 0.10427457] },
-      afterimage: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.5, 0.5, 0.5], phase: [0.3, 0.2, 0.2] },
-      barstow: { mode: "rgb", amp: [0.45, 0.2, 0.1], freq: [1, 1, 1], offset: [0.7, 0.2, 0.2], phase: [0.5, 0.4, 0] },
-      bloob: { mode: "rgb", amp: [0.09, 0.59, 0.48], freq: [1, 1, 1], offset: [0.2, 0.31, 0.98], phase: [0.88, 0.4, 0.33] },
-      blueSkies: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.1, 0.4, 0.7], phase: [0.1, 0.1, 0.1] },
-      brushedMetal: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.5, 0.5, 0.5], phase: [0, 0.1, 0.2] },
-      burningSky: { mode: "rgb", amp: [0.7259015, 0.7004237, 0.9494409], freq: [1, 1, 1], offset: [0.63290054, 0.37883538, 0.29405284], phase: [0, 0.1, 0.2] },
-      california: { mode: "rgb", amp: [0.94, 0.33, 0.27], freq: [1, 1, 1], offset: [0.74, 0.37, 0.73], phase: [0.44, 0.17, 0.88] },
-      columbia: { mode: "rgb", amp: [1, 0.7, 1], freq: [1, 1, 1], offset: [1, 0.4, 0.9], phase: [0.4, 0.5, 0.6] },
-      cottonCandy: { mode: "rgb", amp: [0.51, 0.39, 0.41], freq: [1, 1, 1], offset: [0.59, 0.53, 0.94], phase: [0.15, 0.41, 0.46] },
-      darkSatin: { mode: "hsv", amp: [0, 0, 0.51], freq: [1, 1, 1], offset: [0, 0, 0.43], phase: [0, 0, 0.36] },
-      dealerHat: { mode: "rgb", amp: [0.83, 0.45, 0.19], freq: [1, 1, 1], offset: [0.79, 0.45, 0.35], phase: [0.28, 0.91, 0.61] },
-      dreamy: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.5, 0.5, 0.5], phase: [0, 0.2, 0.25] },
-      eventHorizon: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.22, 0.48, 0.62], phase: [0.1, 0.3, 0.2] },
-      ghostly: { mode: "hsv", amp: [0.02, 0.92, 0.76], freq: [1, 1, 1], offset: [0.51, 0.49, 0.51], phase: [0.71, 0.23, 0.66] },
-      grayscale: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [2, 2, 2], offset: [0.5, 0.5, 0.5], phase: [1, 1, 1] },
-      hazySunset: { mode: "rgb", amp: [0.79, 0.56, 0.22], freq: [1, 1, 1], offset: [0.96, 0.5, 0.49], phase: [0.15, 0.98, 0.87] },
-      heatmap: { mode: "rgb", amp: [0.75804377, 0.62868536, 0.2227562], freq: [1, 1, 1], offset: [0.35536355, 0.12935615, 0.17060602], phase: [0, 0.25, 0.5] },
-      hypercolor: { mode: "rgb", amp: [0.79, 0.5, 0.23], freq: [1, 1, 1], offset: [0.75, 0.47, 0.45], phase: [0.08, 0.84, 0.16] },
-      jester: { mode: "rgb", amp: [0.7, 0.81, 0.73], freq: [1, 1, 1], offset: [0.1, 0.22, 0.27], phase: [0.99, 0.12, 0.94] },
-      justBlue: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [0, 0, 1], offset: [0.5, 0.5, 0.5], phase: [0.5, 0.5, 0.5] },
-      justCyan: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [0, 1, 1], offset: [0.5, 0.5, 0.5], phase: [0.5, 0.5, 0.5] },
-      justGreen: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [0, 1, 0], offset: [0.5, 0.5, 0.5], phase: [0.5, 0.5, 0.5] },
-      justPurple: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 0, 1], offset: [0.5, 0.5, 0.5], phase: [0.5, 0.5, 0.5] },
-      justRed: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 0, 0], offset: [0.5, 0.5, 0.5], phase: [0.5, 0.5, 0.5] },
-      justYellow: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 0], offset: [0.5, 0.5, 0.5], phase: [0.5, 0.5, 0.5] },
-      mars: { mode: "rgb", amp: [0.74, 0.33, 0.09], freq: [1, 1, 1], offset: [0.62, 0.2, 0.2], phase: [0.2, 0.1, 0] },
-      modesto: { mode: "rgb", amp: [0.56, 0.68, 0.39], freq: [1, 1, 1], offset: [0.72, 0.07, 0.62], phase: [0.25, 0.4, 0.41] },
-      moss: { mode: "rgb", amp: [0.78, 0.39, 0.07], freq: [1, 1, 1], offset: [0, 0.53, 0.33], phase: [0.94, 0.92, 0.9] },
-      neptune: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.2, 0.64, 0.62], phase: [0.15, 0.2, 0.3] },
-      netOfGems: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.64, 0.12, 0.84], phase: [0.1, 0.25, 0.15] },
-      organic: { mode: "rgb", amp: [0.42, 0.42, 0.04], freq: [1, 1, 1], offset: [0.47, 0.27, 0.27], phase: [0.41, 0.14, 0.11] },
-      papaya: { mode: "rgb", amp: [0.65, 0.4, 0.11], freq: [1, 1, 1], offset: [0.72, 0.45, 0.08], phase: [0.71, 0.8, 0.84] },
-      radioactive: { mode: "rgb", amp: [0.62, 0.79, 0.11], freq: [1, 1, 1], offset: [0.22, 0.56, 0.17], phase: [0.15, 0.1, 0.25] },
-      royal: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.41, 0.22, 0.67], phase: [0.2, 0.25, 0.2] },
-      santaCruz: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.5, 0.5, 0.5], phase: [0.25, 0.5, 0.75] },
-      sherbet: { mode: "rgb", amp: [0.6059281, 0.17591387, 0.17166573], freq: [1, 1, 1], offset: [0.5224456, 0.3864609, 0.36020845], phase: [0, 0.25, 0.5] },
-      sherbetDouble: { mode: "rgb", amp: [0.6059281, 0.17591387, 0.17166573], freq: [2, 2, 2], offset: [0.5224456, 0.3864609, 0.36020845], phase: [0, 0.25, 0.5] },
-      silvermane: { mode: "oklab", amp: [0.42, 0, 0], freq: [2, 2, 2], offset: [0.45, 0.5, 0.42], phase: [0.63, 1, 1] },
-      skykissed: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.83, 0.6, 0.63], phase: [0.3, 0.1, 0] },
-      solaris: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.6, 0.4, 0.1], phase: [0.3, 0.2, 0.1] },
-      spooky: { mode: "oklab", amp: [0.46, 0.73, 0.19], freq: [1, 1, 1], offset: [0.27, 0.79, 0.78], phase: [0.27, 0.16, 0.04] },
-      springtime: { mode: "rgb", amp: [0.67, 0.25, 0.27], freq: [1, 1, 1], offset: [0.74, 0.48, 0.46], phase: [0.07, 0.79, 0.39] },
-      sproingtime: { mode: "rgb", amp: [0.9, 0.43, 0.34], freq: [1, 1, 1], offset: [0.56, 0.69, 0.32], phase: [0.03, 0.8, 0.4] },
-      sulphur: { mode: "rgb", amp: [0.73, 0.36, 0.52], freq: [1, 1, 1], offset: [0.78, 0.68, 0.15], phase: [0.74, 0.93, 0.28] },
-      summoning: { mode: "rgb", amp: [1, 0, 0.8], freq: [1, 1, 1], offset: [0, 0, 0], phase: [0, 0.5, 0.1] },
-      superhero: { mode: "rgb", amp: [1, 0.25, 0.5], freq: [0.5, 0.5, 0.5], offset: [0, 0, 0.25], phase: [0.5, 0, 0] },
-      toxic: { mode: "rgb", amp: [0.5, 0.5, 0.5], freq: [1, 1, 1], offset: [0.26, 0.57, 0.03], phase: [0, 0.1, 0.3] },
-      tropicalia: { mode: "oklab", amp: [0.28, 0.08, 0.65], freq: [1, 1, 1], offset: [0.48, 0.6, 0.03], phase: [0.1, 0.15, 0.3] },
-      tungsten: { mode: "rgb", amp: [0.65, 0.93, 0.73], freq: [1, 1, 1], offset: [0.31, 0.21, 0.27], phase: [0.43, 0.45, 0.48] },
-      vaporwave: { mode: "rgb", amp: [0.9, 0.76, 0.63], freq: [1, 1, 1], offset: [0, 0.19, 0.68], phase: [0.43, 0.23, 0.32] },
-      vibrant: { mode: "rgb", amp: [0.78, 0.63, 0.68], freq: [1, 1, 1], offset: [0.41, 0.03, 0.16], phase: [0.81, 0.61, 0.06] },
-      vintage: { mode: "rgb", amp: [0.97, 0.74, 0.23], freq: [1, 1, 1], offset: [0.97, 0.38, 0.35], phase: [0.34, 0.41, 0.44] },
-      vintagePhoto: { mode: "rgb", amp: [0.68, 0.79, 0.57], freq: [1, 1, 1], offset: [0.56, 0.35, 0.14], phase: [0.73, 0.9, 0.99] }
-    };
-  }
-});
-
-// shaders/src/palettes.js
-var TAU, PALETTES, palettes_default2;
-var init_palettes2 = __esm({
-  "shaders/src/palettes.js"() {
-    init_palettes();
-    TAU = Math.PI * 2;
-    PALETTES = palettes_default;
-    palettes_default2 = PALETTES;
-  }
-});
-
-// shaders/src/lang/std_enums.js
-var paletteEnum, oscKindEnum, midiModeEnum, audioBandEnum, stdEnums;
-var init_std_enums = __esm({
-  "shaders/src/lang/std_enums.js"() {
-    init_palettes2();
-    paletteEnum = {};
-    Object.keys(palettes_default2).forEach((name, index) => {
-      paletteEnum[name] = { type: "Number", value: index };
-    });
-    oscKindEnum = {
-      sine: { type: "Number", value: 0 },
-      // 0 -> 1 -> 0
-      tri: { type: "Number", value: 1 },
-      // 0 -> 1 -> 0 (linear)
-      saw: { type: "Number", value: 2 },
-      // 0 -> 1
-      sawInv: { type: "Number", value: 3 },
-      // 1 -> 0
-      square: { type: "Number", value: 4 },
-      // on/off
-      noise: { type: "Number", value: 5 },
-      // periodic noise (alias for noise1d)
-      noise1d: { type: "Number", value: 5 },
-      // scrolling periodic noise
-      noise2d: { type: "Number", value: 6 }
-      // two-stage periodic noise
-    };
-    midiModeEnum = {
-      noteChange: { type: "Number", value: 0 },
-      // value from note regardless of gate
-      gateNote: { type: "Number", value: 1 },
-      // value from note only while gate on
-      gateVelocity: { type: "Number", value: 2 },
-      // value from velocity only while gate on
-      triggerNote: { type: "Number", value: 3 },
-      // note value with time-based falloff
-      velocity: { type: "Number", value: 4 },
-      // velocity with time-based falloff (default)
-      cc: { type: "Number", value: 5 },
-      // 7-bit control change
-      cc14: { type: "Number", value: 6 },
-      // paired 14-bit control change
-      nrpn: { type: "Number", value: 7 },
-      pitchBend: { type: "Number", value: 8 },
-      pressure: { type: "Number", value: 9 },
-      polyPressure: { type: "Number", value: 10 }
-    };
-    audioBandEnum = {
-      low: { type: "Number", value: 0 },
-      // Low frequency band (~0-200Hz)
-      mid: { type: "Number", value: 1 },
-      // Mid frequency band (~200-2000Hz)
-      high: { type: "Number", value: 2 },
-      // High frequency band (~2000Hz+)
-      vol: { type: "Number", value: 3 },
-      // Overall volume (average)
-      raw: { type: "Number", value: 4 }
-      // Bipolar time-domain/DC signal (-1 to 1)
-    };
-    stdEnums = {
-      channel: {
-        r: { type: "Number", value: 0 },
-        g: { type: "Number", value: 1 },
-        b: { type: "Number", value: 2 },
-        a: { type: "Number", value: 3 }
-      },
-      color: {
-        mono: { type: "Number", value: 0 },
-        rgb: { type: "Number", value: 1 },
-        hsv: { type: "Number", value: 2 }
-      },
-      oscType: {
-        sine: { type: "Number", value: 0 },
-        linear: { type: "Number", value: 1 },
-        sawtooth: { type: "Number", value: 2 },
-        sawtoothInv: { type: "Number", value: 3 },
-        square: { type: "Number", value: 4 },
-        noise1d: { type: "Number", value: 5 },
-        noise2d: { type: "Number", value: 6 }
-      },
-      oscKind: oscKindEnum,
-      midiMode: midiModeEnum,
-      midiZone: { lower: { type: "Number", value: 0 }, upper: { type: "Number", value: 1 } },
-      audioBand: audioBandEnum,
-      palette: paletteEnum
-    };
-  }
-});
-
 // shaders/src/lang/ops.js
 function registerOp(name, spec) {
   ops[name] = spec;
@@ -2796,58 +2827,53 @@ var init_ops = __esm({
   }
 });
 
-// shaders/src/lang/enumPaths.js
-function normalizeMemberPath(value) {
-  if (typeof value === "number") {
-    return Number.isFinite(value) ? [String(value)] : null;
+// shaders/src/lang/descriptorEnums.js
+function asEnumNumber(resolved) {
+  if (typeof resolved === "number") return Number.isFinite(resolved) ? resolved : void 0;
+  if (resolved && resolved.type === "Number") {
+    return typeof resolved.value === "number" && Number.isFinite(resolved.value) ? resolved.value : void 0;
   }
-  if (!value) {
-    return null;
-  }
-  if (Array.isArray(value)) {
-    const parts = value.filter((seg) => typeof seg === "string").map((seg) => seg.trim()).filter(Boolean);
-    return parts.length ? parts : null;
-  }
-  if (typeof value === "string") {
-    const parts = value.split(".").map((seg) => seg.trim()).filter(Boolean);
-    return parts.length ? parts : null;
-  }
-  return null;
+  if (resolved && resolved.type === "Boolean") return resolved.value ? 1 : 0;
+  return void 0;
 }
-function pathStartsWith(path, prefix) {
-  if (!Array.isArray(prefix) || !prefix.length) {
-    return true;
+function resolveStdEnumPath(path) {
+  if (!Array.isArray(path) || path.length === 0) return void 0;
+  let cur = stdEnums;
+  for (const part of path) {
+    if (typeof part !== "string") return void 0;
+    if (!cur || typeof cur !== "object") return void 0;
+    if (!Object.prototype.hasOwnProperty.call(cur, part)) return void 0;
+    cur = cur[part];
   }
-  if (!Array.isArray(path) || path.length < prefix.length) {
-    return false;
-  }
-  for (let i = 0; i < prefix.length; i++) {
-    if (path[i] !== prefix[i]) {
-      return false;
-    }
-  }
-  return true;
+  return cur;
 }
-function applyEnumPrefix(path, prefix) {
-  if (!Array.isArray(path) || !path.length) {
-    return path;
+function resolveDescriptorEnum(node, enumName, resolvePath = resolveStdEnumPath) {
+  if (!node || typeof node !== "object") return void 0;
+  if (node.type === "Number") {
+    return typeof node.value === "number" && Number.isFinite(node.value) ? node.value : void 0;
   }
-  if (!Array.isArray(prefix) || !prefix.length) {
-    return path.slice ? path.slice() : path;
-  }
-  if (pathStartsWith(path, prefix)) {
-    return path.slice();
-  }
-  for (let i = 1; i < prefix.length; i++) {
-    const suffix = prefix.slice(i);
-    if (pathStartsWith(path, suffix)) {
-      return prefix.slice(0, i).concat(path);
-    }
-  }
-  return prefix.concat(path);
+  if (node.type === "Member") return asEnumNumber(resolvePath(node.path));
+  if (node.type === "Ident") return asEnumNumber(resolvePath([enumName, node.name]));
+  return void 0;
 }
-var init_enumPaths = __esm({
-  "shaders/src/lang/enumPaths.js"() {
+function isBareName(name) {
+  if (typeof name !== "string" || !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(name)) return false;
+  const [token] = lex(name);
+  return token.type === "IDENT" && token.lexeme === name;
+}
+function enumAlternatives(table) {
+  return Object.keys(table || {}).filter((name) => isBareName(name) && table[name] != null).join(", ");
+}
+var descriptorEnumFields;
+var init_descriptorEnums = __esm({
+  "shaders/src/lang/descriptorEnums.js"() {
+    init_lexer();
+    init_std_enums();
+    descriptorEnumFields = Object.freeze({
+      Oscillator: { oscType: "oscKind" },
+      Midi: { mode: "midiMode", zone: "midiZone" },
+      Audio: { band: "audioBand" }
+    });
   }
 });
 
@@ -2924,6 +2950,133 @@ var init_paramAliases = __esm({
     ALIAS_EOL_DATE = "2028-06-01";
     defaultRegistry = /* @__PURE__ */ Object.create(null);
     registry = defaultRegistry;
+  }
+});
+
+// shaders/src/lang/enumPaths.js
+function normalizeMemberPath(value) {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? [String(value)] : null;
+  }
+  if (!value) {
+    return null;
+  }
+  if (Array.isArray(value)) {
+    const parts = value.filter((seg) => typeof seg === "string").map((seg) => seg.trim()).filter(Boolean);
+    return parts.length ? parts : null;
+  }
+  if (typeof value === "string") {
+    const parts = value.split(".").map((seg) => seg.trim()).filter(Boolean);
+    return parts.length ? parts : null;
+  }
+  return null;
+}
+function pathStartsWith(path, prefix) {
+  if (!Array.isArray(prefix) || !prefix.length) {
+    return true;
+  }
+  if (!Array.isArray(path) || path.length < prefix.length) {
+    return false;
+  }
+  for (let i = 0; i < prefix.length; i++) {
+    if (path[i] !== prefix[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+function applyEnumPrefix(path, prefix) {
+  if (!Array.isArray(path) || !path.length) {
+    return path;
+  }
+  if (!Array.isArray(prefix) || !prefix.length) {
+    return path.slice ? path.slice() : path;
+  }
+  if (pathStartsWith(path, prefix)) {
+    return path.slice();
+  }
+  for (let i = 1; i < prefix.length; i++) {
+    const suffix = prefix.slice(i);
+    if (pathStartsWith(path, suffix)) {
+      return prefix.slice(0, i).concat(path);
+    }
+  }
+  return prefix.concat(path);
+}
+function parameterChoices(spec, registry3 = frozenEnums) {
+  const path = normalizeMemberPath(spec?.enum || spec?.enumPath);
+  if (!path) return spec?.choices;
+  let table = registry3 && Object.hasOwn(registry3, path[0]) ? registry3 : Object.hasOwn(frozenEnums, path[0]) ? frozenEnums : stdEnums;
+  for (const segment of path) {
+    if (!table || !Object.hasOwn(table, segment)) return spec.choices;
+    table = table[segment];
+  }
+  return table;
+}
+function choiceValue(table, name) {
+  if (!table || typeof name !== "string" || !Object.hasOwn(table, name) || name.endsWith(":")) return void 0;
+  const entry2 = table[name];
+  return entry2?.type === "Number" || entry2?.type === "Boolean" ? entry2.value : entry2 ?? void 0;
+}
+function bareMemberName(node, spec) {
+  if (node?.type !== "Member" || !Array.isArray(node.path)) return void 0;
+  const path = node.path;
+  const name = path.at(-1);
+  const table = parameterChoices(spec);
+  if (!table || !isBareName(name)) return void 0;
+  const prefix = normalizeMemberPath(spec.enum || spec.enumPath);
+  if (prefix && path.length === prefix.length + 1 && pathStartsWith(path, prefix) && choiceValue(table, name) !== void 0) return name;
+  if (path.length !== 2 || !Object.hasOwn(stdEnums, path[0])) return void 0;
+  const value = choiceValue(stdEnums[path[0]], name);
+  if (value === void 0) return void 0;
+  if (choiceValue(table, name) === value) return name;
+  return Object.keys(table).find((key) => choiceValue(table, key) === value && isBareName(key));
+}
+function enumArguments(call, searchOrder, fallback) {
+  const slots = /* @__PURE__ */ new Map();
+  function add(value, spec) {
+    if (!value || !spec || !(spec.choices || spec.enumPath || spec.enum)) return;
+    if (value.type === "Random" && value.fn === "pick") {
+      if (slots.has(value)) return;
+      slots.set(value, spec);
+      for (const arg of value.args || []) add(arg, spec);
+    } else if (value.type === "Member" || value.type === "Ident") {
+      slots.set(value, spec);
+    }
+  }
+  if (typeof call.type === "string" && Object.hasOwn(descriptorEnumFields, call.type)) {
+    for (const [key, name] of Object.entries(descriptorEnumFields[call.type])) add(call[key], { enum: name });
+  } else if (call.type === "Call" && typeof call.name === "string") {
+    const order = call.namespace?.searchOrder || searchOrder || [];
+    for (const ns of order) {
+      const op = `${ns}.${call.name}`;
+      const args = ops[op]?.args ?? fallback?.[op];
+      if (!args) continue;
+      const aliases = getParamAliases(op);
+      const filled = /* @__PURE__ */ new Set();
+      for (const [key, value] of Object.entries(call.kwargs || {})) {
+        const name = Object.hasOwn(aliases, key) ? aliases[key] : key;
+        filled.add(name);
+        add(value, args.find((arg) => arg.name === name));
+      }
+      let index = 0;
+      for (const spec of args) {
+        if (index >= (call.args?.length || 0)) break;
+        if (filled.has(spec.name) && !call.positionalsByIndex) continue;
+        add(call.args[index++], spec);
+      }
+      break;
+    }
+  }
+  return slots;
+}
+var init_enumPaths = __esm({
+  "shaders/src/lang/enumPaths.js"() {
+    init_std_enums();
+    init_enums();
+    init_descriptorEnums();
+    init_ops();
+    init_paramAliases();
   }
 });
 
@@ -3851,7 +4004,8 @@ var init_migration_entries = __esm({
       Object.freeze({ revision: 9, kind: "splitParam", fromOp: "classicNoisedeck.cellNoise", fromParam: "palette", toOp: "filter.palette", toParam: "index" }),
       Object.freeze({ revision: 9, kind: "splitParam", fromOp: "classicNoisedeck.cellNoise", fromParam: "cyclePalette", toOp: "filter.palette", toParam: "rotation" }),
       Object.freeze({ revision: 9, kind: "splitParam", fromOp: "classicNoisedeck.cellNoise", fromParam: "rotatePalette", toOp: "filter.palette", toParam: "offset" }),
-      Object.freeze({ revision: 9, kind: "splitParam", fromOp: "classicNoisedeck.cellNoise", fromParam: "repeatPalette", toOp: "filter.palette", toParam: "repeat" })
+      Object.freeze({ revision: 9, kind: "splitParam", fromOp: "classicNoisedeck.cellNoise", fromParam: "repeatPalette", toOp: "filter.palette", toParam: "repeat" }),
+      Object.freeze({ revision: 10, kind: "rule", name: "bareEnumMembers" })
     ]);
     MIGRATION_REVISION = revisionOf(MIGRATION_ENTRIES);
     renamesEffect = (e) => Boolean(e && typeof e === "object" && (e.kind === "renameEffect" || e.kind === "mergeEffect"));
@@ -3951,8 +4105,9 @@ function clamp(value, min, max) {
   if (typeof max === "number" && value > max) return max;
   return value;
 }
-function carryComments(from, to) {
+function carrySourceInfo(from, to) {
   if (!from || typeof from !== "object" || !to || typeof to !== "object" || from === to) return to;
+  copySourceLocation(from, to);
   for (const key of KEPT_COMMENTS) {
     const field2 = Object.getOwnPropertyDescriptor(from, key);
     if (field2 && !field2.enumerable && !Object.prototype.hasOwnProperty.call(to, key)) {
@@ -4044,7 +4199,8 @@ function validate(ast, options = {}) {
     }
     let location = null;
     if (node?.loc) {
-      location = { line: node.loc.line, column: node.loc.column ?? node.loc.col };
+      const loc = diagnosticLocation(node.loc);
+      location = { line: loc.line, column: loc.column ?? loc.col };
     }
     diagnosticsList.push({
       code,
@@ -4589,12 +4745,18 @@ function validate(ast, options = {}) {
     if (cur && (cur.type === "Number" || cur.type === "Boolean")) return cur.value;
     return cur;
   }
+  const literals = /* @__PURE__ */ new WeakSet();
+  function markChoices(call) {
+    for (const [node, def] of enumArguments(call, programSearchOrder)) {
+      if (node.type === "Ident" && isOwnChoice(def, node.name)) literals.add(node);
+    }
+  }
   function isOwnChoice(def, name) {
-    if (def.choices && typeof def.choices[name] === "number") return true;
-    const enumPath = def.enumPath || def.enum;
-    if (!enumPath) return false;
-    const resolved = resolveEnum2(applyEnumPrefix([name], normalizeMemberPath(enumPath)));
-    return typeof resolved === "number";
+    return choiceValue(parameterChoices(def), name) !== void 0;
+  }
+  function unknownChoice(node, def, code = "S003") {
+    const names = enumAlternatives(parameterChoices(def));
+    pushDiag(code, node, names ? `Unknown value '${extractIdentifierName(node)}' for '${def.name}'. Valid values: ${names}` : void 0);
   }
   const literalSources = /* @__PURE__ */ new WeakMap();
   function literalSource(node) {
@@ -4603,7 +4765,7 @@ function validate(ast, options = {}) {
   function withLiteralSource(node, result2) {
     const source = sceneProgram && literalSources.get(node);
     if (source) literalSources.set(result2, source);
-    return carryComments(node, result2);
+    return carrySourceInfo(node, result2);
   }
   function clone(node) {
     if (!node || typeof node !== "object") return node;
@@ -4633,13 +4795,14 @@ function validate(ast, options = {}) {
           }
         }
       }
-      return carryComments(value, out);
+      return carrySourceInfo(value, out);
     }
     return copy(node);
   }
   function withNegativeZeros(source, copy) {
     if (!source || typeof source !== "object" || !copy || typeof copy !== "object") return copy;
     if (typeof source.toJSON === "function") return copy;
+    copySourceLocation(source, copy);
     for (const key of Object.keys(source)) {
       if (!Object.hasOwn(copy, key)) continue;
       const value = source[key];
@@ -4827,6 +4990,8 @@ function validate(ast, options = {}) {
   }
   function substitute(node, resolving = { path: [], names: /* @__PURE__ */ new Set() }) {
     if (!node) return node;
+    if (literals.has(node)) return node;
+    if (node.type === "Call" || typeof node.type === "string" && Object.hasOwn(descriptorEnumFields, node.type)) markChoices(node);
     if (node.type === "Ident" && resolving.names.has(node.name)) {
       if (literalDepth > 0 && !inScene) return node;
       const cycleStart = resolving.path.indexOf(node.name);
@@ -4887,6 +5052,7 @@ function validate(ast, options = {}) {
     if (node.type === "Chain") {
       const mapped = node.chain.map((c) => {
         if (c.type !== "Call") return substitute(c, resolving);
+        markChoices(c);
         const mappedArgs = c.args.map((a) => substitute(a, resolving));
         let mappedCall = { type: "Call", name: c.name, args: mappedArgs };
         if (c.loc) mappedCall.loc = c.loc;
@@ -5023,7 +5189,7 @@ function validate(ast, options = {}) {
     if ((node.type === "ArrayLiteral" || node.type === "Object") && node._sceneLiteralLimit) {
       mapped._sceneLiteralLimit = source ?? node.loc ?? {};
     }
-    return carryComments(node, mapped);
+    return carrySourceInfo(node, mapped);
   }
   function dropMarks(node) {
     if (!node || typeof node !== "object") return;
@@ -5227,10 +5393,6 @@ function validate(ast, options = {}) {
       nextLetBinding = outerScope.get(v.expr.name);
     }
     markLetIds(expr);
-    if (expr && isStarterChain(expr)) {
-      const head = firstChainCall(expr);
-      if (head) pushDiag("S006", head);
-    }
     if (expr == null || expr.type === "Ident" && (expr.name === "null" || expr.name === "undefined")) {
       pushDiag("S004", v);
       return;
@@ -5284,6 +5446,8 @@ function validate(ast, options = {}) {
       for (const item of node) reportReadsBeforeLet(item);
       return;
     }
+    if (literals.has(node)) return;
+    if (node.type === "Call" || typeof node.type === "string" && Object.hasOwn(descriptorEnumFields, node.type)) markChoices(node);
     if (node.type === "Ident" && pendingLets.has(node.name) && !symbols.has(node.name)) {
       if (!readsBeforeLet.has(node)) {
         const position = node.position;
@@ -5312,9 +5476,10 @@ function validate(ast, options = {}) {
     if (node?.type === "Number") {
       resolved = node.value;
     } else if (node?.type === "Member") {
-      resolved = resolveEnum2(node.path);
+      const member = bareMemberName(node, { enum: enumName });
+      resolved = member === void 0 ? resolveEnum2(node.path) : choiceValue(stdEnums[enumName], member);
     } else if (node?.type === "Ident") {
-      resolved = resolveEnum2([enumName, node.name]);
+      resolved = choiceValue(stdEnums[enumName], node.name);
     }
     if (resolved && resolved.type === "Number") resolved = resolved.value;
     if (typeof resolved === "number" && validValues.has(resolved)) return resolved;
@@ -5326,7 +5491,7 @@ function validate(ast, options = {}) {
       );
     } else {
       const message = descriptorName === "audio" && fieldName === "band" ? `audio() band must resolve to an integer from 0 to 4 (got ${resolved})` : `${descriptorName}() ${fieldName} must resolve to a supported enum value`;
-      pushDiag("S002", node, message);
+      pushDiag("S002", node, node?.type === "Ident" ? `${message}: '${node.name}'. Valid values: ${enumAlternatives(stdEnums[enumName])}` : message);
     }
     return fallback;
   }
@@ -6153,6 +6318,7 @@ function validate(ast, options = {}) {
         }
         const seen = /* @__PURE__ */ new Set();
         const specArgs = spec.args || [];
+        markChoices(call);
         const bindings = bindArguments2(call, specArgs, kw2);
         for (const binding of bindings) {
           const def = binding.def;
@@ -6482,12 +6648,20 @@ function validate(ast, options = {}) {
             let rawMemberPath = null;
             let invalidMemberNode = false;
             if (node && node.type === "Member") {
+              const member = bareMemberName(node, def);
+              if (member !== void 0) {
+                args[argKey] = choiceValue(parameterChoices(def), member);
+                continue;
+              }
               path = normalizeMemberPath(node.path);
               rawMemberPath = path ? path.slice() : null;
             } else if (node && (node.type === "Number" || node.type === "Boolean")) {
               args[argKey] = node.type === "Boolean" ? node.value ? 1 : 0 : node.value;
               continue;
-            } else if (node && node.type === "Ident" && stateValues.has(node.name) && !isOwnChoice(def, node.name)) {
+            } else if (node?.type === "Ident" && isOwnChoice(def, node.name)) {
+              args[argKey] = choiceValue(parameterChoices(def), node.name);
+              continue;
+            } else if (node && node.type === "Ident" && stateValues.has(node.name)) {
               const key = node.name;
               args[argKey] = { fn: (state) => state[key] };
               continue;
@@ -6521,7 +6695,7 @@ function validate(ast, options = {}) {
             if (!resolvedFromInput) {
               if (node && !invalidMemberNode) {
                 if (node.type === "Ident") {
-                  pushDiag("S003", node);
+                  unknownChoice(node, def);
                 } else if (node.type === "Member") {
                   if (prefix && rawMemberPath && !pathStartsWith(rawMemberPath, prefix)) {
                     pushDiag("S001", node, `Invalid enum value for '${def.name}': expected path starting with '${prefix.join(".")}'`);
@@ -6629,11 +6803,11 @@ function validate(ast, options = {}) {
             let value;
             if (node && node.type === "String") {
               value = node.value;
-            } else if (node && node.type === "Ident" && def.choices) {
-              if (def.choices[node.name] !== void 0) {
-                value = def.choices[node.name];
-              } else {
-                pushDiag("S001", node, `Invalid choice '${node.name}' for string parameter '${def.name}'`);
+            } else if (def.choices && (node?.type === "Ident" || node?.type === "Member")) {
+              const name = node.type === "Ident" ? node.name : bareMemberName(node, def);
+              value = choiceValue(parameterChoices(def), name);
+              if (typeof value !== "string") {
+                unknownChoice(node, def, "S001");
                 value = def.default;
               }
             } else if (node) {
@@ -6709,7 +6883,8 @@ function validate(ast, options = {}) {
             } else if (node && node.type === "Audio") {
               value = compileAutomationDescriptor(node);
             } else if (node && node.type === "Member") {
-              const cur = resolveEnum2(node.path);
+              const member = bareMemberName(node, def);
+              const cur = member === void 0 ? resolveEnum2(node.path) : choiceValue(parameterChoices(def), member);
               if (typeof cur === "number") {
                 if (def.type === "int") {
                   value = coerceIntArg(cur).value;
@@ -6737,24 +6912,12 @@ function validate(ast, options = {}) {
               const key = node.name;
               const fn = def.type === "int" && key === "seed" ? (state) => state.seed ?? callSeed : (state) => state[key];
               value = { fn, min: def.min, max: def.max, _ast: node };
-            } else if (node && node.type === "Ident" && def.enum) {
-              const prefix = normalizeMemberPath(def.enum);
-              const path = prefix ? prefix.concat([node.name]) : [node.name];
-              const resolved = resolveEnum2(path);
+            } else if (node?.type === "Ident" && (def.enum || def.enumPath || def.choices)) {
+              const resolved = choiceValue(parameterChoices(def), node.name);
               if (typeof resolved === "number") {
                 value = def.type === "int" ? coerceIntArg(resolved).value : clamp(resolved, def.min, def.max);
-              } else if (resolved && resolved.type === "Number") {
-                value = def.type === "int" ? coerceIntArg(resolved.value).value : clamp(resolved.value, def.min, def.max);
               } else {
-                pushDiag("S003", node);
-                value = def.default;
-              }
-            } else if (node && node.type === "Ident" && def.choices) {
-              const choiceVal = def.choices[node.name];
-              if (typeof choiceVal === "number") {
-                value = def.type === "int" ? coerceIntArg(choiceVal).value : clamp(choiceVal, def.min, def.max);
-              } else {
-                pushDiag("S003", node);
+                unknownChoice(node, def);
                 value = def.default;
               }
             } else {
@@ -7192,6 +7355,7 @@ var init_validator = __esm({
     init_enums();
     init_std_enums();
     init_ops();
+    init_descriptorEnums();
     init_enumPaths();
     init_paramAliases();
     init_effectAliases();
@@ -14599,6 +14763,7 @@ fn fsScale(f: FsParams) -> @location(0) vec4f {
         this.storageBuffers = /* @__PURE__ */ new Map();
         this.retiredStorageBuffers = [];
         this.commandEncoder = null;
+        this._pendingFrameWork = /* @__PURE__ */ new Set();
         this.defaultVertexModule = null;
         this.readbackOrder = "top-down";
         let configured = canvasConfiguration;
@@ -16835,7 +17000,7 @@ fn fsScale(f: FsParams) -> @location(0) vec4f {
         const passEncoder = this.commandEncoder.beginRenderPass(renderPassDescriptor);
         const bindGroup = this.createBindGroup(pass, program, state, pipeline);
         passEncoder.setPipeline(pipeline);
-        passEncoder.setBindGroup(0, bindGroup);
+        if (bindGroup !== null) passEncoder.setBindGroup(0, bindGroup);
         if (viewport) {
           passEncoder.setViewport(viewport.x, viewport.y, viewport.w, viewport.h, 0, 1);
         }
@@ -16923,7 +17088,7 @@ fn fsScale(f: FsParams) -> @location(0) vec4f {
         }
         const bindGroup = this.createBindGroup(pass, program, state, pipeline);
         passEncoder.setPipeline(pipeline);
-        passEncoder.setBindGroup(0, bindGroup);
+        if (bindGroup !== null) passEncoder.setBindGroup(0, bindGroup);
         if (pass.drawMode === "points") {
           const count = this.resolvePointCount(pass, state, null, viewportTex);
           passEncoder.draw(count, 1, 0, 0);
@@ -17256,7 +17421,7 @@ fn fsScale(f: FsParams) -> @location(0) vec4f {
         const workgroups = this.resolveWorkgroups(pass, state);
         const passEncoder = this.commandEncoder.beginComputePass();
         passEncoder.setPipeline(pipeline);
-        passEncoder.setBindGroup(0, bindGroup);
+        if (bindGroup !== null) passEncoder.setBindGroup(0, bindGroup);
         passEncoder.dispatchWorkgroups(workgroups[0], workgroups[1], workgroups[2]);
         passEncoder.end();
         const outputBufferBinding = program.bindings?.find(
@@ -17349,10 +17514,10 @@ fn fsScale(f: FsParams) -> @location(0) vec4f {
        * @param {Object} pipeline - Optional resolved pipeline to use for layout (for topology variants)
        */
       createBindGroup(pass, program, state, pipeline = null) {
-        const entries = [];
-        const hasReflectedBindings = Array.isArray(program.bindings);
-        let bindings = hasReflectedBindings ? program.bindings : [];
-        const targetPipeline = pipeline || program.pipeline;
+        if (!Array.isArray(program.bindings)) {
+          return this.createLegacyBindGroup(pass, program, state);
+        }
+        let bindings = program.bindings;
         if (pass.entryPoint && program.isCompute) {
           const neededBindingNames = /* @__PURE__ */ new Set();
           if (pass.inputs) {
@@ -17382,6 +17547,8 @@ fn fsScale(f: FsParams) -> @location(0) vec4f {
           }
           bindings = bindings.filter((b) => neededBindingNames.has(b.name));
         }
+        if (bindings.length === 0) return null;
+        const entries = [];
         const getUniform = (name) => {
           if (pass.uniforms && Object.hasOwn(pass.uniforms, name)) {
             return pass.uniforms[name];
@@ -17546,15 +17713,7 @@ fn fsScale(f: FsParams) -> @location(0) vec4f {
             }
           }
         }
-        if (bindings.length === 0) {
-          if (!hasReflectedBindings) {
-            return this.createLegacyBindGroup(pass, program, state);
-          }
-          return this.device.createBindGroup({
-            layout: targetPipeline.getBindGroupLayout(0),
-            entries: []
-          });
-        }
+        const targetPipeline = pipeline || program.pipeline;
         return this.createBindGroupFromEntries(targetPipeline.getBindGroupLayout(0), entries);
       }
       /**
@@ -18281,10 +18440,57 @@ fn fsScale(f: FsParams) -> @location(0) vec4f {
         this.commandEncoder = null;
       }
       /**
-       * Resolve once the queue has retired all submitted work.
+       * Wait for commands already submitted to the WebGPU queue to finish.
+       * Races against device.lost so a lost device never stalls callers.
+       * @returns {Promise<void>}
+       */
+      waitForSubmittedWork() {
+        const onDone = this.queue?.onSubmittedWorkDone;
+        if (typeof onDone !== "function") return Promise.resolve();
+        const work = Promise.resolve(onDone.call(this.queue));
+        const lost = this.device?.lost;
+        if (lost && typeof lost.then === "function") {
+          return Promise.race([work, lost]).then(() => {
+          });
+        }
+        return work.then(() => {
+        });
+      }
+      /**
+       * Track an in-flight paced simulation render so readPixels() and
+       * waitForIdle() wait until all pending simulation steps and draw passes
+       * have completed.
+       * @param {Promise<void>|null} promise
+       * @returns {Promise<void>|null}
+       */
+      trackPendingFrameWork(promise) {
+        if (!promise || typeof promise.then !== "function") return promise;
+        const pending = this._pendingFrameWork ?? (this._pendingFrameWork = /* @__PURE__ */ new Set());
+        pending.add(promise);
+        const cleanup = () => {
+          pending.delete(promise);
+        };
+        promise.then(cleanup, cleanup);
+        return promise;
+      }
+      /**
+       * Wait until any pending paced simulation work on this backend settles.
+       * @returns {Promise<void>}
+       */
+      async waitForPendingFrameWork() {
+        while (this._pendingFrameWork?.size > 0) {
+          await Promise.allSettled([...this._pendingFrameWork]);
+        }
+      }
+      /**
+       * Resolve once all pending paced simulation work and submitted queue work
+       * have retired.
        * @returns {Promise<void>}
        */
       async waitForIdle() {
+        if (this._pendingFrameWork?.size > 0) {
+          await this.waitForPendingFrameWork();
+        }
         if (!this.queue) return;
         await this.queue.onSubmittedWorkDone();
       }
@@ -18477,6 +18683,7 @@ fn fsScale(f: FsParams) -> @location(0) vec4f {
           buffer?.destroy?.();
         }
         this.activeUniformBuffers = [];
+        this._pendingFrameWork?.clear();
         if (this.context?.unconfigure) {
           try {
             if (!this.context.getConfiguration || this.context.getConfiguration()?.device === this.device) {
@@ -18814,6 +19021,9 @@ fn fsScale(f: FsParams) -> @location(0) vec4f {
        * @returns {Promise<{width: number, height: number, data: Uint8Array}>}
        */
       async readPixels(textureId) {
+        if (this._pendingFrameWork?.size > 0) {
+          await this.waitForPendingFrameWork();
+        }
         const tex = this.textures.get(textureId);
         if (!tex) {
           throw new Error(`Texture ${textureId} not found`);
@@ -19128,41 +19338,6 @@ var init_palette_expansion = __esm({
   }
 });
 
-// shaders/src/lang/descriptorEnums.js
-function asEnumNumber(resolved) {
-  if (typeof resolved === "number") return Number.isFinite(resolved) ? resolved : void 0;
-  if (resolved && resolved.type === "Number") {
-    return typeof resolved.value === "number" && Number.isFinite(resolved.value) ? resolved.value : void 0;
-  }
-  if (resolved && resolved.type === "Boolean") return resolved.value ? 1 : 0;
-  return void 0;
-}
-function resolveStdEnumPath(path) {
-  if (!Array.isArray(path) || path.length === 0) return void 0;
-  let cur = stdEnums;
-  for (const part of path) {
-    if (typeof part !== "string") return void 0;
-    if (!cur || typeof cur !== "object") return void 0;
-    if (!Object.prototype.hasOwnProperty.call(cur, part)) return void 0;
-    cur = cur[part];
-  }
-  return cur;
-}
-function resolveDescriptorEnum(node, enumName, resolvePath = resolveStdEnumPath) {
-  if (!node || typeof node !== "object") return void 0;
-  if (node.type === "Number") {
-    return typeof node.value === "number" && Number.isFinite(node.value) ? node.value : void 0;
-  }
-  if (node.type === "Member") return asEnumNumber(resolvePath(node.path));
-  if (node.type === "Ident") return asEnumNumber(resolvePath([enumName, node.name]));
-  return void 0;
-}
-var init_descriptorEnums = __esm({
-  "shaders/src/lang/descriptorEnums.js"() {
-    init_std_enums();
-  }
-});
-
 // shaders/src/rendering/scene-compiler.js
 function sceneCallsOfKind(kind) {
   return Object.keys(SURFACE.sceneCalls).filter((name) => SCENE_CALL_KINDS[name] === kind);
@@ -19205,7 +19380,7 @@ function expected(values) {
   return ` (expected: ${Array.from(values).join(", ")})`;
 }
 function locOf(node) {
-  const loc = node?.loc;
+  const loc = diagnosticLocation(node?.loc);
   return { line: loc?.line ?? 0, col: loc?.col ?? 0 };
 }
 function formatValueSafely(value) {
@@ -19262,7 +19437,8 @@ function descriptorEnum(node, name, enumName, descriptorNode) {
   const resolved = resolveDescriptorEnum(node, enumName);
   if (resolved !== void 0) return resolved;
   const fn = DESCRIPTOR_FUNCTION[descriptorNode.type];
-  throw sceneError(`${fn}() ${name} must be a ${enumName} value`, descriptorNode);
+  const detail = node?.type === "Ident" ? `: '${node.name}'. Valid values: ${enumAlternatives(stdEnums[enumName])}` : "";
+  throw sceneError(`${fn}() ${name} must be a ${enumName} value${detail}`, descriptorNode);
 }
 function descriptorPercentage(node, name, fallback, descriptorNode) {
   const value = descriptorNumber(node, name, fallback, descriptorNode);
@@ -20044,6 +20220,8 @@ function compileScene(compilationResult) {
 var SCENE_COLOR_TEXTURE, MESH_TYPES, LIGHT_TYPES, TRANSFORM_KEYS, SCENE_CALL_KINDS, NODE_LINKS, NODE_CHILDREN, SCENE_LEVEL_ONLY, VOLUME_REF, CAMERA_KEYS, ENVIRONMENT_KEYS, SOLID_KEYS, PBR_KEYS, EMIT_KEYS, VOLUME_KEYS, VOLUME_MODES, DEFAULT_VOLUME_MODE, SCENE_SETTING_KEYS, SCENE_SETTING_SPEC, LIGHT_KEYS, MESH_PARAM_SPEC, MESH_PARAM_KEYS, DESCRIPTOR_FUNCTION, DESCRIPTOR_DISCRIMINANT, DEFAULT_CAMERA, SCENE_CHILDREN;
 var init_scene_compiler = __esm({
   "shaders/src/rendering/scene-compiler.js"() {
+    init_diagnostics();
+    init_std_enums();
     init_descriptorEnums();
     init_stringLiterals();
     init_stability();
@@ -20607,7 +20785,7 @@ function expand(compilationResult, options = {}) {
       }
       const tempKey = typeof step.temp === "string" || typeof step.temp === "number" ? step.temp : safeText(step.temp);
       const nodeId2 = `node_${tempKey}`;
-      const identity = typeof step.args?._id === "string" && !step.idDuplicate ? elementIdentity(step) : null;
+      const identity = !legacy1x && typeof step.args?._id === "string" && !step.idDuplicate ? elementIdentity(step) : null;
       const stateKey = identity !== null ? elementStateKey(identity, step.op) : null;
       const stateId = stateKey ?? nodeId2;
       const elementState = stateKey ? (elementKeys[identity] = { op: step.op, key: stateKey, state: {} }).state : null;
@@ -20666,7 +20844,7 @@ function expand(compilationResult, options = {}) {
         nodePrivateScopes.set(texName, scope);
         return scope;
       };
-      const legacyInstanceScopeId = legacy1x ? stateKey ?? (seenEffects.has(effectDef) ? `${chainScopeId}_${nodeId2}` : chainScopeId) : null;
+      const legacyInstanceScopeId = legacy1x ? seenEffects.has(effectDef) ? `${chainScopeId}_${nodeId2}` : chainScopeId : null;
       if (legacy1x) seenEffects.add(effectDef);
       const legacyOwnedTextures = legacy1x ? /* @__PURE__ */ new Set([
         ...Object.keys(effectDef.textures || {}),
@@ -23438,6 +23616,14 @@ function oscNoise2d(time, speed, seed) {
   const scaledTime = periodicValue(time, timeNoise) * speed;
   return periodicValue(scaledTime, valueNoise);
 }
+function refreshPassFields(target, source, skip) {
+  for (const key in target) {
+    if (!Object.hasOwn(source, key)) delete target[key];
+  }
+  for (const key in source) {
+    if (key !== skip && Object.hasOwn(source, key)) target[key] = source[key];
+  }
+}
 function isAutomationValue2(value) {
   return value && typeof value === "object" && (value.type === "Oscillator" || value.type === "Midi" || value.type === "Audio" || value._ast?.type === "Oscillator" || value._ast?.type === "Midi" || value._ast?.type === "Audio");
 }
@@ -24130,11 +24316,7 @@ var init_pipeline = __esm({
         };
         this._surfaceKeys = [];
         this._writeSurfaceKeys = [];
-        this._oscillatorPassProxy = {
-          uniforms: {},
-          uniformSpecs: null
-        };
-        this._resolvedUniforms = {};
+        this._animatedPasses = /* @__PURE__ */ new WeakMap();
         this.lastPassCount = 0;
         this.isCompiling = false;
         this._tileOffset = null;
@@ -24955,6 +25137,8 @@ var init_pipeline = __esm({
           if (effectDef?.tags?.includes("audio")) needsLegacy = true;
           visit(pass.uniforms);
         }
+        visit(this.graph?.camera);
+        visit(this.graph?.sceneIR);
         return { needsLegacy, needsLegacyRaw, selected };
       }
       /**
@@ -25224,7 +25408,45 @@ var init_pipeline = __esm({
           }
         }
       }
+      /**
+       * Evaluate function-valued integer texture-sizing parameters once at
+       * allocation so the texture dimensions and every pass uniform (including
+       * downstream passes that inherit the size) share that single integer.
+       * Runs from createSurfaces() before clampGraphVolumeSizes() so cold init,
+       * resize, and graph swap all resolve and clamp before any texture allocates.
+       */
+      resolveGraphTextureSizeFunctions() {
+        if (!this.graph || !this.graph.passes) return;
+        const resolvedByScope = /* @__PURE__ */ new Map();
+        for (const pass of this.graph.passes) {
+          if (!pass?.uniforms || !pass.scopedParams) continue;
+          for (const [name, scopedName] of Object.entries(pass.scopedParams)) {
+            if (!scopedName) continue;
+            if (name === "volumeSize" && pass.inheritsVolumeSize) continue;
+            if (name === "stateSize" && pass.inheritsStateSize) continue;
+            const value = Object.hasOwn(pass.uniforms, name) ? pass.uniforms[name] : void 0;
+            const spec = pass.uniformSpecs?.[name];
+            if (!isRuntimeIntegerFunction(value, spec, this.graph)) continue;
+            if (resolvedByScope.has(scopedName)) {
+              const resolved = resolvedByScope.get(scopedName);
+              pass.uniforms[name] = resolved;
+              pass.uniforms[scopedName] = resolved;
+              continue;
+            }
+            const raw = value.fn(this.globalUniforms);
+            const coerced = coerceDiscreteInt(raw, { min: spec.min, max: spec.max }, true);
+            if (!coerced.ok) {
+              throw new RangeError(`Automation value for integer parameter must be finite and within |round(value)| < 2^24 (got ${raw})`);
+            }
+            pass.uniforms[name] = coerced.value;
+            pass.uniforms[scopedName] = coerced.value;
+            this.broadcastChainScopedParam(pass, name, scopedName);
+            resolvedByScope.set(scopedName, pass.uniforms[name]);
+          }
+        }
+      }
       createSurfaces() {
+        this.resolveGraphTextureSizeFunctions();
         this.clampGraphVolumeSizes();
         this.applyMrtFormatBudget();
         const surfaceNames = /* @__PURE__ */ new Set([
@@ -26022,7 +26244,10 @@ var init_pipeline = __esm({
         if (this.width !== size || this.height !== size) this.resize(size, size);
         if (!this._cubeFaces) this._cubeFaces = new Array(6);
         try {
-          if (onFace) this.render(time);
+          if (onFace) {
+            const primed = this.renderPaced(time);
+            if (primed) await primed;
+          }
           for (let face = 0; face < 6; face++) {
             if (yieldBetweenFaces) {
               await new Promise((resolve) => {
@@ -26038,7 +26263,8 @@ var init_pipeline = __esm({
             }
             this.setUniform("cubeBasis", CUBE_FACE_BASES[face]);
             if (onFace) await onFace(face);
-            this.render(time);
+            const rendered = this.renderPaced(time);
+            if (rendered) await rendered;
             const surface = this.surfaces.get(outputSurface);
             if (!surface) {
               throw new Error(`renderCubemap: output surface "${outputSurface}" not found \u2014 the composition must write its result to it (e.g. .renderCubemapSurface().write(${outputSurface}), or scene(...).write(${outputSurface}))`);
@@ -26670,18 +26896,24 @@ var init_pipeline = __esm({
         }
       }
       /**
-       * Advance the simulation to loop time `time`: run each due grid step's
-       * step passes, at the step's time, with deltaTime = 1 / N and frame = the
-       * steps since the last start. Then run the draw passes that do not depend
-       * on a scene image. The frame stays open for draw().
-       *
-       * A host that renders a scene between them calls advance(), then
-       * endSceneSplit() and its scene render, then draw(). render() calls
-       * advance() and draw().
-       * @param {number} time - Loop time in [0, 1)
+       * Whether this pipeline uses paced multi-step WebGPU submissions.
+       * WebGL2 never paces; only WebGPU simulation graphs with queue completion
+       * tracking pace multi-step catch-up frames.
+       * @returns {boolean}
        */
-      advance(time) {
-        if (this._disposed || this.isCompiling) return;
+      usesPacedWebGPUSteps() {
+        return Boolean(
+          this.hasSimulation && this._simulation && this.backend?.getName?.() === "WebGPU" && typeof this.backend?.waitForSubmittedWork === "function" && typeof this.backend?.queue?.onSubmittedWorkDone === "function"
+        );
+      }
+      /**
+       * Prepare per-render simulation state, clock advancement, and surface maps.
+       * @private
+       * @param {number} time
+       * @returns {object|null}
+       */
+      _prepareAdvance(time) {
+        if (this._disposed || this.isCompiling) return null;
         const simulation = this._simulation;
         const result = this.clock.advance(time, { stopped: !this._loopRunning });
         this._setTimeReference(time);
@@ -26703,31 +26935,56 @@ var init_pipeline = __esm({
         this._passCount = 0;
         this._advancedGraph = this.graph;
         this._frameOpen = true;
-        this.backend.beginFrame(this.getFrameState());
         const passes = this.graph?.passes || [];
-        const g = this.globalUniforms;
         const stepSize = this.clock.stepSize;
         const firstFrame = this.clock.stepsSinceStart - result.steps.length;
+        return { simulation, result, passes, stepSize, firstFrame, time };
+      }
+      /** @private Execute one simulation step's passes. */
+      _runSimulationStep(plan, step, index) {
+        this._stepSurfaceStart = this.swapPhaseSurfaces(plan.simulation.stepSurfaces, this._stepSurfaceStart);
+        const stepTime = this.clock.stepTime(step);
+        const g = this.globalUniforms;
+        g.time = stepTime;
+        g.deltaTime = plan.stepSize;
+        g.frame = plan.firstFrame + index;
+        for (let i = 0; i < plan.passes.length; i++) {
+          if (!plan.simulation.stepPasses.has(i)) continue;
+          this._passCount += this.executeGraphPass(plan.passes[i], stepTime, this._writtenSurfaces);
+        }
+      }
+      /** @private Execute non-scene draw passes after simulation steps complete. */
+      _runSimulationDrawPasses(plan) {
+        const g = this.globalUniforms;
+        g.time = plan.time;
+        g.deltaTime = plan.result.deltaTime;
+        g.frame = this.frameIndex;
+        for (let i = 0; i < plan.passes.length; i++) {
+          if (plan.simulation.stepPasses.has(i) || plan.simulation.sceneDrawPasses.has(i)) continue;
+          this._passCount += this.executeGraphPass(plan.passes[i], plan.time, this._writtenSurfaces);
+        }
+      }
+      /**
+       * Advance the simulation to loop time `time`: run each due grid step's
+       * step passes, at the step's time, with deltaTime = 1 / N and frame = the
+       * steps since the last start. Then run the draw passes that do not depend
+       * on a scene image. The frame stays open for draw().
+       *
+       * A host that renders a scene between them calls advance(), then
+       * endSceneSplit() and its scene render, then draw(). render() calls
+       * advance() and draw().
+       * @param {number} time - Loop time in [0, 1)
+       */
+      advance(time) {
+        const plan = this._prepareAdvance(time);
+        if (!plan) return;
+        this.backend.beginFrame(this.getFrameState());
         try {
           this._flushPendingAsyncUploads();
-          result.steps.forEach((step, index) => {
-            this._stepSurfaceStart = this.swapPhaseSurfaces(simulation.stepSurfaces, this._stepSurfaceStart);
-            const stepTime = this.clock.stepTime(step);
-            g.time = stepTime;
-            g.deltaTime = stepSize;
-            g.frame = firstFrame + index;
-            for (let i = 0; i < passes.length; i++) {
-              if (!simulation.stepPasses.has(i)) continue;
-              this._passCount += this.executeGraphPass(passes[i], stepTime, this._writtenSurfaces);
-            }
+          plan.result.steps.forEach((step, index) => {
+            this._runSimulationStep(plan, step, index);
           });
-          g.time = time;
-          g.deltaTime = result.deltaTime;
-          g.frame = this.frameIndex;
-          for (let i = 0; i < passes.length; i++) {
-            if (simulation.stepPasses.has(i) || simulation.sceneDrawPasses.has(i)) continue;
-            this._passCount += this.executeGraphPass(passes[i], time, this._writtenSurfaces);
-          }
+          this._runSimulationDrawPasses(plan);
         } catch (loopErr) {
           try {
             console.error(`[Pipeline.render] LOOP ERROR: ${formatPipelineError(loopErr)}`);
@@ -26737,6 +26994,126 @@ var init_pipeline = __esm({
           }
           throw loopErr;
         }
+      }
+      /**
+       * Advance the simulation like `advance(time)`, pacing multi-step catch-up
+       * on WebGPU so each step submits in its own command buffer and waits for
+       * GPU completion before submitting the next step. Single-step frames and
+       * WebGL2 execute synchronously on the exact same submission path and return
+       * `null` (no Promise suspension).
+       * @param {number} time - Loop time in [0, 1)
+       * @returns {Promise<void>|null}
+       */
+      advancePaced(time) {
+        const plan = this._prepareAdvance(time);
+        if (!plan) return null;
+        if (!this.usesPacedWebGPUSteps() || plan.result.steps.length <= 1) {
+          this.backend.beginFrame(this.getFrameState());
+          try {
+            this._flushPendingAsyncUploads();
+            plan.result.steps.forEach((step, index) => {
+              this._runSimulationStep(plan, step, index);
+            });
+            this._runSimulationDrawPasses(plan);
+          } catch (loopErr) {
+            try {
+              console.error(`[Pipeline.render] LOOP ERROR: ${formatPipelineError(loopErr)}`);
+            } finally {
+              this._frameOpen = false;
+              this.backend?.endFrame?.();
+            }
+            throw loopErr;
+          }
+          return null;
+        }
+        return this._runPacedSteps(plan);
+      }
+      /** @private Submit one simulation step per command buffer on WebGPU. */
+      async _runPacedSteps(plan) {
+        const steps = plan.result.steps;
+        const graph = this.graph;
+        const maxInFlight = 2;
+        const inFlight = [];
+        let frameOpenOnBackend = false;
+        try {
+          if (steps.length > maxInFlight) {
+            await this.backend.waitForSubmittedWork();
+          }
+          for (let index = 0; index < steps.length; index++) {
+            if (inFlight.length >= maxInFlight) {
+              await inFlight.shift();
+            }
+            if (this._disposed || this.backend?.isContextLost || this.graph !== graph) {
+              this._frameOpen = false;
+              this._writtenSurfaces = null;
+              return;
+            }
+            this.backend.beginFrame(this.getFrameState());
+            frameOpenOnBackend = true;
+            if (index === 0) this._flushPendingAsyncUploads();
+            this._runSimulationStep(plan, steps[index], index);
+            if (index < steps.length - 1) {
+              this.backend.endFrame();
+              frameOpenOnBackend = false;
+              const done = this.backend.waitForSubmittedWork();
+              done.catch(() => {
+              });
+              inFlight.push(done);
+            } else {
+              this._runSimulationDrawPasses(plan);
+            }
+          }
+        } catch (loopErr) {
+          try {
+            console.error(`[Pipeline.render] LOOP ERROR: ${formatPipelineError(loopErr)}`);
+          } finally {
+            this._frameOpen = false;
+            this._writtenSurfaces = null;
+            if (frameOpenOnBackend) {
+              try {
+                this.backend?.endFrame?.();
+              } catch {
+                this.backend?.abortFrame?.();
+              }
+            }
+          }
+          throw loopErr;
+        }
+      }
+      /**
+       * Render one frame, using `advancePaced()` on multi-step WebGPU simulation
+       * frames so `draw()`, presentation, and surface publication wait until all
+       * steps complete. Returns `null` when completed synchronously.
+       * @param {number} [time=0]
+       * @param {number} [presentationTimestamp]
+       * @param {object} [options]
+       * @param {boolean} [options.drainAfterDraw=true] - Await final queue completion after draw()
+       * @returns {Promise<void>|null}
+       */
+      renderPaced(time = 0, presentationTimestamp, { drainAfterDraw = true } = {}) {
+        if (this._disposed || this.isCompiling) return null;
+        this.cancelSceneSplit();
+        if (!this.hasSimulation) {
+          this.render(time, presentationTimestamp);
+          return null;
+        }
+        const paced = this.advancePaced(time);
+        if (!paced) {
+          this.draw(presentationTimestamp);
+          return null;
+        }
+        const graph = this.graph;
+        const backend = this.backend;
+        const done = (async () => {
+          await paced;
+          if (this._disposed || backend?.isContextLost || this.graph !== graph) return;
+          this.draw(presentationTimestamp);
+          if (drainAfterDraw) {
+            await backend.waitForSubmittedWork();
+          }
+        })();
+        backend?.trackPendingFrameWork?.(done);
+        return done;
       }
       /**
        * Close the frame that advance() opened and publish the surfaces it wrote,
@@ -26944,8 +27321,8 @@ var init_pipeline = __esm({
         return resolved;
       }
       /**
-       * Resolve all oscillators in pass uniforms for the current frame.
-       * Uses a pre-allocated proxy object to avoid per-frame allocations.
+       * Resolve pass automation for the current frame. Each animated pass
+       * reuses its own result so another pass cannot overwrite its bindings.
        * @param {Object} pass - The pass definition
        * @param {number} time - Current time in seconds
        * @returns {Object} Pass or proxy with resolved uniforms
@@ -26953,46 +27330,27 @@ var init_pipeline = __esm({
       resolvePassUniforms(pass, time) {
         if (!pass || typeof pass !== "object") return null;
         if (!pass.uniforms) return pass;
-        const resolvedUniforms = this._resolvedUniforms;
-        let hasOscillators = false;
-        for (const key in resolvedUniforms) {
-          resolvedUniforms[key] = void 0;
-        }
+        let proxy = null;
         for (const name in pass.uniforms) {
+          if (!Object.hasOwn(pass.uniforms, name)) continue;
           const value = pass.uniforms[name];
           const spec = pass.uniformSpecs?.[name];
           const sizesTexture = pass.scopedParams && Object.hasOwn(pass.scopedParams, name) || name === "stateSize" && pass.inheritsStateSize || name === "volumeSize" && pass.inheritsVolumeSize;
           const resolved = this.resolveUniformValue(value, time, spec, !sizesTexture);
-          resolvedUniforms[name] = resolved;
-          if (resolved !== value) {
-            hasOscillators = true;
+          if (resolved === value) continue;
+          if (!proxy) {
+            proxy = this._animatedPasses.get(pass);
+            if (!proxy) {
+              proxy = /* @__PURE__ */ Object.create(null);
+              proxy.uniforms = /* @__PURE__ */ Object.create(null);
+              this._animatedPasses.set(pass, proxy);
+            }
+            refreshPassFields(proxy, pass, "uniforms");
+            refreshPassFields(proxy.uniforms, pass.uniforms);
           }
+          proxy.uniforms[name] = resolved;
         }
-        if (!hasOscillators) {
-          return pass;
-        }
-        const proxy = this._oscillatorPassProxy;
-        proxy.id = pass.id;
-        proxy.program = pass.program;
-        proxy.inputs = pass.inputs;
-        proxy.outputs = pass.outputs;
-        proxy.clear = pass.clear;
-        proxy.blend = pass.blend;
-        proxy.drawMode = pass.drawMode;
-        proxy.count = pass.count;
-        proxy.repeat = pass.repeat;
-        proxy.conditions = pass.conditions;
-        proxy.viewport = pass.viewport;
-        proxy.viewportResolved = pass.viewportResolved;
-        proxy.drawBuffers = pass.drawBuffers;
-        proxy.storageTextures = pass.storageTextures;
-        proxy.samplerTypes = pass.samplerTypes;
-        proxy.entryPoint = pass.entryPoint;
-        proxy.uniformSpecs = pass.uniformSpecs;
-        const proxyUniforms = proxy.uniforms;
-        proxy.uniforms = resolvedUniforms;
-        this._resolvedUniforms = proxyUniforms;
-        return proxy;
+        return proxy ?? pass;
       }
       /**
        * Check if a pass should be skipped based on conditions
@@ -27917,7 +28275,8 @@ void main() {
   gAlbedoMetallic = vec4(albedo, u_metallic);
   gNormalRoughness = vec4(normal * 0.5 + 0.5, u_roughness);
   gPositionEmission = vec4(v_worldPos, u_emissionStrength);
-  gDepth = gl_FragCoord.z;
+  // Reserve zero for sky, matching volume hits without changing hardware depth.
+  gDepth = max(gl_FragCoord.z, 1e-6);
 }
 `;
 }
@@ -28807,7 +29166,8 @@ fn fs_main(input: FragmentInput, @builtin(position) fragCoord: vec4f) -> GBuffer
   output.albedoMetallic = vec4f(albedo, material.u_metallic);
   output.normalRoughness = vec4f(normal * 0.5 + 0.5, material.u_roughness);
   output.positionEmission = vec4f(input.v_worldPos, material.u_emissionStrength);
-  output.depth = fragCoord.z;
+  // Reserve zero for sky, matching volume hits without changing hardware depth.
+  output.depth = max(fragCoord.z, 1e-6);
   return output;
 }
 `;
@@ -32249,7 +32609,7 @@ var init_clock = __esm({
         }
         const delta = diffSeconds(timeMs, this._lastTime);
         this.delta = delta > 0 ? delta : 0;
-        this.elapsed = diffSeconds(timeMs, this._startTime);
+        this.elapsed = Math.max(0, diffSeconds(timeMs, this._startTime));
         this._lastTime = timeMs;
         this.frame++;
       }
@@ -32990,9 +33350,12 @@ init_parser();
 init_validator();
 
 // shaders/src/lang/unparser.js
+init_descriptorEnums();
+init_enumPaths();
 init_std_enums();
 init_stringLiterals();
 init_ops();
+init_registry();
 init_argValues();
 
 // shaders/src/lang/seeding.js
@@ -33513,11 +33876,12 @@ function safeSceneToken(value) {
   }
 }
 function formatOscillator(osc) {
+  if (osc.oscType?.type) return formatLetExpr(osc);
   if (osc._ast?.type === "Oscillator") {
     return formatLetExpr(osc._ast);
   }
   const typeName = indexedName(oscKindNames, osc.oscType, "sine");
-  const parts = [`type: oscKind.${typeName}`];
+  const parts = [`type: ${typeName}`];
   if (osc.min !== 0) {
     parts.push(`min: ${formatNumberText(osc.min)}`);
   }
@@ -33587,7 +33951,7 @@ function blockLines(entries, container, inner) {
   for (const comment of commentsAtEnd(container)) lines.push(`${inner}${comment}`);
   return lines.join("\n");
 }
-function formatSceneAst(node, indent = null, active = /* @__PURE__ */ new Set()) {
+function formatSceneAst(node, indent = null, searchOrder, active = /* @__PURE__ */ new Set()) {
   if (node === null || node === void 0) return "null";
   if (typeof node !== "object") return String(node);
   if (typeof node._varRef === "string") return node._varRef;
@@ -33599,27 +33963,29 @@ function formatSceneAst(node, indent = null, active = /* @__PURE__ */ new Set())
     switch (node.type) {
       case "Call": {
         const callName = safeSceneToken(node.name);
+        const slots = enumArguments(node, searchOrder);
+        const argText = (value, depth) => bareMemberName(value, slots.get(value)) ?? formatSceneAst(value, depth, searchOrder, active);
         const positionals = node.args ?? [];
         const keywords = Object.entries(node.kwargs ?? {});
         if (indent !== null && positionals.length + keywords.length + commentsAtEnd(node).length > 0 && (SCENE_BLOCK_CALLS.has(node.name) || hasSceneComments(node))) {
           const inner = `${indent}  `;
-          const entries = keywords.map(([key, value]) => ({ node: value, text: `${key}: ${formatSceneAst(value, inner, active)}` }));
+          const entries = keywords.map(([key, value]) => ({ node: value, text: `${key}: ${argText(value, inner)}` }));
           for (const arg of positionals) {
-            entries.push({ node: arg, text: formatSceneAst(arg, inner, active) });
+            entries.push({ node: arg, text: argText(arg, inner) });
           }
           return `${callName}(
 ${blockLines(entries, node, inner)}
 ${indent})`;
         }
-        const parts = positionals.map((arg) => formatSceneAst(arg, null, active));
+        const parts = positionals.map((arg) => argText(arg, null));
         for (const [key, value] of keywords) {
-          parts.push(`${key}: ${formatSceneAst(value, null, active)}`);
+          parts.push(`${key}: ${argText(value, null)}`);
         }
         return `${callName}(${parts.join(", ")})`;
       }
       case "Chain":
         return (node.chain ?? []).map((el, index) => {
-          const text = formatSceneAst(el, indent, active);
+          const text = formatSceneAst(el, indent, searchOrder, active);
           const comments = index > 0 && indent !== null ? el?.leadingComments ?? [] : [];
           if (!comments.length) return index > 0 ? `.${text}` : text;
           const inner = `${indent}  `;
@@ -33631,37 +33997,39 @@ ${inner}.${text}`;
         const elements = node.elements ?? [];
         if (indent !== null && hasSceneComments(node)) {
           const inner = `${indent}  `;
-          const entries = elements.map((element) => ({ node: element, text: formatSceneAst(element, inner, active) }));
+          const entries = elements.map((element) => ({ node: element, text: formatSceneAst(element, inner, searchOrder, active) }));
           return `[
 ${blockLines(entries, node, inner)}
 ${indent}]`;
         }
-        return `[${elements.map((element) => formatSceneAst(element, null, active)).join(", ")}]`;
+        return `[${elements.map((element) => formatSceneAst(element, null, searchOrder, active)).join(", ")}]`;
       }
       case "Object": {
         const properties = Object.entries(node.properties ?? {});
         if (indent !== null && hasSceneComments(node)) {
           const inner = `${indent}  `;
-          const entries2 = properties.map(([key, value]) => ({ node: value, text: `${key}: ${formatSceneAst(value, inner, active)}` }));
+          const entries2 = properties.map(([key, value]) => ({ node: value, text: `${key}: ${formatSceneAst(value, inner, searchOrder, active)}` }));
           return `{
 ${blockLines(entries2, node, inner)}
 ${indent}}`;
         }
-        const entries = properties.map(([key, value]) => `${key}: ${formatSceneAst(value, null, active)}`);
+        const entries = properties.map(([key, value]) => `${key}: ${formatSceneAst(value, null, searchOrder, active)}`);
         return `{${entries.join(", ")}}`;
       }
       case "Oscillator":
       case "Audio":
       case "Midi": {
         const { name, fields } = valueNodeFields(node);
+        const slots = enumArguments(node);
+        const fieldText = (value, depth) => bareMemberName(value, slots.get(value)) ?? formatSceneAst(value, depth, searchOrder, active);
         if (indent !== null && hasSceneComments(node)) {
           const inner = `${indent}  `;
-          const entries = fields.map(([key, value]) => ({ node: value, text: `${key}: ${formatSceneAst(value, inner, active)}` }));
+          const entries = fields.map(([key, value]) => ({ node: value, text: `${key}: ${fieldText(value, inner)}` }));
           return `${name}(
 ${blockLines(entries, node, inner)}
 ${indent})`;
         }
-        return `${name}(${fields.map(([key, value]) => `${key}: ${formatSceneAst(value, null, active)}`).join(", ")})`;
+        return `${name}(${fields.map(([key, value]) => `${key}: ${fieldText(value, null)}`).join(", ")})`;
       }
       case "Member":
         return Array.isArray(node.path) ? node.path.map(safeSceneToken).join(".") : "";
@@ -33712,11 +34080,11 @@ function formatMidi(midi) {
   if (midi._ast?.type === "Midi") {
     return formatLetExpr(midi._ast);
   }
-  const parts = midi.zone !== void 0 ? [`zone: midiZone.${midi.zone === 0 ? "lower" : "upper"}`] : [`channel: ${midi.channel}`];
+  const parts = midi.zone !== void 0 ? [`zone: ${midi.zone === 0 ? "lower" : "upper"}`] : [`channel: ${midi.channel}`];
   if (midi.members !== void 0) parts.push(`members: ${midi.members}`);
   const modeName = indexedName(midiModeNames, midi.mode, "velocity");
   if (modeName !== "velocity") {
-    parts.push(`mode: midiMode.${modeName}`);
+    parts.push(`mode: ${modeName}`);
   }
   if (midi.cc !== void 0) parts.push(`cc: ${midi.cc}`);
   if (midi.nrpn !== void 0) parts.push(`nrpn: ${midi.nrpn}`);
@@ -33743,7 +34111,7 @@ function formatAudio(audio) {
     return formatLetExpr(audio._ast);
   }
   const bandName = indexedName(audioBandNames, audio.band, "low");
-  const parts = [`band: audioBand.${bandName}`];
+  const parts = [`band: ${bandName}`];
   if (audio.min !== 0) {
     parts.push(`min: ${formatNumberText(audio.min)}`);
   }
@@ -33760,12 +34128,6 @@ function formatAudio(audio) {
     parts.push(`id: ${JSON.stringify(audio.id)}`);
   }
   return `audio(${parts.join(", ")})`;
-}
-function formatEnumName(name) {
-  if (name.endsWith("Enum")) {
-    return name.slice(0, -4);
-  }
-  return name;
 }
 function formatLosslessNumber(value) {
   if (Number.isNaN(value)) return "0 / 0";
@@ -33857,42 +34219,17 @@ function formatValue3(value, spec, options = {}, sourceForm) {
     return value ? "true" : "false";
   }
   const type = spec?.type;
-  if (spec?.choices && typeof value === "number") {
-    for (const [name, val] of Object.entries(spec.choices)) {
-      if (name.endsWith(":")) continue;
-      if (val === value) {
-        return formatEnumName(name);
-      }
+  const table = parameterChoices(spec, enums);
+  if (table && (typeof value === "number" || typeof value === "string")) {
+    for (const name of Object.keys(table)) {
+      if (choiceValue(table, name) === value && isBareName(name)) return name;
+    }
+    if (typeof value === "string") {
+      const bare = bareMemberName({ type: "Member", path: value.split(".") }, spec);
+      if (bare !== void 0) return bare;
     }
   }
-  if (spec?.enum && typeof value === "number") {
-    const enumPath = spec.enum;
-    const parts = enumPath.split(".");
-    let node = enums;
-    for (const part of parts) {
-      const next = ownProp3(node, part);
-      if (next) {
-        node = next;
-      } else {
-        node = null;
-        break;
-      }
-    }
-    if (node && typeof node === "object") {
-      for (const [name, val] of Object.entries(node)) {
-        const numVal = val && typeof val === "object" && Object.hasOwn(val, "value") ? val.value : val;
-        if (numVal === value) {
-          return name;
-        }
-      }
-    }
-  }
-  if (spec?.enum && typeof value === "string") {
-    const prefix = spec.enum + ".";
-    if (value.startsWith(prefix)) {
-      return value.slice(prefix.length);
-    }
-  }
+  if (value?.type === "Member") return bareMemberName(value, spec) ?? value.path.join(".");
   if (type === "surface") {
     if (value && typeof value === "object" && value.name) {
       if (value.name === "none") {
@@ -34032,88 +34369,7 @@ function formatValue3(value, spec, options = {}, sourceForm) {
     if (value._ast && value._ast.type === "Audio") {
       return formatAudio(value);
     }
-    if (value.type === "Oscillator") {
-      const typePath = value.oscType;
-      let typeName = "sine";
-      if (typePath && typePath.type === "Member" && typePath.path) {
-        typeName = typePath.path[typePath.path.length - 1];
-      } else if (typePath && typePath.type === "Ident") {
-        typeName = typePath.name;
-      }
-      const parts = [`type: oscKind.${typeName}`];
-      if (value.min && value.min.type === "Number" && value.min.value !== 0) {
-        parts.push(`min: ${formatLosslessNumber(value.min.value)}`);
-      }
-      if (value.max && value.max.type === "Number" && value.max.value !== 1) {
-        parts.push(`max: ${formatLosslessNumber(value.max.value)}`);
-      }
-      if (value.speed && value.speed.type === "Number" && value.speed.value !== 1) {
-        parts.push(`speed: ${formatLosslessNumber(value.speed.value)}`);
-      }
-      if (value.offset && value.offset.type === "Number" && value.offset.value !== 0) {
-        parts.push(`offset: ${formatLosslessNumber(value.offset.value)}`);
-      }
-      if (value.seed && value.seed.type === "Number" && value.seed.value !== 1) {
-        parts.push(`seed: ${formatLosslessNumber(value.seed.value)}`);
-      }
-      return `osc(${parts.join(", ")})`;
-    }
-    if (value.type === "Midi") {
-      const parts = [];
-      if (value.channel && value.channel.type === "Number") {
-        parts.push(`channel: ${value.channel.value}`);
-      }
-      const modePath = value.mode;
-      let modeName = "velocity";
-      if (modePath && modePath.type === "Member" && modePath.path) {
-        modeName = modePath.path[modePath.path.length - 1];
-      } else if (modePath && modePath.type === "Ident") {
-        modeName = modePath.name;
-      }
-      if (modeName !== "velocity") {
-        parts.push(`mode: midiMode.${modeName}`);
-      }
-      if (value.cc !== void 0) parts.push(`cc: ${formatLetExpr(value.cc, options)}`);
-      for (const field2 of ["nrpn", "zone", "members"]) {
-        if (value[field2] !== void 0) parts.push(`${field2}: ${formatLetExpr(value[field2], options)}`);
-      }
-      if (value.min && value.min.type === "Number" && value.min.value !== 0) {
-        parts.push(`min: ${formatLosslessNumber(value.min.value)}`);
-      }
-      if (value.max && value.max.type === "Number" && value.max.value !== 1) {
-        parts.push(`max: ${formatLosslessNumber(value.max.value)}`);
-      }
-      if (value.sensitivity && value.sensitivity.type === "Number" && value.sensitivity.value !== 1) {
-        parts.push(`sensitivity: ${formatLosslessNumber(value.sensitivity.value)}`);
-      }
-      return `midi(${parts.join(", ")})`;
-    }
-    if (value.type === "Audio") {
-      const bandPath = value.band;
-      let bandStr = "audioBand.low";
-      if (bandPath && bandPath.type === "Member" && bandPath.path) {
-        bandStr = `audioBand.${bandPath.path[bandPath.path.length - 1]}`;
-      } else if (bandPath && bandPath.type === "Ident") {
-        bandStr = bandPath.name;
-      } else if (bandPath && bandPath.type === "Number") {
-        bandStr = String(bandPath.value);
-      }
-      const parts = [`band: ${bandStr}`];
-      if (value.min && value.min.type === "Number" && value.min.value !== 0) {
-        parts.push(`min: ${formatLosslessNumber(value.min.value)}`);
-      }
-      if (value.max && value.max.type === "Number" && value.max.value !== 1) {
-        parts.push(`max: ${formatLosslessNumber(value.max.value)}`);
-      }
-      if (value.channel?.type === "Number") parts.push(`channel: ${value.channel.value}`);
-      if (value.name?.type === "String") {
-        parts.push(`name: ${JSON.stringify(decodeJsonStringLiteralContent(value.name.value))}`);
-      }
-      if (value.id?.type === "String") {
-        parts.push(`id: ${JSON.stringify(decodeJsonStringLiteralContent(value.id.value))}`);
-      }
-      return `audio(${parts.join(", ")})`;
-    }
+    if (value.type === "Midi" || value.type === "Audio") return formatLetExpr(value, options);
     if (value.type === "Read") {
       const surfaceName = value.surface?.name || value.surface;
       const id = elementIdValue(value._id);
@@ -34141,9 +34397,6 @@ function formatValue3(value, spec, options = {}, sourceForm) {
     }
     if (value.type === "GeoRef") {
       return value.name;
-    }
-    if (value.type === "Member") {
-      return value.path.join(".");
     }
     if (value.type === "Number") {
       return formatValue3(value.value, spec, options);
@@ -34190,19 +34443,33 @@ function elementIdValue(value) {
   if (value && typeof value === "object" && value.type === "String" && typeof value.value === "string") return value.value;
   return void 0;
 }
+function keepSurfaceNone(step, key, spec, formatted, effectDef) {
+  if (formatted !== "none" || spec.type !== "surface" || step?.from == null) return false;
+  const original = ownProp3(step.args, key);
+  const authored = step.authoredInputs?.includes(key) || ownProp3(step.rawKwargs, key) !== void 0;
+  if (!authored && (original?.name ?? original) === "none") return false;
+  if (step.inlineStarter) return true;
+  const definition = effectDef ?? getEffect(step.op);
+  return definition?.cooperatingGroups?.some(({ group, role }) => group === "particles" && role === "reader-writer");
+}
 function unparseCall(call, options = {}) {
   const name = call.name;
   const parts = [];
   const specs = options.specs || {};
+  const slots = enumArguments(call, options.searchNamespaces);
   const multilineKwargs = options.multilineKwargs !== false;
   const baseIndent = Number.isFinite(options.indent) ? options.indent : 0;
   const parentIndent = " ".repeat(Math.max(0, baseIndent));
   const childIndent = " ".repeat(Math.max(0, baseIndent + 2));
   const formatArgument = (value, spec, sourceForm) => {
     if (value?.type === "Color" && Array.isArray(value.value)) return formatColorLiteral(value.value);
+    if (value?.type === "Member") {
+      const bare = bareMemberName(value, spec ?? slots.get(value));
+      if (bare !== void 0) return bare;
+    }
     if (options.letArguments && value?.type) {
       if (value.type === "Color") return formatColorLiteral(value.value);
-      return formatLetExpr(value, options);
+      return formatLetExpr(value, options, spec ?? slots.get(value));
     }
     return formatValue3(value, spec, options, sourceForm);
   };
@@ -34222,21 +34489,21 @@ function unparseCall(call, options = {}) {
         continue;
       }
       if (key === "_skip" && value === false && !call.writeSkipFalse) continue;
-      const spec = ownProp3(specs, key) || null;
-      const defaultSpec = spec || ownProp3(options.schemaSpecs, key) || null;
+      const schema = ownProp3(options.schemaSpecs, key);
+      const spec = ownProp3(specs, key) || (schema?.choices || schema?.enum || schema?.enumPath ? schema : null);
+      const defaultSpec = spec || schema || null;
       const sourceForm = ownProp3(call.argSources, key);
       if (ownProp3(call.inheritedSeeds, key)) continue;
       const randomSource = ownProp3(call.randomSources, key);
       if (randomSource) {
-        parts.push(`${key}: ${formatLetExpr(randomSource, { ...options, letArguments: true })}`);
+        parts.push(`${key}: ${formatLetExpr(randomSource, { ...options, letArguments: true }, spec)}`);
         continue;
       }
       const keepAuthoredSeed = call.authoredSeeds?.includes(key);
       if (defaultSpec && defaultSpec.default !== void 0 && !keepAuthoredSeed && !call.keepKeys?.has(key)) {
         const formattedValue = formatArgument(value, spec, sourceForm);
         const formattedDefault = formatValue3(defaultSpec.default, spec, options);
-        const isExplicitNone = spec?.type === "surface" && formattedValue === "none" && formattedDefault !== "none";
-        if (formattedValue === formattedDefault && !isExplicitNone) {
+        if (formattedValue === formattedDefault && !keepSurfaceNone(call.step, key, defaultSpec, formattedValue, call.effectDef)) {
           continue;
         }
       }
@@ -34279,13 +34546,13 @@ function formatLetBinding(expr, options) {
 function programDraws(compiled) {
   return compiled.draws === true || compiled.seed !== void 0;
 }
-function formatLetExpr(expr, options = {}) {
+function formatLetExpr(expr, options = {}, spec) {
   if (!expr) return "null";
   if (expr._varRef) return expr._varRef;
   const numVal = (node) => node && node.type === "Number" ? node.value : void 0;
   switch (expr.type) {
     case "Random": {
-      const parts = (expr.args || []).map((a) => formatLetExpr(a, options));
+      const parts = (expr.args || []).map((a) => formatLetExpr(a, options, expr.fn === "pick" ? spec : void 0));
       for (const [k, v] of Object.entries(expr.kwargs || {})) {
         parts.push(`${k}: ${formatLetExpr(v, options)}`);
       }
@@ -34317,23 +34584,13 @@ function formatLetExpr(expr, options = {}) {
     case "Ident":
       return expr.name;
     case "Member":
-      return expr.path.join(".");
+      return bareMemberName(expr, spec) ?? expr.path.join(".");
     case "ArrayLiteral":
       return `[${(expr.elements || []).map((el) => formatLetExpr(el, options)).join(", ")}]`;
     case "Object":
-      return formatSceneAst(expr);
+      return formatSceneAst(expr, null, options.searchNamespaces);
     case "Oscillator": {
-      let typeStr = "oscKind.sine";
-      if (expr.oscType?.type === "Member" && expr.oscType.path) {
-        const name = expr.oscType.path[expr.oscType.path.length - 1];
-        typeStr = Object.prototype.hasOwnProperty.call(stdEnums.oscKind, name) ? `oscKind.${name}` : expr.oscType.path.join(".");
-      } else if (expr.oscType?.type === "Ident") {
-        typeStr = expr.oscType.name;
-      } else if (expr.oscType?.type === "Number" && Number.isInteger(expr.oscType.value) && expr.oscType.value >= 0 && expr.oscType.value < oscKindNames.length) {
-        typeStr = `oscKind.${oscKindNames[expr.oscType.value]}`;
-      } else if (expr.oscType) {
-        typeStr = formatLetExpr(expr.oscType, options);
-      }
+      const typeStr = expr.oscType?.type === "Number" ? indexedName(oscKindNames, expr.oscType.value, String(expr.oscType.value)) : expr.oscType ? formatLetExpr(expr.oscType, options, { enum: "oscKind" }) : "sine";
       const parts = [`type: ${typeStr}`];
       const pushIfNonDefault = (name, node, def) => {
         if (!node) return;
@@ -34351,18 +34608,10 @@ function formatLetExpr(expr, options = {}) {
     case "Midi": {
       const parts = [];
       if (expr.channel) parts.push(`channel: ${formatLetExpr(expr.channel, options)}`);
-      let modeStr = null;
-      if (expr.mode?.type === "Member" && expr.mode.path) {
-        const name = expr.mode.path[expr.mode.path.length - 1];
-        if (name !== "velocity") modeStr = `midiMode.${name}`;
-      } else if (expr.mode?.type === "Ident") {
-        modeStr = expr.mode.name;
-      } else if (expr.mode?.type === "Number") {
-        if (expr.mode.value !== 4) modeStr = String(expr.mode.value);
-      } else if (expr.mode) {
-        modeStr = formatLetExpr(expr.mode, options);
+      if (expr.mode) {
+        const mode = formatLetExpr(expr.mode, options, { enum: "midiMode" });
+        if (mode !== "velocity" && mode !== "4") parts.push(`mode: ${mode}`);
       }
-      if (modeStr) parts.push(`mode: ${modeStr}`);
       const pushMidiField = (name, node, def) => {
         if (!node) return;
         const v = numVal(node);
@@ -34374,7 +34623,7 @@ function formatLetExpr(expr, options = {}) {
       pushMidiField("sensitivity", expr.sensitivity, 1);
       pushMidiField("cc", expr.cc, void 0);
       pushMidiField("nrpn", expr.nrpn, void 0);
-      pushMidiField("zone", expr.zone, void 0);
+      if (expr.zone) parts.push(`zone: ${formatLetExpr(expr.zone, options, { enum: "midiZone" })}`);
       pushMidiField("members", expr.members, void 0);
       if (expr.name?.type === "String") {
         parts.push(`name: ${JSON.stringify(decodeJsonStringLiteralContent(expr.name.value))}`);
@@ -34386,7 +34635,7 @@ function formatLetExpr(expr, options = {}) {
     }
     case "Audio": {
       const formatAudioField = (node) => node?.type === "String" ? JSON.stringify(decodeJsonStringLiteralContent(node.value)) : formatLetExpr(node, options);
-      const bandStr = expr.band ? formatAudioField(expr.band) : "audioBand.low";
+      const bandStr = expr.band ? formatLetExpr(expr.band, options, { enum: "audioBand" }) : "low";
       const parts = [`band: ${bandStr}`];
       const pushAudioField = (name, node, defaultValue) => {
         if (!node) return;
@@ -34435,22 +34684,23 @@ function formatSourceStatement(node, options = {}, indent = "") {
     if (el._id !== void 0) return `_id: ${expr(el._id)}`;
     return null;
   };
-  const expr = (value) => {
+  const expr = (value, spec) => {
     if (value?.type === "_RawDsl") return value.text;
-    if (value?.type === "Call" && value.name === "scene" && !value._varRef) return formatSceneAst(value, indent);
-    if (value?.type === "Call" && !value._varRef) return wrapFrom(value, callText(value.name, value.args, value.kwargs));
+    if (value?.type === "Call" && value.name === "scene" && !value._varRef) return formatSceneAst(value, indent, options.searchNamespaces);
+    if (value?.type === "Call" && !value._varRef) return wrapFrom(value, callText(value));
     if (value?.type === "Chain" && !value._varRef) return value.chain.map((el) => element(el, indent)).join(".");
-    return formatLetExpr(value, options);
+    return formatLetExpr(value, options, spec);
   };
-  const callText = (name, args, kwargs) => {
-    const parts = (args || []).map(expr);
-    for (const [k, v] of Object.entries(kwargs || {})) parts.push(`${k}: ${expr(v)}`);
-    return `${name}(${parts.join(", ")})`;
+  const callText = (call) => {
+    const slots = enumArguments(call, options.searchNamespaces);
+    const parts = (call.args || []).map((value) => expr(value, slots.get(value)));
+    for (const [k, v] of Object.entries(call.kwargs || {})) parts.push(`${k}: ${expr(v, slots.get(v))}`);
+    return `${call.name}(${parts.join(", ")})`;
   };
   const element = (el, lineIndent) => {
     switch (el.type) {
       case "Use":
-        return callText("use", [el.target], el.kwargs);
+        return callText({ name: "use", args: [el.target], kwargs: el.kwargs });
       case "Write": {
         const id = idPart(el);
         return `write(${el.surface?.name ?? el.surface}${id ? `, ${id}` : ""})`;
@@ -34500,9 +34750,9 @@ ${(el.body || []).map((c) => `${lineIndent}    .${element(c, lineIndent + "    "
 ${lineIndent}}`;
       }
       default: {
-        if (el.name === "scene") return formatSceneAst(el, lineIndent);
+        if (el.name === "scene") return formatSceneAst(el, lineIndent, options.searchNamespaces);
         const edit = options.sourceCallEdits?.get(el);
-        return wrapFrom(el, callText(el.name, edit ? edit.args : el.args, edit ? edit.kwargs : el.kwargs));
+        return wrapFrom(el, callText(edit ? { ...el, args: edit.args, kwargs: edit.kwargs } : el));
       }
     }
   };
@@ -34715,8 +34965,7 @@ function buildSourceCallEdits(compiled, overrides, options) {
       const keepExplicit = step.letCall || step.authoredSeeds?.includes(key) || step.pinnedSeeds?.includes(key) || ownProp3(step.inheritedSeeds, key);
       if (defaultSpec && defaultSpec.default !== void 0 && !keepExplicit) {
         const formattedDefault = formatValue3(defaultSpec.default, spec, options);
-        const isExplicitNone = spec?.type === "surface" && formatted === "none" && formattedDefault !== "none";
-        if (formatted === formattedDefault && !isExplicitNone) {
+        if (formatted === formattedDefault && !keepSurfaceNone(step, key, defaultSpec, formatted, effectDef)) {
           delete nextKwargs[key];
           continue;
         }
@@ -34775,7 +35024,7 @@ function unparse(compiled, overrides = {}, options = {}) {
   overrides = safeOverrides;
   const visibleLets = new Set(rawOptions.visibleLets);
   const keepLetNames = rawOptions.keepLetNames ?? programDraws(compiled);
-  options = { ...rawOptions, enums: rawOptions.enums || stdEnums, visibleLets, keepLetNames };
+  options = { ...rawOptions, enums: rawOptions.enums || stdEnums, visibleLets, keepLetNames, searchNamespaces: compiled.searchNamespaces };
   const sourceCallEdits = buildSourceCallEdits(compiled, overrides, options);
   if (sourceCallEdits.size > 0) {
     options = { ...options, sourceCallEdits };
@@ -35036,7 +35285,7 @@ function unparse(compiled, overrides = {}, options = {}) {
         continue;
       }
       if (step.scene && step.args?._ast) {
-        currentChain.push(makeChainElement(formatSceneAst(step.args._ast, "")));
+        currentChain.push(makeChainElement(formatSceneAst(step.args._ast, "", options.searchNamespaces)));
         globalStepIndex++;
         continue;
       }
@@ -35114,6 +35363,8 @@ function unparse(compiled, overrides = {}, options = {}) {
       }
       const call = {
         name: callName,
+        step,
+        effectDef,
         kwargs: {},
         args: []
       };
@@ -35210,7 +35461,7 @@ function unparse(compiled, overrides = {}, options = {}) {
       }
       const callIndent = currentChain.length === 0 ? 0 : inSubchain ? 4 : 2;
       let callCode = unparseCall(call, { ...planOptions, specs, schemaSpecs, indent: callIndent });
-      if (isFromOverride && fromNamespace) {
+      if (!asLetCall && isFromOverride && fromNamespace) {
         callCode = `from(${fromNamespace}, ${callCode})`;
       }
       currentChain.push(makeChainElement(callCode));
@@ -35265,6 +35516,7 @@ init_validator();
 init_ops();
 init_registry();
 init_paramAliases();
+init_argValues();
 function deepClone2(obj, clones = /* @__PURE__ */ new WeakMap()) {
   if (obj === null || typeof obj !== "object") {
     return obj;
@@ -35624,6 +35876,573 @@ function predictReplacement(resolvedName, spec, newArgs, oldInstance, options = 
   prediction.backendSupport = predictBackendSupport(instance, resolvedName, safeOptions.manifest);
   return prediction;
 }
+var META_KWARG_NAMES = /* @__PURE__ */ new Set(["_id", "_skip", "_seed", "_drawOp"]);
+function visitCompiledSteps(plans, callback, topPlanIndex = null, seen = /* @__PURE__ */ new Set()) {
+  if (!Array.isArray(plans) || seen.has(plans)) return;
+  seen.add(plans);
+  for (let planIndex = 0; planIndex < plans.length; planIndex++) {
+    const plan = plans[planIndex];
+    if (!plan || typeof plan !== "object" || seen.has(plan)) continue;
+    seen.add(plan);
+    const topIdx = topPlanIndex === null ? planIndex : topPlanIndex;
+    if (Array.isArray(plan.chain)) {
+      for (let chainIndex = 0; chainIndex < plan.chain.length; chainIndex++) {
+        const step = plan.chain[chainIndex];
+        if (step && typeof step === "object") {
+          callback({ plan, planIndex, topPlanIndex: topIdx, chainIndex, step });
+        }
+      }
+    }
+    if (plan.then) visitCompiledSteps(plan.then, callback, topIdx, seen);
+    if (Array.isArray(plan.elif)) {
+      for (const branch of plan.elif) {
+        if (branch && typeof branch === "object") {
+          visitCompiledSteps(branch.then, callback, topIdx, seen);
+        }
+      }
+    }
+    if (plan.else) visitCompiledSteps(plan.else, callback, topIdx, seen);
+  }
+}
+function containsAstNode(root, target, seen = /* @__PURE__ */ new Set()) {
+  if (!root || typeof root !== "object" || !target) return false;
+  if (root === target) return true;
+  if (seen.has(root)) return false;
+  seen.add(root);
+  if (Array.isArray(root)) {
+    for (const item of root) {
+      if (containsAstNode(item, target, seen)) return true;
+    }
+    return false;
+  }
+  for (const key of Object.keys(root)) {
+    if (key === "loc") continue;
+    if (containsAstNode(root[key], target, seen)) return true;
+  }
+  return false;
+}
+function collectAstCalls(root, out, seen = /* @__PURE__ */ new Set()) {
+  if (!root || typeof root !== "object" || seen.has(root)) return;
+  seen.add(root);
+  if (Array.isArray(root)) {
+    for (const item of root) collectAstCalls(item, out, seen);
+    return;
+  }
+  if (root.type === "Call") out.push(root);
+  for (const key of Object.keys(root)) {
+    if (key === "loc") continue;
+    collectAstCalls(root[key], out, seen);
+  }
+}
+function collectIdentNames(root, out, excludeNode = null, seen = /* @__PURE__ */ new Set()) {
+  if (!root || typeof root !== "object" || root === excludeNode || seen.has(root)) return;
+  seen.add(root);
+  if (Array.isArray(root)) {
+    for (const item of root) collectIdentNames(item, out, excludeNode, seen);
+    return;
+  }
+  if (root.type === "Ident" && typeof root.name === "string") {
+    out.add(root.name);
+    return;
+  }
+  for (const key of Object.keys(root)) {
+    if (key === "loc") continue;
+    collectIdentNames(root[key], out, excludeNode, seen);
+  }
+}
+function useTargetsPart(useNode, partName) {
+  if (!useNode || useNode.type !== "Use") return false;
+  const target = useNode.target;
+  if (!target || typeof target !== "object") return false;
+  if (target.type === "Ident") return target.name === partName;
+  if (target.type === "Random" && target.fn === "pick" && Array.isArray(target.args)) {
+    return target.args.some((arg) => arg?.type === "Ident" && arg.name === partName);
+  }
+  return false;
+}
+function collectUsesForPart(compiled, partName) {
+  const uses = [];
+  const walk2 = (node, seen = /* @__PURE__ */ new Set()) => {
+    if (!node || typeof node !== "object" || seen.has(node)) return;
+    seen.add(node);
+    if (Array.isArray(node)) {
+      for (const item of node) walk2(item, seen);
+      return;
+    }
+    if (node.type === "Use" && useTargetsPart(node, partName)) {
+      uses.push(node);
+    }
+    for (const key of Object.keys(node)) {
+      if (key === "loc") continue;
+      walk2(node[key], seen);
+    }
+  };
+  const planList = Array.isArray(compiled?.planOrder) ? compiled.planOrder : Array.isArray(compiled?.plans) ? compiled.plans : [];
+  for (const plan of planList) {
+    if (plan?.source) walk2(plan.source);
+  }
+  for (const part of Array.isArray(compiled?.parts) ? compiled.parts : []) {
+    walk2(part);
+  }
+  for (const v of Array.isArray(compiled?.vars) ? compiled.vars : []) {
+    walk2(v?.expr);
+  }
+  return uses;
+}
+function formatAstArgPreview(node) {
+  if (!node || typeof node !== "object") return formatValue4(node);
+  switch (node.type) {
+    case "Number":
+      return String(node.value);
+    case "Boolean":
+      return node.value ? "true" : "false";
+    case "String":
+      return JSON.stringify(node.value);
+    case "Ident":
+      return node.name;
+    case "Member":
+      return Array.isArray(node.path) ? node.path.join(".") : "[member]";
+    case "Color":
+      return typeof node.hex === "string" ? node.hex : typeof node.value === "string" ? node.value : "#color";
+    case "Call":
+      return `${node.name}(...)`;
+    case "Random":
+      return `${node.fn}(...)`;
+    case "Unary":
+      return `${node.op || "-"}${formatAstArgPreview(node.arg)}`;
+    case "Binary":
+      return `${formatAstArgPreview(node.left)} ${node.op} ${formatAstArgPreview(node.right)}`;
+    default:
+      return node.type || formatValue4(node);
+  }
+}
+function formatLocSuffix(node) {
+  if (node?.loc && Number.isInteger(node.loc.line)) {
+    return ` at line ${node.loc.line}`;
+  }
+  return "";
+}
+function isWrittenMixedAst(args, kwargs) {
+  return Array.isArray(args) && args.length > 0 && kwargs && Object.keys(kwargs).length > 0;
+}
+function canonicalizeKwargsMap(rawKwargs, aliases) {
+  const out = /* @__PURE__ */ Object.create(null);
+  if (!rawKwargs || typeof rawKwargs !== "object") return out;
+  for (const [key, value] of Object.entries(rawKwargs)) {
+    const canonical2 = Object.hasOwn(aliases, key) ? aliases[key] : key;
+    if (canonical2 !== key && Object.hasOwn(rawKwargs, canonical2)) continue;
+    out[canonical2] = value;
+  }
+  return out;
+}
+function bindPositionalArgNames(specArgs, declPosArgs, declKwargs, usePosArgs, useKwargs, aliases) {
+  const result = /* @__PURE__ */ new Map();
+  if (!Array.isArray(usePosArgs) || usePosArgs.length === 0) return result;
+  const declPos = Array.isArray(declPosArgs) ? declPosArgs : [];
+  const positionals = [...declPos, ...usePosArgs];
+  const mergedRawKw = {};
+  if (declKwargs) Object.assign(mergedRawKw, declKwargs);
+  if (useKwargs) Object.assign(mergedRawKw, useKwargs);
+  const hasMergedKw = Object.keys(mergedRawKw).length > 0;
+  const kw2 = hasMergedKw ? canonicalizeKwargsMap(mergedRawKw, aliases) : null;
+  const hasDeclOrUseMerge = declPos.length > 0 || declKwargs && Object.keys(declKwargs).length > 0;
+  let positionalsByIndex = null;
+  if (hasDeclOrUseMerge && hasMergedKw && positionals.length > 0 && !isWrittenMixedAst(declPos, declKwargs) && !isWrittenMixedAst(usePosArgs, useKwargs)) {
+    const hasBoundKeyword = Object.keys(declKwargs || {}).some((k) => !META_KWARG_NAMES.has(k));
+    positionalsByIndex = {
+      colorSplatLimit: hasBoundKeyword ? declPos.length : positionals.length
+    };
+  }
+  const byIndex = !kw2 || !!positionalsByIndex;
+  const colorSplatLimit = positionalsByIndex?.colorSplatLimit ?? Infinity;
+  let posCursor = 0;
+  let splatUseIdx = null;
+  let splatParams = null;
+  for (let i = 0; i < (specArgs || []).length; i++) {
+    const def = specArgs[i];
+    if (!def || typeof def.name !== "string") continue;
+    if (byIndex) posCursor = i;
+    const fromKeyword = Boolean(kw2 && Object.hasOwn(kw2, def.name) && kw2[def.name] !== void 0);
+    if (posCursor < colorSplatLimit && def.type !== "color" && def.name === "r" && specArgs[i + 1]?.name === "g" && specArgs[i + 2]?.name === "b") {
+      const source = positionals[posCursor];
+      if (source && source.type === "Color") {
+        const consumedIdx = posCursor;
+        posCursor++;
+        splatUseIdx = consumedIdx >= declPos.length ? consumedIdx - declPos.length : null;
+        splatParams = /* @__PURE__ */ new Set([def.name, specArgs[i + 1].name, specArgs[i + 2].name]);
+      }
+    }
+    if (!fromKeyword && splatParams && splatParams.has(def.name)) {
+      if (splatUseIdx !== null) {
+        if (!result.has(splatUseIdx)) result.set(splatUseIdx, []);
+        result.get(splatUseIdx).push(def.name);
+      }
+      continue;
+    }
+    if (!fromKeyword && posCursor < positionals.length) {
+      const consumedIdx = posCursor;
+      posCursor++;
+      if (consumedIdx >= declPos.length) {
+        const useIdx = consumedIdx - declPos.length;
+        if (!result.has(useIdx)) result.set(useIdx, []);
+        result.get(useIdx).push(def.name);
+      }
+    }
+  }
+  return result;
+}
+function partHasLocalVar(partDecl, name) {
+  if (!partDecl || !Array.isArray(partDecl.body)) return false;
+  return partDecl.body.some((item) => item?.type === "VarAssign" && item.name === name);
+}
+function findVisibleVarDecl(compiled, name, topPlanIndex, partDecl = null) {
+  if (!name || typeof name !== "string") return null;
+  if (partDecl && Array.isArray(partDecl.body)) {
+    let localDecl = null;
+    for (const item of partDecl.body) {
+      if (item?.type === "VarAssign" && item.name === name) localDecl = item;
+    }
+    if (localDecl) {
+      return { decl: localDecl, scope: { kind: "part", part: partDecl } };
+    }
+  }
+  const vars = Array.isArray(compiled?.vars) ? compiled.vars : [];
+  let found = null;
+  let shadowPlanIndex = Infinity;
+  for (const v of vars) {
+    if (!v || typeof v !== "object" || v.name !== name) continue;
+    const pIdx = v.planIndex ?? 0;
+    if (pIdx <= topPlanIndex) {
+      found = v;
+    } else if (found && pIdx < shadowPlanIndex) {
+      shadowPlanIndex = pIdx;
+    }
+  }
+  if (!found) return null;
+  return {
+    decl: found,
+    scope: { kind: "top", declPlanIndex: found.planIndex ?? 0, shadowPlanIndex }
+  };
+}
+function isTopPlanInScope(topPlanIndex, scope) {
+  return topPlanIndex >= scope.declPlanIndex && topPlanIndex < scope.shadowPlanIndex;
+}
+function findProducerChainInPlan(plan, tailTemp) {
+  if (!Array.isArray(plan?.chain)) return null;
+  const stepsByTemp = /* @__PURE__ */ new Map();
+  for (let i = 0; i < plan.chain.length; i++) {
+    const s = plan.chain[i];
+    if (s && typeof s === "object" && s.temp !== void 0) {
+      stepsByTemp.set(s.temp, { step: s, chainIndex: i });
+    }
+  }
+  const ordered = [];
+  const visited = /* @__PURE__ */ new Set();
+  let cursor = tailTemp;
+  while (cursor !== null && cursor !== void 0 && !visited.has(cursor)) {
+    visited.add(cursor);
+    const entry2 = stepsByTemp.get(cursor);
+    if (!entry2) break;
+    ordered.push(entry2);
+    cursor = entry2.step.from;
+  }
+  ordered.reverse();
+  return ordered;
+}
+function matchCallInLetExpr(expr, targetStep, chainOffset) {
+  if (!expr || typeof expr !== "object") return { callNode: null, chainOffset: null };
+  if (expr.type === "Call") {
+    if (chainOffset === 0) return { callNode: expr, chainOffset: null };
+    return { callNode: null, chainOffset: null };
+  }
+  if (expr.type === "Chain" && Array.isArray(expr.chain)) {
+    const loc = targetStep.sourceCall?.loc;
+    if (loc && Number.isInteger(loc.line) && Number.isInteger(loc.col)) {
+      const locMatches = [];
+      for (let i = 0; i < expr.chain.length; i++) {
+        const el = expr.chain[i];
+        if (el?.type === "Call" && el.loc?.line === loc.line && el.loc?.col === loc.col) {
+          locMatches.push({ callNode: el, chainOffset: i });
+        }
+      }
+      if (locMatches.length === 1) return locMatches[0];
+    }
+    const callEntries = [];
+    for (let i = 0; i < expr.chain.length; i++) {
+      if (expr.chain[i]?.type === "Call") callEntries.push({ callNode: expr.chain[i], chainOffset: i });
+    }
+    if (chainOffset >= 0 && chainOffset < callEntries.length) {
+      return callEntries[chainOffset];
+    }
+  }
+  return { callNode: null, chainOffset: null };
+}
+function findProducerLetBinding(compiled, planIndex, targetStep) {
+  const plan = compiled.plans[planIndex];
+  if (!Array.isArray(plan?.chain)) return null;
+  for (const consumer of plan.chain) {
+    if (!consumer || typeof consumer !== "object" || !consumer.args) continue;
+    for (const argVal of Object.values(consumer.args)) {
+      if (argVal?.kind !== "temp" || typeof argVal.sourceLet !== "string") continue;
+      const producerChain = findProducerChainInPlan(plan, argVal.index);
+      if (!producerChain) continue;
+      const offset = producerChain.findIndex((entry2) => entry2.step === targetStep);
+      if (offset === -1) continue;
+      const consumerPart = owningPart(compiled, consumer.sourceCall);
+      const resolved = findVisibleVarDecl(compiled, argVal.sourceLet, planIndex, consumerPart);
+      if (!resolved) continue;
+      const matched = matchCallInLetExpr(resolved.decl.expr, targetStep, offset);
+      if (!matched.callNode) continue;
+      return {
+        kind: "let",
+        decl: resolved.decl,
+        scope: resolved.scope,
+        callNode: matched.callNode,
+        chainOffset: matched.chainOffset,
+        isProducerChain: resolved.decl.expr?.type === "Chain"
+      };
+    }
+  }
+  return null;
+}
+function resolveReplacementTarget(compiled, location) {
+  const { planIndex, step } = location;
+  const stepPart = owningPart(compiled, step.sourceCall);
+  const letName = step.letCall || (step.sourceCall?.type === "Call" ? step.sourceCall.name : null);
+  if (letName) {
+    const resolved = findVisibleVarDecl(compiled, letName, planIndex, stepPart);
+    if (resolved) {
+      const expr = resolved.decl.expr;
+      if (step.letCall && expr?.type === "Call") {
+        return {
+          kind: "let",
+          decl: resolved.decl,
+          scope: resolved.scope,
+          callNode: expr,
+          chainOffset: null,
+          isIdentAlias: false
+        };
+      }
+      if (expr?.type === "Ident") {
+        return {
+          kind: "let",
+          decl: resolved.decl,
+          scope: resolved.scope,
+          callNode: expr,
+          chainOffset: null,
+          isIdentAlias: true
+        };
+      }
+    }
+  }
+  const producer = findProducerLetBinding(compiled, planIndex, step);
+  if (producer) return producer;
+  if (stepPart && step.sourceCall?.type === "Call") {
+    return {
+      kind: "part",
+      part: stepPart,
+      callNode: step.sourceCall
+    };
+  }
+  const plan = compiled.plans[planIndex];
+  if (step.sourceCall?.type === "Call" && plan?.source && containsAstNode(plan.source, step.sourceCall)) {
+    return {
+      kind: "sourceCall",
+      callNode: step.sourceCall
+    };
+  }
+  return { kind: "step" };
+}
+function valueToAstNode(value, def) {
+  if (value && typeof value === "object" && typeof value.type === "string") {
+    return deepClone2(value);
+  }
+  if (typeof value === "number") {
+    return { type: "Number", value };
+  }
+  if (typeof value === "boolean") {
+    return { type: "Boolean", value };
+  }
+  if (typeof value === "string") {
+    if (def?.type === "surface") {
+      if (value === "none") return { type: "Ident", name: "none" };
+      if (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(value)) {
+        return { type: "Read", surface: { type: "Ident", name: value } };
+      }
+      return { type: "_RawDsl", text: value };
+    }
+    if (def?.type === "string") {
+      return { type: "String", value };
+    }
+    if (HEX_COLOR_RE.test(value)) {
+      return value;
+    }
+    if (/^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)+$/.test(value)) {
+      return { type: "Member", path: value.split(".") };
+    }
+    if (/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(value)) {
+      return { type: "Ident", name: value };
+    }
+    return { type: "String", value };
+  }
+  if (Array.isArray(value)) {
+    if (def?.type === "color" && (value.length === 3 || value.length === 4) && value.every((v) => typeof v === "number")) {
+      return { type: "Color", value: value.slice() };
+    }
+    if ((def?.type === "vec2" || def?.type === "vec3" || def?.type === "vec4") && value.every((v) => typeof v === "number")) {
+      return value.slice();
+    }
+    if (value.every((v) => typeof v === "number") && value.length >= 2 && value.length <= 4) {
+      return value.slice();
+    }
+    return { type: "ArrayLiteral", elements: value.map((el) => valueToAstNode(el, null)) };
+  }
+  return deepClone2(value);
+}
+function buildCallAstKwargs(canonicalProvided, specArgs, preservedAstKwargs = null) {
+  const defByName = /* @__PURE__ */ new Map();
+  for (const def of specArgs || []) {
+    if (def && typeof def.name === "string") defByName.set(def.name, def);
+  }
+  const kwargs = {};
+  if (preservedAstKwargs) {
+    for (const [key, node] of Object.entries(preservedAstKwargs)) {
+      if (!Object.hasOwn(canonicalProvided, key)) {
+        kwargs[key] = deepClone2(node);
+      }
+    }
+  }
+  for (const [key, value] of Object.entries(canonicalProvided)) {
+    kwargs[key] = valueToAstNode(value, defByName.get(key) || null);
+  }
+  return kwargs;
+}
+function applyAstCallUpdate(callNode, bareNewName, astArgs, astKwargs, namespaceInfo) {
+  callNode.name = bareNewName;
+  callNode.args = Array.isArray(astArgs) ? astArgs : [];
+  if (astKwargs && Object.keys(astKwargs).length > 0) {
+    callNode.kwargs = astKwargs;
+  } else {
+    delete callNode.kwargs;
+  }
+  if (namespaceInfo?.fromOverride) {
+    callNode.namespace = { resolved: namespaceInfo.resolved, fromOverride: true };
+  } else {
+    delete callNode.namespace;
+  }
+}
+function computeNamespaceInfo(effectNamespace, resolvedNewName, searchNamespaces) {
+  if (!effectNamespace) return null;
+  const info = { resolved: effectNamespace };
+  const name = resolvedNewName.slice(effectNamespace.length + 1);
+  for (const ns of searchNamespaces) {
+    if (ns === effectNamespace) break;
+    if (typeof ns === "string" && Object.hasOwn(ops, `${ns}.${name}`)) {
+      info.fromOverride = true;
+      break;
+    }
+  }
+  return info;
+}
+function isStepStarterPosition(step, chainIndex, searchOrder) {
+  const currentIsStarter = checkIsStarter(step.op, searchOrder);
+  return chainIndex === 0 || currentIsStarter && (step.from === null || step.from === void 0);
+}
+function validateStarterPlacement(step, chainIndex, newEffectName, newIsStarter, isLegacy1x, searchOrder) {
+  const isStarterPosition = isStepStarterPosition(step, chainIndex, searchOrder);
+  if (isStarterPosition && !newIsStarter) {
+    return `Cannot replace starter effect '${formatValue4(step.op)}' with non-starter effect '${newEffectName}'. The first effect in a chain must be a starting effect.`;
+  }
+  if (!isStarterPosition && newIsStarter && isLegacy1x) {
+    return `Cannot replace non-starter effect '${formatValue4(step.op)}' with starter effect '${newEffectName}'. Starting effects can only appear at the beginning of a chain.`;
+  }
+  return null;
+}
+function rebuildReplacedStep(prevStep, {
+  resolvedNewName,
+  stepArgs,
+  namespaceInfo,
+  isStarterPosition,
+  newIsStarter,
+  isLegacy1x,
+  specArgs,
+  authoredCanonical,
+  keepSourceCall = null,
+  letCallMeta = null,
+  keepUseSiteKeys = null,
+  keepSourcePositionalParams = null
+}) {
+  const newStep = {};
+  for (const key of Reflect.ownKeys(prevStep)) {
+    if (typeof key === "string" && STALE_REPLACED_STEP_FIELDS.has(key)) continue;
+    Object.defineProperty(newStep, key, Object.getOwnPropertyDescriptor(prevStep, key));
+  }
+  newStep.op = resolvedNewName;
+  newStep.args = stepArgs;
+  if (!isStarterPosition && newIsStarter && !isLegacy1x) {
+    newStep.inlineStarter = true;
+    const authoredInputs = [];
+    for (const def of specArgs) {
+      if (authoredCanonical.has(def.name) && (def.type === "surface" || def.type === "volume" || def.type === "geometry")) {
+        authoredInputs.push(def.name);
+      }
+    }
+    if (authoredInputs.length > 0) {
+      newStep.authoredInputs = authoredInputs;
+    } else {
+      delete newStep.authoredInputs;
+    }
+  } else {
+    delete newStep.inlineStarter;
+    delete newStep.authoredInputs;
+  }
+  newStep.namespace = namespaceInfo ? { ...namespaceInfo } : null;
+  if (keepSourceCall) {
+    Object.defineProperty(newStep, "sourceCall", { value: keepSourceCall });
+  }
+  if (keepUseSiteKeys && keepUseSiteKeys.size > 0) {
+    const filterObj = (src) => {
+      if (!src || typeof src !== "object") return null;
+      const filtered = {};
+      for (const [k, v] of Object.entries(src)) {
+        if (keepUseSiteKeys.has(k)) filtered[k] = v;
+      }
+      return Object.keys(filtered).length > 0 ? filtered : null;
+    };
+    const keptArgSources = filterObj(prevStep.argSources);
+    if (keptArgSources) newStep.argSources = keptArgSources;
+    const keptRandomSources = filterObj(prevStep.randomSources);
+    if (keptRandomSources) newStep.randomSources = keptRandomSources;
+    const keptRawKwargs = filterObj(prevStep.rawKwargs);
+    if (keptRawKwargs) newStep.rawKwargs = keptRawKwargs;
+    if (prevStep.sourceArgValues && typeof prevStep.sourceArgValues === "object") {
+      const keptSourceArgValues = {};
+      for (const key of keepUseSiteKeys) {
+        if (Object.hasOwn(prevStep.sourceArgValues, key) && Object.hasOwn(stepArgs, key)) {
+          keptSourceArgValues[key] = argValueKey(stepArgs[key]);
+        }
+      }
+      if (Object.keys(keptSourceArgValues).length > 0) {
+        Object.defineProperty(newStep, "sourceArgValues", { value: keptSourceArgValues });
+      }
+    }
+  }
+  if (keepSourcePositionalParams && keepSourcePositionalParams.size > 0) {
+    Object.defineProperty(newStep, "sourcePositionalParams", { value: keepSourcePositionalParams });
+  }
+  if (letCallMeta) {
+    Object.defineProperty(newStep, "letCall", { value: letCallMeta.name });
+    Object.defineProperty(newStep, "letCallOp", { value: resolvedNewName });
+    Object.defineProperty(newStep, "letCallKeys", { value: letCallMeta.keys });
+    Object.defineProperty(newStep, "letCallArgs", {
+      value: Object.fromEntries(Object.entries(stepArgs).map(([k, v]) => [k, argValueKey(v)]))
+    });
+    if (letCallMeta.idFromLet) Object.defineProperty(newStep, "letCallIdFromLet", { value: true });
+    if (letCallMeta.drawOpFromLet) Object.defineProperty(newStep, "letCallDrawOpFromLet", { value: true });
+    if (letCallMeta.letSkips) Object.defineProperty(newStep, "letSkips", { value: true });
+  }
+  return newStep;
+}
 function replaceEffect(compiled, stepIndex, newEffectName, newArgs = {}, options = {}) {
   if (!Array.isArray(compiled?.plans)) {
     return { success: false, error: "Invalid compiled program: missing plans" };
@@ -35645,25 +36464,15 @@ function replaceEffect(compiled, stepIndex, newEffectName, newArgs = {}, options
       error: `Cannot replace builtin '${oldEffectName}': it is a structural chain node, not an effect.`
     };
   }
-  const currentIsStarter = checkIsStarter(step.op, searchOrder);
-  const isStarterPosition = chainIndex === 0 || currentIsStarter && (step.from === null || step.from === void 0);
   const newIsStarter = checkIsStarter(newEffectName, searchOrder);
   const newSpec = getEffectSpec(newEffectName, searchOrder);
   if (!newSpec) {
     return { success: false, error: `Effect '${newEffectName}' not found` };
   }
   const isLegacy1x = isLegacy1xProgram(compiled);
-  if (isStarterPosition && !newIsStarter) {
-    return {
-      success: false,
-      error: `Cannot replace starter effect '${formatValue4(oldEffectName)}' with non-starter effect '${newEffectName}'. The first effect in a chain must be a starting effect.`
-    };
-  }
-  if (!isStarterPosition && newIsStarter && isLegacy1x) {
-    return {
-      success: false,
-      error: `Cannot replace non-starter effect '${formatValue4(oldEffectName)}' with starter effect '${newEffectName}'. Starting effects can only appear at the beginning of a chain.`
-    };
+  const starterErr = validateStarterPlacement(step, chainIndex, newEffectName, newIsStarter, isLegacy1x, searchOrder);
+  if (starterErr) {
+    return { success: false, error: starterErr };
   }
   let resolvedNewName = newEffectName;
   let effectNamespace = null;
@@ -35693,6 +36502,7 @@ function replaceEffect(compiled, stepIndex, newEffectName, newArgs = {}, options
       }
     }
   }
+  const newInstance = getEffectInstance(resolvedNewName);
   const prediction = predictReplacement(
     resolvedNewName,
     newSpec,
@@ -35708,14 +36518,7 @@ function replaceEffect(compiled, stepIndex, newEffectName, newArgs = {}, options
       prediction
     };
   }
-  const newProgram = deepClone2(compiled);
-  const finalArgs = {};
   const specArgs = newSpec.args || [];
-  for (const def of specArgs) {
-    if (def && typeof def.name === "string" && def.default !== void 0) {
-      defineOwnDataProp(finalArgs, def.name, Array.isArray(def.default) ? def.default.slice() : def.default);
-    }
-  }
   const aliases = aliasMapFor(resolvedNewName);
   const providedArgs = newArgs && typeof newArgs === "object" ? newArgs : {};
   const roundArgValue = (value) => {
@@ -35727,15 +36530,359 @@ function replaceEffect(compiled, stepIndex, newEffectName, newArgs = {}, options
     }
     return value;
   };
+  const canonicalProvided = {};
   for (const [key, value] of Object.entries(providedArgs)) {
     const canonical2 = Object.hasOwn(aliases, key) ? aliases[key] : null;
     if (!canonical2 || Object.hasOwn(providedArgs, canonical2)) continue;
-    defineOwnDataProp(finalArgs, canonical2, roundArgValue(value));
+    defineOwnDataProp(canonicalProvided, canonical2, roundArgValue(value));
   }
   for (const [key, value] of Object.entries(providedArgs)) {
     if (Object.hasOwn(aliases, key)) continue;
-    defineOwnDataProp(finalArgs, key, roundArgValue(value));
+    defineOwnDataProp(canonicalProvided, key, roundArgValue(value));
   }
+  const finalArgs = {};
+  for (const def of specArgs) {
+    if (def && typeof def.name === "string" && def.default !== void 0) {
+      defineOwnDataProp(finalArgs, def.name, Array.isArray(def.default) ? def.default.slice() : def.default);
+    }
+  }
+  for (const [key, value] of Object.entries(canonicalProvided)) {
+    defineOwnDataProp(finalArgs, key, Array.isArray(value) ? value.slice() : value);
+  }
+  const bareNewName = effectNamespace ? resolvedNewName.slice(effectNamespace.length + 1) : resolvedNewName;
+  const oldSpec = getEffectSpec(oldEffectName, searchOrder);
+  const oldAliases = aliasMapFor(oldEffectName);
+  const acceptedNewArgs = collectAcceptedArgNames(newSpec, newInstance, aliases);
+  const target = resolveReplacementTarget(compiled, location);
+  const letStepUpdates = [];
+  let partStepUpdates = [];
+  let partPreservedAstKwargs = null;
+  let partPreservedAstArgs = [];
+  const partPreservedParamNames = /* @__PURE__ */ new Set();
+  if (target.kind === "let") {
+    const { decl, scope, callNode, chainOffset, isIdentAlias } = target;
+    const declName = decl.name;
+    const isChainProducer = Boolean(target.isProducerChain);
+    const governedLetNames = /* @__PURE__ */ new Set([declName]);
+    const downstreamByName = /* @__PURE__ */ new Map();
+    const downstreamCallNodes = [];
+    if (!isChainProducer && scope.kind === "top") {
+      for (const v of Array.isArray(compiled.vars) ? compiled.vars : []) {
+        if (!v || typeof v !== "object" || v === decl) continue;
+        const vPlan = v.planIndex ?? 0;
+        if (!isTopPlanInScope(vPlan, scope)) continue;
+        if (v.expr?.type === "Call" && governedLetNames.has(v.expr.name)) {
+          const parentName = v.expr.name;
+          const entry2 = {
+            name: v.name,
+            parentName,
+            useCall: v.expr,
+            useLabel: `let '${v.name}' calling '${v.expr.name}(...)'${formatLocSuffix(v.expr)}`
+          };
+          downstreamByName.set(v.name, entry2);
+          downstreamCallNodes.push(entry2);
+          governedLetNames.add(v.name);
+        }
+      }
+    }
+    const stepInDeclScope = (topIdx, s) => {
+      const sPart = owningPart(compiled, s.sourceCall);
+      if (scope.kind === "part") return sPart === scope.part && s.op === oldEffectName;
+      if (sPart && partHasLocalVar(sPart, declName)) return false;
+      return isTopPlanInScope(topIdx, scope);
+    };
+    const seenSteps = /* @__PURE__ */ new Set();
+    if (!isChainProducer) {
+      visitCompiledSteps(compiled.plans, ({ plan, topPlanIndex: topIdx, chainIndex: cIdx, step: s }) => {
+        if (seenSteps.has(s) || s.builtin) return;
+        const isDirectLetCall = s.letCall && governedLetNames.has(s.letCall);
+        const isAliasCall = isIdentAlias && !s.letCall && s.sourceCall?.type === "Call" && governedLetNames.has(s.sourceCall.name);
+        if (!isDirectLetCall && !isAliasCall) return;
+        if (!stepInDeclScope(topIdx, s)) return;
+        seenSteps.add(s);
+        letStepUpdates.push({ plan, topPlanIndex: topIdx, chainIndex: cIdx, step: s, mode: isDirectLetCall ? "letCall" : "identAlias" });
+      });
+    }
+    visitCompiledSteps(compiled.plans, ({ plan, topPlanIndex: topIdx, step: consumer }) => {
+      if (!consumer.args) return;
+      for (const argVal of Object.values(consumer.args)) {
+        if (argVal?.kind !== "temp" || typeof argVal.sourceLet !== "string") continue;
+        if (!governedLetNames.has(argVal.sourceLet)) continue;
+        const consumerPart = owningPart(compiled, consumer.sourceCall);
+        if (scope.kind === "part") {
+          if (consumerPart !== scope.part) continue;
+        } else {
+          if (consumerPart && partHasLocalVar(consumerPart, argVal.sourceLet)) continue;
+          if (!isTopPlanInScope(topIdx, scope)) continue;
+        }
+        const producerChain = findProducerChainInPlan(plan, argVal.index);
+        if (!producerChain) continue;
+        const entryIdx = isChainProducer ? chainOffset : 0;
+        const entry2 = producerChain[entryIdx];
+        if (!entry2 || seenSteps.has(entry2.step) || entry2.step.builtin) continue;
+        seenSteps.add(entry2.step);
+        letStepUpdates.push({
+          plan,
+          topPlanIndex: topIdx,
+          chainIndex: entry2.chainIndex,
+          step: entry2.step,
+          mode: "producer"
+        });
+      }
+    });
+    for (const item of letStepUpdates) {
+      const err = validateStarterPlacement(item.step, item.chainIndex, newEffectName, newIsStarter, isLegacy1x, searchOrder);
+      if (err) {
+        return { success: false, error: err, prediction };
+      }
+    }
+    if (!isChainProducer) {
+      const oldDeclPosArgs = callNode?.type === "Call" && Array.isArray(callNode.args) ? callNode.args : [];
+      const oldDeclKwargs = callNode?.type === "Call" && callNode.kwargs ? callNode.kwargs : {};
+      const downstreamChainFor = (name) => {
+        const chain = [];
+        let cur = name;
+        const guard = /* @__PURE__ */ new Set();
+        while (downstreamByName.has(cur) && !guard.has(cur)) {
+          guard.add(cur);
+          const entry2 = downstreamByName.get(cur);
+          chain.push(entry2);
+          cur = entry2.parentName;
+        }
+        chain.reverse();
+        return chain;
+      };
+      const declContextFor = (calledName) => {
+        const dsChain = downstreamChainFor(calledName);
+        const oldPos = oldDeclPosArgs.slice();
+        const oldKw = { ...oldDeclKwargs };
+        const newPos = [];
+        const newKw = { ...canonicalProvided };
+        for (const ds of dsChain) {
+          if (Array.isArray(ds.useCall.args)) {
+            oldPos.push(...ds.useCall.args);
+            newPos.push(...ds.useCall.args);
+          }
+          if (ds.useCall.kwargs) {
+            Object.assign(oldKw, ds.useCall.kwargs);
+            Object.assign(newKw, canonicalizeKwargsMap(ds.useCall.kwargs, aliases));
+          }
+        }
+        return { oldPos, oldKw, newPos, newKw, dsChain };
+      };
+      const validatedByCall = /* @__PURE__ */ new Map();
+      const validateCallSite = (useCall, useLabel) => {
+        if (validatedByCall.has(useCall)) return validatedByCall.get(useCall);
+        const ctx = declContextFor(useCall.name);
+        const useKwargs = useCall.kwargs || {};
+        const usePosArgs = useCall.args || [];
+        const preservedKwargKeys = [];
+        const preservedPosMap = /* @__PURE__ */ new Map();
+        for (const key of Object.keys(useKwargs)) {
+          if (META_KWARG_NAMES.has(key)) {
+            preservedKwargKeys.push(key);
+            continue;
+          }
+          if (!acceptedNewArgs.has(key)) {
+            return {
+              error: `Cannot replace '${declName}' with '${resolvedNewName}': ${useLabel} passes unknown argument '${key}'.`
+            };
+          }
+          const canonicalKey = Object.hasOwn(aliases, key) ? aliases[key] : key;
+          preservedKwargKeys.push(canonicalKey);
+        }
+        if (usePosArgs.length > 0) {
+          const oldPosBinding = bindPositionalArgNames(
+            oldSpec?.args || [],
+            ctx.oldPos,
+            ctx.oldKw,
+            usePosArgs,
+            useKwargs,
+            oldAliases
+          );
+          const newPosBinding = bindPositionalArgNames(
+            specArgs,
+            ctx.newPos,
+            ctx.newKw,
+            usePosArgs,
+            useKwargs,
+            aliases
+          );
+          for (let j = 0; j < usePosArgs.length; j++) {
+            const oldParams = oldPosBinding.get(j) || [];
+            const newParams = newPosBinding.get(j) || [];
+            const argPreview = formatAstArgPreview(usePosArgs[j]);
+            if (newParams.length === 0) {
+              return {
+                error: `Cannot replace '${declName}' with '${resolvedNewName}': ${useLabel} passes positional argument ${j + 1} (${argPreview}), which would be discarded on '${resolvedNewName}'.`
+              };
+            }
+            const sameBinding = oldParams.length === newParams.length && oldParams.every((p, idx) => p === newParams[idx]);
+            if (!sameBinding) {
+              const oldDesc = oldParams.length > 0 ? `'${oldParams.join(", ")}'` : "no parameter";
+              const newDesc = `'${newParams.join(", ")}'`;
+              return {
+                error: `Cannot replace '${declName}' with '${resolvedNewName}': ${useLabel} passes positional argument ${j + 1} (${argPreview}), which bound ${oldDesc} on '${oldEffectName}' and would bind ${newDesc} on '${resolvedNewName}'.`
+              };
+            }
+            preservedPosMap.set(j, newParams);
+          }
+        }
+        const result = { preservedKwargKeys, preservedPosMap, dsChain: ctx.dsChain };
+        validatedByCall.set(useCall, result);
+        return result;
+      };
+      for (const ds of downstreamCallNodes) {
+        const res = validateCallSite(ds.useCall, ds.useLabel);
+        if (res.error) return { success: false, error: res.error, prediction };
+      }
+      for (const item of letStepUpdates) {
+        if (item.mode === "producer") continue;
+        const useCall = item.step.sourceCall;
+        if (useCall?.type === "Call") {
+          const useLabel = `use '${useCall.name}(...)'${formatLocSuffix(useCall)} (step ${item.step.temp})`;
+          const res = validateCallSite(useCall, useLabel);
+          if (res.error) return { success: false, error: res.error, prediction };
+          item.preservedKwargKeys = res.preservedKwargKeys;
+          item.preservedPosMap = res.preservedPosMap;
+          item.dsChain = res.dsChain;
+        }
+      }
+      const extraAstCalls = [];
+      if (scope.kind === "part") {
+        collectAstCalls(scope.part.body, extraAstCalls);
+      } else {
+        const planList = Array.isArray(compiled.planOrder) ? compiled.planOrder : compiled.plans;
+        for (let pi = 0; pi < planList.length; pi++) {
+          if (!isTopPlanInScope(pi, scope)) continue;
+          if (planList[pi]?.source) collectAstCalls(planList[pi].source, extraAstCalls);
+        }
+        for (const part of Array.isArray(compiled.parts) ? compiled.parts : []) {
+          if (partHasLocalVar(part, declName)) continue;
+          if (!isTopPlanInScope(part.planIndex ?? 0, scope)) continue;
+          collectAstCalls(part.body, extraAstCalls);
+        }
+      }
+      for (const astCall of extraAstCalls) {
+        if (astCall === callNode || validatedByCall.has(astCall)) continue;
+        if (astCall.type === "Call" && governedLetNames.has(astCall.name)) {
+          const res = validateCallSite(astCall, `use '${astCall.name}(...)'${formatLocSuffix(astCall)}`);
+          if (res.error) return { success: false, error: res.error, prediction };
+        }
+      }
+    }
+  } else if (target.kind === "part") {
+    const { part, callNode } = target;
+    visitCompiledSteps(compiled.plans, ({ plan, topPlanIndex: topIdx, chainIndex: cIdx, step: s }) => {
+      if (!s.builtin && s.sourceCall === callNode) {
+        partStepUpdates.push({ plan, topPlanIndex: topIdx, chainIndex: cIdx, step: s });
+      }
+    });
+    for (const item of partStepUpdates) {
+      const err = validateStarterPlacement(item.step, item.chainIndex, newEffectName, newIsStarter, isLegacy1x, searchOrder);
+      if (err) {
+        return { success: false, error: err, prediction };
+      }
+    }
+    const partUses = collectUsesForPart(compiled, part.name);
+    const passedPartArgs = /* @__PURE__ */ new Map();
+    for (const useNode of partUses) {
+      for (const key of Object.keys(useNode.kwargs || {})) {
+        if (META_KWARG_NAMES.has(key)) continue;
+        if (!passedPartArgs.has(key)) passedPartArgs.set(key, []);
+        passedPartArgs.get(key).push(useNode);
+      }
+    }
+    if (passedPartArgs.size > 0) {
+      const usedElsewhere = /* @__PURE__ */ new Set();
+      for (const item of part.body || []) {
+        if (item?.type === "VarAssign") {
+          collectIdentNames(item.expr, usedElsewhere, callNode);
+        } else {
+          collectIdentNames(item, usedElsewhere, callNode);
+        }
+      }
+      const preservedAstKwargs = {};
+      for (const [key, valNode] of Object.entries(callNode.kwargs || {})) {
+        if (META_KWARG_NAMES.has(key)) continue;
+        const refs = /* @__PURE__ */ new Set();
+        collectIdentNames(valNode, refs);
+        const exclusivePartArgs = [...refs].filter((r) => passedPartArgs.has(r) && !usedElsewhere.has(r));
+        if (exclusivePartArgs.length === 0) continue;
+        const argName = exclusivePartArgs[0];
+        const firstUse = passedPartArgs.get(argName)[0];
+        const useLabel = `use(${part.name}, ${argName}: ...)${formatLocSuffix(firstUse)}`;
+        const canonicalKey = Object.hasOwn(aliases, key) ? aliases[key] : key;
+        if (Object.hasOwn(canonicalProvided, canonicalKey)) {
+          return {
+            success: false,
+            error: `Cannot replace '${oldEffectName}' in part '${part.name}' with '${resolvedNewName}': ${useLabel} passes argument '${argName}' for '${key}', which would be discarded.`,
+            prediction
+          };
+        }
+        if (!acceptedNewArgs.has(key)) {
+          return {
+            success: false,
+            error: `Cannot replace '${oldEffectName}' in part '${part.name}' with '${resolvedNewName}': ${useLabel} passes argument '${argName}' for '${key}', which '${resolvedNewName}' does not accept.`,
+            prediction
+          };
+        }
+        preservedAstKwargs[canonicalKey] = valNode;
+        partPreservedParamNames.add(canonicalKey);
+      }
+      const callPosArgs = callNode.args || [];
+      if (callPosArgs.length > 0) {
+        const oldPosBinding = bindPositionalArgNames(
+          oldSpec?.args || [],
+          [],
+          {},
+          callPosArgs,
+          callNode.kwargs || {},
+          oldAliases
+        );
+        const newPosBinding = bindPositionalArgNames(
+          specArgs,
+          [],
+          { ...preservedAstKwargs, ...canonicalProvided },
+          callPosArgs,
+          {},
+          aliases
+        );
+        let needKeepPosArgs = false;
+        for (let j = 0; j < callPosArgs.length; j++) {
+          const refs = /* @__PURE__ */ new Set();
+          collectIdentNames(callPosArgs[j], refs);
+          const exclusivePartArgs = [...refs].filter((r) => passedPartArgs.has(r) && !usedElsewhere.has(r));
+          if (exclusivePartArgs.length === 0) continue;
+          const argName = exclusivePartArgs[0];
+          const firstUse = passedPartArgs.get(argName)[0];
+          const useLabel = `use(${part.name}, ${argName}: ...)${formatLocSuffix(firstUse)}`;
+          const oldParams = oldPosBinding.get(j) || [];
+          const newParams = newPosBinding.get(j) || [];
+          const sameBinding = newParams.length > 0 && oldParams.length === newParams.length && oldParams.every((p, idx) => p === newParams[idx]);
+          if (!sameBinding) {
+            const oldDesc = oldParams.length > 0 ? `'${oldParams.join(", ")}'` : "no parameter";
+            const newDesc = newParams.length > 0 ? `'${newParams.join(", ")}'` : "no parameter";
+            return {
+              success: false,
+              error: `Cannot replace '${oldEffectName}' in part '${part.name}' with '${resolvedNewName}': ${useLabel} passes argument '${argName}' bound positionally to ${oldDesc} on '${oldEffectName}', which would bind ${newDesc} on '${resolvedNewName}'.`,
+              prediction
+            };
+          }
+          needKeepPosArgs = true;
+          for (const p of newParams) partPreservedParamNames.add(p);
+        }
+        if (needKeepPosArgs) {
+          partPreservedAstArgs = callPosArgs.map((a) => deepClone2(a));
+        }
+      }
+      if (Object.keys(preservedAstKwargs).length > 0) {
+        partPreservedAstKwargs = preservedAstKwargs;
+      }
+    }
+  }
+  const clones = /* @__PURE__ */ new WeakMap();
+  const newProgram = deepClone2(compiled, clones);
   if (effectNamespace) {
     const namespaces = Array.isArray(newProgram.searchNamespaces) ? newProgram.searchNamespaces : [];
     if (!namespaces.includes(effectNamespace)) {
@@ -35744,34 +36891,164 @@ function replaceEffect(compiled, stepIndex, newEffectName, newArgs = {}, options
       newProgram.searchNamespaces = namespaces;
     }
   }
-  const prevStep = newProgram.plans[planIndex].chain[chainIndex];
-  const newStep = {};
-  for (const key of Reflect.ownKeys(prevStep)) {
-    if (typeof key === "string" && STALE_REPLACED_STEP_FIELDS.has(key)) continue;
-    Object.defineProperty(newStep, key, Object.getOwnPropertyDescriptor(prevStep, key));
-  }
-  newProgram.plans[planIndex].chain[chainIndex] = newStep;
-  newStep.op = resolvedNewName;
-  newStep.args = finalArgs;
-  if (!isStarterPosition && newIsStarter && !isLegacy1x) {
-    newStep.inlineStarter = true;
-    const authoredCanonical = new Set(Object.keys(providedArgs).map((key) => Object.hasOwn(aliases, key) ? aliases[key] : key));
-    const authoredInputs = [];
-    for (const def of specArgs) {
-      if (authoredCanonical.has(def.name) && (def.type === "surface" || def.type === "volume" || def.type === "geometry")) {
-        authoredInputs.push(def.name);
+  const effectiveSearchNamespaces = Array.isArray(newProgram.searchNamespaces) ? newProgram.searchNamespaces : [];
+  const namespaceInfo = computeNamespaceInfo(effectNamespace, resolvedNewName, effectiveSearchNamespaces);
+  const authoredCanonicalBase = new Set(Object.keys(canonicalProvided));
+  if (target.kind === "let") {
+    const clonedDecl = clones.get(target.decl);
+    const astKwargs = buildCallAstKwargs(canonicalProvided, specArgs);
+    if (target.isIdentAlias) {
+      if (Object.keys(astKwargs).length === 0 && !namespaceInfo?.fromOverride) {
+        clonedDecl.expr = { type: "Ident", name: bareNewName };
+      } else {
+        const callExpr = { type: "Call", name: bareNewName, args: [] };
+        applyAstCallUpdate(callExpr, bareNewName, [], astKwargs, namespaceInfo);
+        clonedDecl.expr = callExpr;
       }
-    }
-    if (authoredInputs.length > 0) {
-      newStep.authoredInputs = authoredInputs;
     } else {
-      delete newStep.authoredInputs;
+      const clonedCallNode = clones.get(target.callNode);
+      applyAstCallUpdate(clonedCallNode, bareNewName, [], astKwargs, namespaceInfo);
     }
-  } else {
-    delete newStep.inlineStarter;
-    delete newStep.authoredInputs;
+    for (const item of letStepUpdates) {
+      const clonedPlan = clones.get(item.plan);
+      const prevStep2 = clonedPlan.chain[item.chainIndex];
+      const stepArgs = deepClone2(finalArgs);
+      const stepAuthored = new Set(authoredCanonicalBase);
+      const keepUseSiteKeys = /* @__PURE__ */ new Set();
+      let keepPosMap = null;
+      if (item.mode !== "producer") {
+        for (const ds of item.dsChain || []) {
+          for (const rawKey of Object.keys(ds.useCall?.kwargs || {})) {
+            if (META_KWARG_NAMES.has(rawKey)) {
+              if (Object.hasOwn(prevStep2.args || {}, rawKey)) {
+                defineOwnDataProp(stepArgs, rawKey, deepClone2(prevStep2.args[rawKey]));
+              }
+              continue;
+            }
+            const oldCanon = Object.hasOwn(oldAliases, rawKey) ? oldAliases[rawKey] : rawKey;
+            const newCanon = Object.hasOwn(aliases, rawKey) ? aliases[rawKey] : rawKey;
+            if (Object.hasOwn(prevStep2.args || {}, oldCanon)) {
+              defineOwnDataProp(stepArgs, newCanon, deepClone2(prevStep2.args[oldCanon]));
+            }
+            stepAuthored.add(newCanon);
+          }
+        }
+        const useCall = item.step.sourceCall;
+        for (const rawKey of Object.keys(useCall?.kwargs || {})) {
+          if (META_KWARG_NAMES.has(rawKey)) {
+            if (Object.hasOwn(prevStep2.args || {}, rawKey)) {
+              defineOwnDataProp(stepArgs, rawKey, deepClone2(prevStep2.args[rawKey]));
+            }
+            keepUseSiteKeys.add(rawKey);
+            continue;
+          }
+          const oldCanon = Object.hasOwn(oldAliases, rawKey) ? oldAliases[rawKey] : rawKey;
+          const newCanon = Object.hasOwn(aliases, rawKey) ? aliases[rawKey] : rawKey;
+          if (Object.hasOwn(prevStep2.args || {}, oldCanon)) {
+            defineOwnDataProp(stepArgs, newCanon, deepClone2(prevStep2.args[oldCanon]));
+          }
+          stepAuthored.add(newCanon);
+          keepUseSiteKeys.add(newCanon);
+        }
+        if (item.preservedPosMap && item.preservedPosMap.size > 0) {
+          keepPosMap = /* @__PURE__ */ new Map();
+          for (const [posIdx, paramNames] of item.preservedPosMap.entries()) {
+            keepPosMap.set(posIdx, paramNames.slice());
+            for (const paramName of paramNames) {
+              if (Object.hasOwn(prevStep2.args || {}, paramName)) {
+                defineOwnDataProp(stepArgs, paramName, deepClone2(prevStep2.args[paramName]));
+              }
+              stepAuthored.add(paramName);
+              keepUseSiteKeys.add(paramName);
+            }
+          }
+        }
+      }
+      const letCallMeta = item.mode === "letCall" ? {
+        name: prevStep2.letCall,
+        keys: [...keepUseSiteKeys].filter((k) => !k.startsWith("_")),
+        idFromLet: Object.hasOwn(canonicalProvided, "_id") && !Object.hasOwn(item.step.sourceCall?.kwargs || {}, "_id"),
+        drawOpFromLet: Object.hasOwn(canonicalProvided, "_drawOp") && !Object.hasOwn(item.step.sourceCall?.kwargs || {}, "_drawOp"),
+        letSkips: canonicalProvided._skip === true
+      } : null;
+      clonedPlan.chain[item.chainIndex] = rebuildReplacedStep(prevStep2, {
+        resolvedNewName,
+        stepArgs,
+        namespaceInfo,
+        isStarterPosition: isStepStarterPosition(item.step, item.chainIndex, searchOrder),
+        newIsStarter,
+        isLegacy1x,
+        specArgs,
+        authoredCanonical: stepAuthored,
+        keepSourceCall: item.mode !== "producer" ? prevStep2.sourceCall : null,
+        letCallMeta,
+        keepUseSiteKeys,
+        keepSourcePositionalParams: keepPosMap
+      });
+    }
+    return { success: true, program: newProgram, prediction };
   }
-  newStep.namespace = effectNamespace ? { resolved: effectNamespace } : null;
+  if (target.kind === "part") {
+    const clonedCallNode = clones.get(target.callNode);
+    const astKwargs = buildCallAstKwargs(canonicalProvided, specArgs, partPreservedAstKwargs);
+    applyAstCallUpdate(clonedCallNode, bareNewName, partPreservedAstArgs, astKwargs, namespaceInfo);
+    for (const item of partStepUpdates) {
+      const clonedPlan = clones.get(item.plan);
+      const prevStep2 = clonedPlan.chain[item.chainIndex];
+      const stepArgs = deepClone2(finalArgs);
+      const stepAuthored = new Set(authoredCanonicalBase);
+      const keepUseSiteKeys = /* @__PURE__ */ new Set();
+      for (const paramName of partPreservedParamNames) {
+        if (Object.hasOwn(prevStep2.args || {}, paramName)) {
+          defineOwnDataProp(stepArgs, paramName, deepClone2(prevStep2.args[paramName]));
+        }
+        stepAuthored.add(paramName);
+        keepUseSiteKeys.add(paramName);
+      }
+      clonedPlan.chain[item.chainIndex] = rebuildReplacedStep(prevStep2, {
+        resolvedNewName,
+        stepArgs,
+        namespaceInfo,
+        isStarterPosition: isStepStarterPosition(item.step, item.chainIndex, searchOrder),
+        newIsStarter,
+        isLegacy1x,
+        specArgs,
+        authoredCanonical: stepAuthored,
+        keepSourceCall: clonedCallNode,
+        keepUseSiteKeys
+      });
+    }
+    return { success: true, program: newProgram, prediction };
+  }
+  if (target.kind === "sourceCall") {
+    const clonedCallNode = clones.get(target.callNode);
+    const astKwargs = buildCallAstKwargs(canonicalProvided, specArgs);
+    applyAstCallUpdate(clonedCallNode, bareNewName, [], astKwargs, namespaceInfo);
+    const prevStep2 = newProgram.plans[planIndex].chain[chainIndex];
+    newProgram.plans[planIndex].chain[chainIndex] = rebuildReplacedStep(prevStep2, {
+      resolvedNewName,
+      stepArgs: finalArgs,
+      namespaceInfo,
+      isStarterPosition: isStepStarterPosition(step, chainIndex, searchOrder),
+      newIsStarter,
+      isLegacy1x,
+      specArgs,
+      authoredCanonical: authoredCanonicalBase,
+      keepSourceCall: clonedCallNode
+    });
+    return { success: true, program: newProgram, prediction };
+  }
+  const prevStep = newProgram.plans[planIndex].chain[chainIndex];
+  newProgram.plans[planIndex].chain[chainIndex] = rebuildReplacedStep(prevStep, {
+    resolvedNewName,
+    stepArgs: finalArgs,
+    namespaceInfo,
+    isStarterPosition: isStepStarterPosition(step, chainIndex, searchOrder),
+    newIsStarter,
+    isLegacy1x,
+    specArgs,
+    authoredCanonical: authoredCanonicalBase
+  });
   return { success: true, program: newProgram, prediction };
 }
 function listSteps(compiled, options = {}) {
@@ -35903,8 +37180,19 @@ function parseLocation(message) {
   }
   return null;
 }
+function errorLocation(error, source) {
+  const maxColumn = typeof source === "string" ? source.length + 1 : Number.MAX_SAFE_INTEGER;
+  try {
+    const loc = error.diagnostic?.location;
+    if (Number.isSafeInteger(loc?.line) && loc.line > 0 && Number.isSafeInteger(loc.column) && loc.column > 0 && loc.column <= maxColumn) {
+      return { line: loc.line, col: loc.column };
+    }
+  } catch {
+  }
+  return parseLocation(error.message);
+}
 function extractMessage(message) {
-  return message.replace(/\s+at line \d+ col(?:umn)? \d+$/, "").trim();
+  return message.replace(/\s+at line \d+ col(?:umn)? \d+(?=$|\. Valid:)/, "").trim();
 }
 function safeErrorString(value) {
   if (typeof value === "string") return value;
@@ -35925,7 +37213,7 @@ function formatDslError(source, error, options = {}) {
   if (!error || typeof error.message !== "string") {
     return error ? safeErrorString(error) : "Unknown error";
   }
-  const loc = parseLocation(error.message);
+  const loc = errorLocation(error, source);
   const coreMessage = extractMessage(error.message);
   if (!loc || typeof source !== "string" || !source) {
     return `SyntaxError: ${coreMessage}`;
@@ -35939,7 +37227,7 @@ function formatDslError(source, error, options = {}) {
   if (errorLine < 1) {
     return parts.join("\n");
   }
-  const marker = (lineNumWidth2, text) => `${" ".repeat(lineNumWidth2 + 5)}${" ".repeat(Math.max(0, errorCol - 1))}^-- ${text}`;
+  const marker = (lineNumWidth2, text) => `${" ".repeat(lineNumWidth2 + 5)}${" ".repeat(Math.min(source.length, Math.max(0, errorCol - 1)))}^-- ${text}`;
   if (errorLine > lines.length) {
     const firstLine = Math.max(1, lines.length - Math.max(1, contextLines) + 1);
     const lineNumWidth2 = String(lines.length).length;
@@ -35969,7 +37257,7 @@ function formatDslError(source, error, options = {}) {
   return parts.join("\n");
 }
 function isDslSyntaxError(error) {
-  return error instanceof SyntaxError && typeof error.message === "string" && parseLocation(error.message) !== null;
+  return error instanceof SyntaxError && typeof error.message === "string" && errorLocation(error) !== null;
 }
 
 // shaders/src/lang/migration.js
@@ -35980,6 +37268,7 @@ init_pipeline();
 init_camera_contract();
 init_migration_entries();
 init_discrete_int();
+init_enumPaths();
 init_std_enums();
 var DEG = 180 / Math.PI;
 function focalLength(fovDegrees) {
@@ -36064,7 +37353,8 @@ var RULES = freezeTable({
   mergeClassicNoise: (text) => migrateMergeClassicNoise(text),
   retireClassicEffects: (text, context) => migrateRetireClassicEffects(text, context),
   mergeClassicShapes: (text) => migrateMergeClassicShapes(text),
-  mergeClassicCellNoise: (text) => migrateMergeClassicCellNoise(text)
+  mergeClassicCellNoise: (text) => migrateMergeClassicCellNoise(text),
+  bareEnumMembers: migrateBareEnumMembers
 });
 function formatDiagnosticValue2(value) {
   if (typeof value === "string") return value;
@@ -36577,7 +37867,7 @@ function migrateCamera(text) {
     const span = src.args(at);
     if (!span || span.items.some((item) => !item.name)) return null;
     const typeItem = span.items.find((item) => item.name === "type");
-    if (typeItem && node.oscType?.type === "Ident" && letAtToken(node.oscType.name, typeItem.value) !== null) return null;
+    if (typeItem && node.oscType?.type === "Ident" && !Object.hasOwn(OSC_KINDS, node.oscType.name) && letAtToken(node.oscType.name, typeItem.value) !== null) return null;
     if (node.oscType && !["Ident", "Member", "Number"].includes(node.oscType.type)) return null;
     const fields = {};
     const read = [];
@@ -37516,6 +38806,54 @@ var DISCRETE_INT_TARGETS = freezeTable({
     ])
   })
 });
+function colorSlots(preceding, choices = { mono: 0, rgb: 1 }) {
+  return [...preceding.map((name) => ({ name })), { name: "colorMode", choices }];
+}
+var STANDARD_SLOTS = freezeTable({
+  "filter.channel": [{ name: "channel", enum: "channel" }],
+  "filter.palette": [{ name: "index", enum: "palette" }],
+  "filter3d.palette3d": [{ name: "volumeSize" }, { name: "index", enum: "palette" }],
+  "synth.osc2d": [{ name: "oscType", enum: "oscType" }],
+  "synth.noise": colorSlots(
+    ["type", "octaves", "scaleX", "scaleY", "seed", "wrap", "ridges", "loopOffset", "loopScale", "speed"],
+    { mono: 0, rgb: 1, srgb: 2, oklab: 3, hsv: 4 }
+  ),
+  "synth.bitwise": colorSlots(
+    ["operation", "mask", "scale", "rotation", "offsetX", "offsetY", "seed", "speed"],
+    { mono: 0, rgb: 1, hsv: 2 }
+  ),
+  "synth.perlin": colorSlots(["scale", "octaves"]),
+  "filter.glyphMap": colorSlots(["cellSize", "seed"]),
+  "filter.sine": colorSlots(["amount"]),
+  "synth3d.cell3d": colorSlots(["volumeSize", "metric", "scale", "variation", "seed"]),
+  "synth3d.noise3d": colorSlots(["volumeSize", "scale", "octaves"]),
+  "synth3d.shape3d": colorSlots(["volumeSize"])
+});
+function migrateBareEnumMembers(text) {
+  const header = readHeader(text);
+  const parseable = parseableText(text, header);
+  let ast;
+  try {
+    ast = parse(lex(parseable));
+  } catch {
+    return { source: text, report: [] };
+  }
+  const edits = /* @__PURE__ */ new Map();
+  let src;
+  walkWithLets(ast, (call, lets) => {
+    if (call.type === "Call" && !call.namespace?.fromOverride && lets.has(call.name)) {
+      src ?? (src = new Source(parseable));
+      if (previousSignificant(src.tokens, src.indexAt(call.loc))?.type !== "DOT") return;
+    }
+    for (const [node, spec] of enumArguments(call, ast.namespace.searchOrder, STANDARD_SLOTS)) {
+      const bare = bareMemberName(node, spec);
+      if (bare === void 0 || !node.position) continue;
+      const { start, end } = node.position;
+      edits.set(start, { start, end, text: bare });
+    }
+  });
+  return { source: applyEdits(parseable, [...edits.values()], text, header), report: [] };
+}
 function isPlainNumberSpan(tokens, startIndex, endIndex) {
   let seenNumber = false;
   for (let i = startIndex; i <= endIndex; i++) {
@@ -37867,7 +39205,7 @@ function migrateMeshAndLitCamera(text) {
     const span = src.args(at);
     if (!span || span.items.some((item) => !item.name)) return null;
     const typeItem = span.items.find((item) => item.name === "type");
-    if (typeItem && node.oscType?.type === "Ident" && letAtToken(node.oscType.name, typeItem.value) !== null) return null;
+    if (typeItem && node.oscType?.type === "Ident" && !Object.hasOwn(OSC_KINDS, node.oscType.name) && letAtToken(node.oscType.name, typeItem.value) !== null) return null;
     if (node.oscType && !["Ident", "Member", "Number"].includes(node.oscType.type)) return null;
     const fields = {};
     const read = [];
@@ -38484,6 +39822,10 @@ function programMayDraw(ast) {
   });
   return found;
 }
+function isCallSkipped(bound) {
+  const skipEntry = bound.get("_skip");
+  return skipEntry?.astArg?.type === "Boolean" && skipEntry.astArg.value === true;
+}
 function migrateMergeClassicNoise(text) {
   const header = readHeader(text);
   const parseable = parseableText(text, header);
@@ -38534,8 +39876,9 @@ function migrateMergeClassicNoise(text) {
   });
   if (!targets.length) return { source: text, report };
   const mayDraw = programMayDraw(ast);
-  const formatFilterStep = (name, argsList) => {
-    const callText = `${name}(${argsList.join(", ")})`;
+  const formatFilterStep = (name, argsList, skipped = false) => {
+    const finalArgs = skipped ? [...argsList, "_skip: true"] : argsList;
+    const callText = `${name}(${finalArgs.join(", ")})`;
     return canBareFilter ? `.${callText}` : `.from(filter, ${callText})`;
   };
   for (const target of targets) {
@@ -38572,22 +39915,21 @@ function migrateMergeClassicNoise(text) {
     const cmEntry = bound.get("colorMode");
     let resolvedColorMode = "hsv";
     let isPaletteMode = false;
+    let isLegacyColorMode5 = false;
+    let rewrittenHueRotationText = null;
     if (cmEntry) {
       const num = plainNumberValue(src, cmEntry.astArg, cmEntry.item);
       const ident = num === null ? enumIdentifierOf(cmEntry.astArg) : null;
       if (num === 0 || ident === "mono") {
         resolvedColorMode = "mono";
       } else if (num === 1 || ident === "linearRgb") {
-        resolvedColorMode = "rgb";
-        report.push({
-          kind: "colorMode",
+        return failM3(
           line,
-          effect: "classicNoisedeck/noise",
-          input: "colorMode",
-          from: cmEntry.valueText,
-          to: "rgb",
-          note: "Mapped classicNoisedeck/noise colorMode linearRgb to synth/noise rgb."
-        });
+          "colorMode",
+          cmEntry.valueText,
+          "classicNoisedeck/noise colorMode linearRgb -> synth/noise",
+          `classicNoisedeck/noise colorMode '${cmEntry.valueText}' applies an srgbToLinear conversion and hue rotation with no synth/noise equivalent; the original program is preserved.`
+        );
       } else if (num === 2 || ident === "srgb") {
         resolvedColorMode = "srgb";
       } else if (num === 3 || ident === "oklab") {
@@ -38596,7 +39938,27 @@ function migrateMergeClassicNoise(text) {
         resolvedColorMode = "mono";
         isPaletteMode = true;
       } else if (num === 5) {
+        const hrEntry = bound.get("hueRotation");
+        let doubledHue = 358;
+        if (hrEntry) {
+          const hrNum = plainNumberValue(src, hrEntry.astArg, hrEntry.item);
+          if (hrNum === null || !Number.isFinite(hrNum)) {
+            return failM3(
+              line,
+              "hueRotation",
+              hrEntry.valueText,
+              "classicNoisedeck/noise colorMode 5 hueRotation -> synth/noise hsv hueRotation",
+              `classicNoisedeck/noise colorMode 5 hueRotation '${hrEntry.valueText}' is not a literal number and cannot be statically doubled; the original program is preserved.`
+            );
+          }
+          const clampedHr = Math.min(360, Math.max(0, hrNum));
+          const wrapped = 2 * clampedHr % 360;
+          const rounded = Number(wrapped.toFixed(10));
+          doubledHue = rounded === 360 || Object.is(rounded, -0) ? 0 : rounded;
+        }
+        rewrittenHueRotationText = formatEndpoint(doubledHue);
         resolvedColorMode = "hsv";
+        isLegacyColorMode5 = true;
         report.push({
           kind: "colorMode",
           line,
@@ -38604,7 +39966,7 @@ function migrateMergeClassicNoise(text) {
           input: "colorMode",
           from: "5",
           to: "hsv",
-          note: "Mapped legacy unlisted classicNoisedeck/noise colorMode 5 to synth/noise hsv, matching the classic shader fallback."
+          note: `Mapped legacy unlisted classicNoisedeck/noise colorMode 5 to synth/noise hsv with hueRotation ${rewrittenHueRotationText} ((2 * hueRotation) mod 360) and ridges removed to match classic shader behavior.`
         });
       } else if (num === 6 || ident === "hsv") {
         resolvedColorMode = "hsv";
@@ -38619,6 +39981,7 @@ function migrateMergeClassicNoise(text) {
       }
     }
     const chainSteps = [];
+    const isSkipped = isCallSkipped(bound);
     const refractModeEntry = bound.get("refractMode");
     const refractAmtEntry = bound.get("refractAmt");
     if (refractAmtEntry) {
@@ -38626,7 +39989,7 @@ function migrateMergeClassicNoise(text) {
       if (amtNum === null || amtNum !== 0) {
         const refractArgs = [`amount: ${refractAmtEntry.valueText}`];
         if (mayDraw) refractArgs.push('_drawOp: "classicNoisedeck.noise"');
-        chainSteps.push(formatFilterStep("refract", refractArgs));
+        chainSteps.push(formatFilterStep("refract", refractArgs, isSkipped));
         if (refractModeEntry) {
           report.push({
             kind: "droppedParam",
@@ -38666,7 +40029,7 @@ function migrateMergeClassicNoise(text) {
         }
         kaleidoArgs.push("speed: 0");
         if (mayDraw) kaleidoArgs.push('_drawOp: "classicNoisedeck.noise"');
-        chainSteps.push(formatFilterStep("kaleido", kaleidoArgs));
+        chainSteps.push(formatFilterStep("kaleido", kaleidoArgs, isSkipped));
       }
     }
     if (isPaletteMode) {
@@ -38767,7 +40130,7 @@ function migrateMergeClassicNoise(text) {
         }
       }
       if (mayDraw) paletteArgs.push('_drawOp: "classicNoisedeck.noise"');
-      chainSteps.push(formatFilterStep("palette", paletteArgs));
+      chainSteps.push(formatFilterStep("palette", paletteArgs, isSkipped));
     }
     let coercedSpeedText = null;
     const speedEntry = bound.get("speed");
@@ -38806,8 +40169,12 @@ function migrateMergeClassicNoise(text) {
       "metric",
       ...CLASSIC_NOISE_PALETTE_PARAMS
     ]);
+    if (isLegacyColorMode5) {
+      droppedParams.add("ridges");
+    }
     const argTexts = [];
     let wroteColorMode = false;
+    let wroteHueRotation = false;
     for (const item of span.items) {
       const paramName = itemParamNames.get(item);
       if (droppedParams.has(paramName)) continue;
@@ -38835,6 +40202,9 @@ function migrateMergeClassicNoise(text) {
       } else if (paramName === "colorMode") {
         argTexts.push(`${lead}colorMode: ${resolvedColorMode}`);
         wroteColorMode = true;
+      } else if (paramName === "hueRotation" && rewrittenHueRotationText !== null) {
+        argTexts.push(`${lead}hueRotation: ${rewrittenHueRotationText}`);
+        wroteHueRotation = true;
       } else if (paramName === "speed" && coercedSpeedText !== null) {
         argTexts.push(`${lead}speed: ${coercedSpeedText}`);
       } else if (!item.name) {
@@ -38845,6 +40215,9 @@ function migrateMergeClassicNoise(text) {
     }
     if (!wroteColorMode) {
       argTexts.push(`colorMode: ${resolvedColorMode}`);
+    }
+    if (rewrittenHueRotationText !== null && !wroteHueRotation) {
+      argTexts.push(`hueRotation: ${rewrittenHueRotationText}`);
     }
     if (mayDraw && !bound.has("_drawOp")) {
       argTexts.push('_drawOp: "classicNoisedeck.noise"');
@@ -39032,8 +40405,9 @@ function migrateMergeClassicShapes(text) {
   });
   if (!targets.length) return { source: text, report };
   const mayDraw = programMayDraw(ast);
-  const formatFilterStep = (name, argsList) => {
-    const callText = `${name}(${argsList.join(", ")})`;
+  const formatFilterStep = (name, argsList, skipped = false) => {
+    const finalArgs = skipped ? [...argsList, "_skip: true"] : argsList;
+    const callText = `${name}(${finalArgs.join(", ")})`;
     return canBareFilter ? `.${callText}` : `.from(filter, ${callText})`;
   };
   for (const target of targets) {
@@ -39093,6 +40467,7 @@ function migrateMergeClassicShapes(text) {
       }
     }
     const chainSteps = [];
+    const isSkipped = isCallSkipped(bound);
     const palEntry = bound.get("palette");
     let skipPalette = false;
     let paletteIndexText = "sulphur";
@@ -39169,7 +40544,7 @@ function migrateMergeClassicShapes(text) {
         }
       }
       if (mayDraw) paletteArgs.push('_drawOp: "classicNoisedeck.shapes"');
-      chainSteps.push(formatFilterStep("palette", paletteArgs));
+      chainSteps.push(formatFilterStep("palette", paletteArgs, isSkipped));
     }
     const coercedSpeedTexts = /* @__PURE__ */ new Map();
     for (const speedParam of ["speedA", "speedB"]) {
@@ -39349,8 +40724,9 @@ function migrateMergeClassicCellNoise(text) {
   });
   if (!targets.length) return { source: text, report };
   const mayDraw = programMayDraw(ast);
-  const formatFilterStep = (name, argsList) => {
-    const callText = `${name}(${argsList.join(", ")})`;
+  const formatFilterStep = (name, argsList, skipped = false) => {
+    const finalArgs = skipped ? [...argsList, "_skip: true"] : argsList;
+    const callText = `${name}(${finalArgs.join(", ")})`;
     return canBareFilter ? `.${callText}` : `.from(filter, ${callText})`;
   };
   for (const target of targets) {
@@ -39424,8 +40800,9 @@ function migrateMergeClassicCellNoise(text) {
       }
     }
     const chainSteps = [];
+    const isSkipped = isCallSkipped(bound);
     if (modeKind === "monoInverse") {
-      chainSteps.push(formatFilterStep("invert", mayDraw ? ['_drawOp: "classicNoisedeck.cellNoise"'] : []));
+      chainSteps.push(formatFilterStep("invert", mayDraw ? ['_drawOp: "classicNoisedeck.cellNoise"'] : [], isSkipped));
     } else if (modeKind === "palette") {
       const paletteModeEntry = bound.get("paletteMode");
       if (paletteModeEntry) {
@@ -39524,7 +40901,7 @@ function migrateMergeClassicCellNoise(text) {
         }
       }
       if (mayDraw) paletteArgs.push('_drawOp: "classicNoisedeck.cellNoise"');
-      chainSteps.push(formatFilterStep("palette", paletteArgs));
+      chainSteps.push(formatFilterStep("palette", paletteArgs, isSkipped));
     }
     let coercedSpeedText = null;
     const speedEntry = bound.get("speed");
@@ -47388,6 +48765,10 @@ var CanvasRenderer = class {
     this._isDisposed = false;
     this._lifecycleGeneration = 0;
     this._lastBackendInvalidationGeneration = -1;
+    this._simRenderQueue = null;
+    this._renderLoopGeneration = 0;
+    this._loopSimPending = null;
+    this._loopGpuInFlight = [];
     this._setupCanvasObserver();
     this._setupContextLossHandlers();
     this._applyInitialCanvasSize();
@@ -47983,6 +49364,8 @@ var CanvasRenderer = class {
    */
   async renderCubemap(config) {
     if (!this._pipeline) return [];
+    if (this._simRenderQueue || this._loopGpuInFlight?.length > 0) await this._waitForSimRenderQueue();
+    if (!this._pipeline) return [];
     if (this._isScene) return this._renderSceneCubemap(config);
     const refusal = this._preflightCamera(config?.time ?? 0);
     if (refusal) throw refusal;
@@ -48171,6 +49554,7 @@ var CanvasRenderer = class {
     }
     if (this._isRunning) return;
     this._isRunning = true;
+    this._renderLoopGeneration++;
     this._pipeline?.setLoopRunning?.(true);
     this._lastFrameTime = performance.now();
     this._animationFrameId = requestAnimationFrame(this._boundRenderLoop);
@@ -48180,6 +49564,8 @@ var CanvasRenderer = class {
    */
   stop() {
     this._isRunning = false;
+    this._renderLoopGeneration++;
+    this._loopSimPending = null;
     this._pipeline?.setLoopRunning?.(false);
     if (this._animationFrameId !== null) {
       cancelAnimationFrame(this._animationFrameId);
@@ -48196,27 +49582,85 @@ var CanvasRenderer = class {
       this._pipeline.syncTime(normalizedTime);
     }
   }
-  /**
-   * Render a single frame at a specific time
-   * @param {number} normalizedTime - Time value 0-1
-   */
-  async render(normalizedTime) {
-    const refusal = this._preflightCamera(normalizedTime);
-    if (refusal) {
-      console.error("Render error:", refusal);
-      if (this._onError) this._onError(refusal);
-      return;
+  /** @private Wait for any in-flight paced WebGPU simulation render to settle. */
+  async _waitForSimRenderQueue() {
+    while (this._simRenderQueue || this._loopGpuInFlight?.length > 0) {
+      const pending = this._simRenderQueue;
+      if (pending) {
+        try {
+          await pending;
+        } catch {
+        }
+        if (this._simRenderQueue === pending && !(this._loopGpuInFlight?.length > 0)) break;
+        continue;
+      }
+      await Promise.allSettled([...this._loopGpuInFlight]);
     }
+  }
+  /** @private Track a single-step live-loop WebGPU submission without blocking vsync. */
+  _trackLoopGpuWork(promise, backend) {
+    if (!promise || typeof promise.then !== "function") return promise;
+    const inFlight = this._loopGpuInFlight ?? (this._loopGpuInFlight = []);
+    const tracked = promise.catch(() => {
+    });
+    const cleanup = () => {
+      const idx = inFlight.indexOf(tracked);
+      if (idx !== -1) inFlight.splice(idx, 1);
+    };
+    inFlight.push(tracked);
+    tracked.then(cleanup, cleanup);
+    backend?.trackPendingFrameWork?.(tracked);
+    return tracked;
+  }
+  /** @private Register a paced WebGPU render promise on the renderer and backend. */
+  _trackSimRender(promise, backend) {
+    const tracked = promise.finally(() => {
+      if (this._simRenderQueue === tracked) this._simRenderQueue = null;
+    });
+    this._simRenderQueue = tracked;
+    backend?.trackPendingFrameWork?.(tracked);
+    return tracked;
+  }
+  /** @private Serialize a WebGPU simulation render behind any in-flight frame. */
+  _enqueueSimRender(fn) {
+    const prev = this._simRenderQueue;
+    const prevLoopGpu = this._loopGpuInFlight?.length > 0 ? [...this._loopGpuInFlight] : null;
+    const backend = this._pipeline?.backend;
+    const next = (async () => {
+      if (prev) {
+        try {
+          await prev;
+        } catch {
+        }
+      }
+      if (prevLoopGpu) {
+        await Promise.allSettled(prevLoopGpu);
+      }
+      if (this._isDisposed || this._isContextLost) return;
+      return await fn();
+    })();
+    return this._trackSimRender(next, backend);
+  }
+  /** @private Core body of render(), synchronous for single-step and WebGL2 frames. */
+  async _renderFrameBody(normalizedTime, { queued = false } = {}) {
     const pipeline = this._pipeline;
     if (this._tileRegion && pipeline?.whenAsyncInitsSettled) await pipeline.whenAsyncInitsSettled();
     const simulationScene = this._isScene && pipeline?.hasSimulation && !this._isContextLost;
     const splitScene = this._isScene && pipeline && !pipeline.hasSimulation && !this._isContextLost && !this._sceneRenderPending;
     if (this._isScene) this._beginSceneFrameView(!this._sceneRenderPending);
     let split = null;
+    let pacedSceneSteps = false;
     if (simulationScene || splitScene) {
       try {
         if (simulationScene) {
-          pipeline.advance(normalizedTime);
+          const paced = pipeline.usesPacedWebGPUSteps?.() ? pipeline.advancePaced?.(normalizedTime) : null;
+          if (paced) {
+            pacedSceneSteps = true;
+            await (queued ? paced : this._trackSimRender(paced, pipeline.backend));
+            if (this._isDisposed || this._isContextLost || this._pipeline !== pipeline) return;
+          } else if (!pipeline.usesPacedWebGPUSteps?.()) {
+            pipeline.advance(normalizedTime);
+          }
           pipeline.endSceneSplit();
         } else {
           split = pipeline.renderBeforeScene(normalizedTime);
@@ -48231,11 +49675,34 @@ var CanvasRenderer = class {
       await this._renderScene(normalizedTime * this._loopDuration * 1e3, normalizedTime);
     }
     if (split && (this._isContextLost || this._pipeline !== pipeline)) pipeline.cancelSceneSplit(split);
-    if (this._pipeline && !this._isContextLost) {
+    if (this._pipeline && !this._isContextLost && !this._isDisposed) {
       try {
         if (this._isScene) this._presentSceneView();
-        if (simulationScene && this._pipeline === pipeline) this._pipeline.draw();
-        else if (!(split && this._pipeline === pipeline && pipeline.renderAfterScene(split))) this._pipeline.render(normalizedTime);
+        if (simulationScene && this._pipeline === pipeline) {
+          this._pipeline.draw();
+          if (pacedSceneSteps && pipeline.backend?.waitForSubmittedWork) {
+            const drain = pipeline.backend.waitForSubmittedWork();
+            await (queued ? drain : this._trackSimRender(drain, pipeline.backend));
+          }
+        } else if (!(split && this._pipeline === pipeline && pipeline.renderAfterScene(split))) {
+          const activePipeline = this._pipeline;
+          if (activePipeline.usesPacedWebGPUSteps?.()) {
+            const paced = activePipeline.renderPaced(normalizedTime);
+            if (paced) {
+              const finish = (async () => {
+                await paced;
+                if (this._pipeline === activePipeline && !this._isContextLost && !this._isDisposed) {
+                  this._lastPassCount = activePipeline.lastPassCount;
+                  this._frameCount++;
+                }
+              })();
+              await (queued ? finish : this._trackSimRender(finish, activePipeline.backend));
+              return;
+            }
+          } else {
+            activePipeline.render(normalizedTime);
+          }
+        }
         this._lastPassCount = this._pipeline.lastPassCount;
         this._frameCount++;
       } catch (err) {
@@ -48245,6 +49712,29 @@ var CanvasRenderer = class {
         }
       }
     }
+  }
+  /**
+   * Render a single frame at a specific time.
+   * For 2D programs without a scene, tiled WebGPU simulation, in-flight
+   * paced work, or multi-step WebGPU simulation catch-up, the frame submits
+   * before returning. For scene programs, tiled renders of WebGPU
+   * simulations, or WebGPU simulations with multi-step catch-up or in-flight
+   * paced work, steps and draw complete asynchronously; callers whose
+   * readback follows render() must await the returned promise.
+   * @param {number} normalizedTime - Time value 0-1
+   * @returns {Promise<void>}
+   */
+  async render(normalizedTime) {
+    const refusal = this._preflightCamera(normalizedTime);
+    if (refusal) {
+      console.error("Render error:", refusal);
+      if (this._onError) this._onError(refusal);
+      return;
+    }
+    if (this._simRenderQueue || this._loopGpuInFlight?.length > 0 || this._tileRegion && this._pipeline?.usesPacedWebGPUSteps?.()) {
+      return this._enqueueSimRender(() => this._renderFrameBody(normalizedTime, { queued: true }));
+    }
+    return this._renderFrameBody(normalizedTime);
   }
   /**
    * Draw the scene tree into SCENE_COLOR_TEXTURE, if this is a scene
@@ -48449,96 +49939,179 @@ var CanvasRenderer = class {
     const report = () => {
       if (this._frameCount !== before && this._onFrame) this._onFrame(this._frameCount);
     };
-    if (isScene) return rendered.then(report);
+    if (isScene || this._simRenderQueue) return rendered.then(report);
     report();
   }
   /** @private Main render loop */
   async _renderLoop(time) {
     if (!this._isRunning) return;
+    const loopGeneration = this._renderLoopGeneration;
     this._animationFrameId = requestAnimationFrame(this._boundRenderLoop);
-    const elapsedSeconds = (time - this._loopStartTime) / 1e3;
-    const normalizedTime = elapsedSeconds % this._loopDuration / this._loopDuration;
-    const deferRender = this._pipeline && this._pipeline.shouldDeferRender?.();
-    if (!deferRender && this._pipeline && (!this._isScene || !this._sceneRenderPending)) {
-      const refusal = this._preflightCamera(normalizedTime);
-      if (refusal) {
-        if (!this._cameraRefusing) {
-          this._cameraRefusing = true;
-          console.error("Render loop error:", refusal);
-          if (this._onError) this._onError(refusal);
-        }
-        return;
+    const pacedWebGPU = Boolean(this._pipeline?.usesPacedWebGPUSteps?.());
+    if (pacedWebGPU && this._loopSimPending) return;
+    const pendingToken = {};
+    const clearLoopPending = () => {
+      if (this._loopSimPending === pendingToken) {
+        this._loopSimPending = null;
       }
-      this._cameraRefusing = false;
+    };
+    const runLoopTick = async ({ queued = false } = {}) => {
+      if (!this._isRunning || this._isDisposed || this._renderLoopGeneration !== loopGeneration) return;
+      const elapsedSeconds = (time - this._loopStartTime) / 1e3;
+      const normalizedTime = elapsedSeconds % this._loopDuration / this._loopDuration;
+      const deferRender = this._pipeline && this._pipeline.shouldDeferRender?.();
+      if (!deferRender && this._pipeline && (!this._isScene || !this._sceneRenderPending)) {
+        const refusal = this._preflightCamera(normalizedTime);
+        if (refusal) {
+          if (!this._cameraRefusing) {
+            this._cameraRefusing = true;
+            console.error("Render loop error:", refusal);
+            if (this._onError) this._onError(refusal);
+          }
+          return;
+        }
+        this._cameraRefusing = false;
+      }
+      const pipeline = this._pipeline;
+      const simulationScene = !deferRender && this._isScene && pipeline?.hasSimulation;
+      let advanced = false;
+      let split = null;
+      if (!deferRender && this._isScene && !this._sceneRenderPending) {
+        this._beginSceneFrameView(true);
+        try {
+          if (simulationScene) {
+            if (pipeline.usesPacedWebGPUSteps?.()) {
+              const paced = pipeline.advancePaced(normalizedTime);
+              if (paced) {
+                this._loopSimPending = pendingToken;
+                await (queued ? paced : this._trackSimRender(paced, pipeline.backend));
+                if (!this._isRunning || this._isDisposed || this._isContextLost || this._pipeline !== pipeline) return;
+              }
+            } else {
+              pipeline.advance(normalizedTime);
+            }
+            pipeline.endSceneSplit();
+            advanced = true;
+          } else if (pipeline) {
+            split = pipeline.renderBeforeScene(normalizedTime);
+          }
+        } catch (err) {
+          console.error("Render loop error:", err);
+          if (this._onError) this._onError(err);
+          return;
+        }
+        await this._renderScene(time, normalizedTime);
+        if (split && (!this._isRunning || this._isContextLost || this._pipeline !== pipeline)) {
+          pipeline.cancelSceneSplit(split);
+        }
+        if (!this._isRunning) return;
+      }
+      if (deferRender) {
+        this._deferredFrameCount++;
+      } else if (this._pipeline) {
+        try {
+          const renderStart = performance.now();
+          const activePipeline = this._pipeline;
+          if (this._isScene) this._presentSceneView();
+          if (simulationScene && activePipeline === pipeline) {
+            if (!advanced) {
+              if (pipeline.usesPacedWebGPUSteps?.()) {
+                const paced = pipeline.advancePaced(normalizedTime);
+                if (paced) {
+                  this._loopSimPending = pendingToken;
+                  await (queued ? paced : this._trackSimRender(paced, pipeline.backend));
+                  if (!this._isRunning || this._isDisposed || this._isContextLost || this._pipeline !== pipeline) return;
+                }
+              } else {
+                pipeline.advance(normalizedTime);
+              }
+            }
+            pipeline.draw();
+          } else if (!(split && activePipeline === pipeline && pipeline.renderAfterScene(split))) {
+            if (activePipeline.usesPacedWebGPUSteps?.()) {
+              const paced = activePipeline.renderPaced(normalizedTime, void 0, { drainAfterDraw: false });
+              if (paced) {
+                this._loopSimPending = pendingToken;
+                await (queued ? paced : this._trackSimRender(paced, activePipeline.backend));
+                if (this._isDisposed || this._isContextLost || this._pipeline !== activePipeline) return;
+              }
+            } else {
+              activePipeline.render(normalizedTime);
+            }
+          }
+          const renderEnd = performance.now();
+          const frameTime = renderEnd - renderStart;
+          this._frameTimeBuffer[this._frameTimeIndex] = frameTime;
+          this._frameTimeIndex = (this._frameTimeIndex + 1) % this._frameTimeBufferSize;
+          if (this._frameTimeCount < this._frameTimeBufferSize) {
+            this._frameTimeCount++;
+          }
+          this._lastRenderTime = frameTime;
+          this._lastPassCount = activePipeline.lastPassCount;
+          this._frameCount++;
+          if (pacedWebGPU && activePipeline.backend?.waitForSubmittedWork) {
+            this._trackLoopGpuWork(activePipeline.backend.waitForSubmittedWork(), activePipeline.backend);
+          }
+          if (this._onFrame) {
+            this._onFrame(this._frameCount);
+          }
+        } catch (err) {
+          console.error("Render loop error:", err);
+          if (this._onError) {
+            this._onError(err);
+          }
+        }
+      }
+      this._fpsFrameCount++;
+      const fpsElapsed = time - this._fpsLastUpdateTime;
+      if (fpsElapsed >= 1e3) {
+        this._currentFPS = Math.round(this._fpsFrameCount * 1e3 / fpsElapsed);
+        this._fpsFrameCount = 0;
+        this._fpsLastUpdateTime = time;
+        if (this._onFPS) {
+          this._onFPS(this._currentFPS);
+        }
+      }
+      this._lastFrameTime = time;
+    };
+    if (!pacedWebGPU) {
+      return runLoopTick({ queued: false });
     }
-    const pipeline = this._pipeline;
-    const simulationScene = !deferRender && this._isScene && pipeline?.hasSimulation;
-    let advanced = false;
-    let split = null;
-    if (!deferRender && this._isScene && !this._sceneRenderPending) {
-      this._beginSceneFrameView(true);
+    if (this._simRenderQueue || this._isScene) {
+      this._loopSimPending = pendingToken;
       try {
-        if (simulationScene) {
-          pipeline.advance(normalizedTime);
-          pipeline.endSceneSplit();
-          advanced = true;
-        } else if (pipeline) {
-          split = pipeline.renderBeforeScene(normalizedTime);
-        }
-      } catch (err) {
-        console.error("Render loop error:", err);
-        if (this._onError) this._onError(err);
-        return;
+        await this._enqueueSimRender(() => runLoopTick({ queued: true }));
+      } finally {
+        clearLoopPending();
       }
-      await this._renderScene(time, normalizedTime);
-      if (split && (!this._isRunning || this._isContextLost || this._pipeline !== pipeline)) {
-        pipeline.cancelSceneSplit(split);
-      }
-      if (!this._isRunning) return;
+      return;
     }
-    if (deferRender) {
-      this._deferredFrameCount++;
-    } else if (this._pipeline) {
+    const maxLoopInFlight = 2;
+    if ((this._loopGpuInFlight?.length ?? 0) >= maxLoopInFlight) {
+      this._loopSimPending = pendingToken;
       try {
-        const renderStart = performance.now();
-        if (this._isScene) this._presentSceneView();
-        if (simulationScene && this._pipeline === pipeline) {
-          if (!advanced) pipeline.advance(normalizedTime);
-          pipeline.draw();
-        } else if (!(split && this._pipeline === pipeline && pipeline.renderAfterScene(split))) {
-          this._pipeline.render(normalizedTime);
+        while ((this._loopGpuInFlight?.length ?? 0) >= maxLoopInFlight) {
+          const oldest = this._loopGpuInFlight[0];
+          await oldest;
+          if (!this._isRunning || this._isDisposed || this._isContextLost || this._renderLoopGeneration !== loopGeneration) {
+            return;
+          }
         }
-        const renderEnd = performance.now();
-        const frameTime = renderEnd - renderStart;
-        this._frameTimeBuffer[this._frameTimeIndex] = frameTime;
-        this._frameTimeIndex = (this._frameTimeIndex + 1) % this._frameTimeBufferSize;
-        if (this._frameTimeCount < this._frameTimeBufferSize) {
-          this._frameTimeCount++;
+        if (this._simRenderQueue) {
+          await this._enqueueSimRender(() => runLoopTick({ queued: true }));
+          return;
         }
-        this._lastRenderTime = frameTime;
-        this._lastPassCount = this._pipeline.lastPassCount;
-        this._frameCount++;
-        if (this._onFrame) {
-          this._onFrame(this._frameCount);
-        }
-      } catch (err) {
-        console.error("Render loop error:", err);
-        if (this._onError) {
-          this._onError(err);
-        }
+        await runLoopTick({ queued: false });
+      } finally {
+        clearLoopPending();
       }
+      return;
     }
-    this._fpsFrameCount++;
-    const fpsElapsed = time - this._fpsLastUpdateTime;
-    if (fpsElapsed >= 1e3) {
-      this._currentFPS = Math.round(this._fpsFrameCount * 1e3 / fpsElapsed);
-      this._fpsFrameCount = 0;
-      this._fpsLastUpdateTime = time;
-      if (this._onFPS) {
-        this._onFPS(this._currentFPS);
-      }
+    try {
+      await runLoopTick({ queued: false });
+    } finally {
+      clearLoopPending();
     }
-    this._lastFrameTime = time;
   }
   // =========================================================================
   // Pipeline Lifecycle
@@ -48628,6 +50201,11 @@ var CanvasRenderer = class {
   async dispose(options = {}) {
     const { loseContext = false, resetCanvas = false } = options && typeof options === "object" ? options : {};
     this._isDisposed = true;
+    this._renderLoopGeneration++;
+    this._loopSimPending = null;
+    this._loopGpuInFlight = [];
+    this._simRenderQueue = null;
+    this._pipeline?.backend?._pendingFrameWork?.clear?.();
     this._clearContextRecovery();
     this._advanceLifecycle({ backendLost: loseContext || resetCanvas });
     const sceneBackendLost = Boolean(
@@ -48721,6 +50299,10 @@ var CanvasRenderer = class {
     const recovering = this._isContextLost;
     if (recovering && !await this._replaceLostContext(lifecycleGeneration)) {
       return null;
+    }
+    if (this._simRenderQueue || this._loopGpuInFlight?.length > 0) {
+      await this._waitForSimRenderQueue();
+      if (!this._isLifecycleCurrent(lifecycleGeneration)) return null;
     }
     this._currentDsl = dsl;
     const pragmaVersion = extractShadersPragma(dsl);
@@ -49950,13 +51532,22 @@ var CanvasRenderer = class {
       this._onLoadingStart(needsLoading);
     }
     try {
-      const loadPromises = needsLoading.map(
-        (effectId) => this.loadEffect(effectId, loadOptions).then(() => null, (error) => {
-          console.error(`Failed to load ${effectId}:`, error);
-          return { effectId, error };
-        })
-      );
-      const failed = (await Promise.all(loadPromises)).filter(Boolean);
+      const queue = [...new Set(needsLoading)];
+      const errors = /* @__PURE__ */ new Map();
+      let next = 0;
+      const loadWorker = async () => {
+        while (next < queue.length) {
+          const effectId = queue[next++];
+          try {
+            await this.loadEffect(effectId, loadOptions);
+          } catch (error) {
+            console.error(`Failed to load ${effectId}:`, error);
+            errors.set(effectId, error);
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(32, queue.length) }, loadWorker));
+      const failed = needsLoading.filter((id) => errors.has(id)).map((effectId) => ({ effectId, error: errors.get(effectId) }));
       if (this._onLoadingEnd) {
         this._onLoadingEnd();
       }
@@ -52542,12 +54133,13 @@ var ControlFactory = class {
     const colorInput = document.createElement("input");
     colorInput.type = "color";
     if (options.className) colorInput.className = options.className;
+    const toHexChannel = (value) => {
+      const clamped = Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
+      return Math.round(clamped * 255).toString(16).padStart(2, "0");
+    };
     const toHex = (arr) => {
       if (!Array.isArray(arr)) return "#000000";
-      const r = Math.round((arr[0] || 0) * 255).toString(16).padStart(2, "0");
-      const g = Math.round((arr[1] || 0) * 255).toString(16).padStart(2, "0");
-      const b = Math.round((arr[2] || 0) * 255).toString(16).padStart(2, "0");
-      return `#${r}${g}${b}`;
+      return `#${toHexChannel(arr[0])}${toHexChannel(arr[1])}${toHexChannel(arr[2])}`;
     };
     colorInput.value = toHex(options.value);
     let currentAlpha = Array.isArray(options.value) && options.value.length >= 4 ? options.value[3] : 1;
@@ -52765,7 +54357,7 @@ function camelToSpaceCase(str) {
   if (typeof str !== "string") return "";
   return str.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").toLowerCase();
 }
-function formatEnumName2(name) {
+function formatEnumName(name) {
   const sanitized = sanitizeEnumName(name);
   if (sanitized !== null) {
     return sanitized;
@@ -55555,7 +57147,7 @@ render(o0)`;
     const parts = enumPath.split(".");
     let node = this._renderer.enums;
     for (const part of parts) {
-      if (node && node[part]) {
+      if (node && typeof node === "object" && Object.hasOwn(node, part) && node[part]) {
         node = node[part];
       } else {
         node = null;
@@ -55609,7 +57201,7 @@ render(o0)`;
       const parts = enumPath.split(".");
       let node = this._renderer.enums;
       for (const part of parts) {
-        if (node && node[part]) {
+        if (node && typeof node === "object" && Object.hasOwn(node, part) && node[part]) {
           node = node[part];
         } else {
           node = null;
@@ -57177,7 +58769,7 @@ export {
   featureStability,
   fileMapFromZip,
   formatDslError,
-  formatEnumName2 as formatEnumName,
+  formatEnumName,
   formatValue3 as formatValue,
   getAllEffects,
   getBackendFromURL,
