@@ -4289,5 +4289,331 @@
     "wgsl": {
       "tileVesperCuts": 1
     }
+  },
+  "vj/afterimageCourt": {
+    "description": "A staircase of luminous frames twists into the distance. Bass raises each opening and mids turn the deeper frames further.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjAfterimageCourt": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjAfterimageCourt": 1
+    }
+  },
+  "vj/amberFault": {
+    "description": "A glass-winged insect banks over a fissure in amber. Bass widens the fissure and deepens each wingbeat.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjAmberFault": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjAmberFault": 1
+    }
+  },
+  "vj/asterion": {
+    "description": "A folded maze surrounds a pearl set in a five-pointed star. Bass expands the star and mids twist the outer passages.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjAsterion": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjAsterion": 1
+    }
+  },
+  "vj/axonCloud": {
+    "description": "Sparks travel between pairs of glassy nerve cells. Bass spreads the branches and treble lights the finest threads.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjAxonCloud": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjAxonCloud": 1
+    }
+  },
+  "vj/binaryReef": {
+    "description": "A web of breathing perforations forms between two broad reefs. Bright mineral veins ride the surfaces.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjBinaryReef": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjBinaryReef": 1
+    }
+  },
+  "vj/blackIce": {
+    "description": "A passage between two dark oceans. Mids bank the horizon and bass makes opposing swells nearly touch.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjBlackIce": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjBlackIce": 1
+    }
+  },
+  "vj/cardioidRelay": {
+    "description": "Two heart-shaped loops pulse past each other above a river. Bass swells both hearts and mids tilt them in depth.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjCardioidRelay": "combined",
+      "vjCardioidRelayPath": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjCardioidRelay": 1,
+      "vjCardioidRelayPath": 1
+    }
+  },
+  "vj/cathedralLung": {
+    "description": "Vaults with glass rosettes sway overhead. Bass widens the nave, mids rock the arches and treble brightens the glass.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjCathedralLung": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjCathedralLung": 1
+    }
+  },
+  "vj/causticCrown": {
+    "description": "A gleaming crown turns above a flooded arcade. Bass raises its points and mids tilt the whole crown.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjCausticCrown": "combined",
+      "vjCausticCrownPath": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjCausticCrown": 1,
+      "vjCausticCrownPath": 1
+    }
+  },
+  "vj/chlorophyll": {
+    "description": "Dew catches the light on overlapping leaves. Bass broadens the blades and mids turn them together.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjChlorophyll": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjChlorophyll": 1
+    }
+  },
+  "vj/chromaticHarp": {
+    "description": "Taut luminous strings fan out along a twisting spine. Bass spreads the two ends of the harp.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjChromaticHarp": "combined",
+      "vjChromaticHarpPath": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjChromaticHarp": 1,
+      "vjChromaticHarpPath": 1
+    }
+  },
+  "vj/chrysalisPassage": {
+    "description": "An opening in woven silk contracts and releases. Bass widens the opening and mids turn the folds and shift the weave.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjChrysalisPassage": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjChrysalisPassage": 1
+    }
+  },
+  "vj/clearInterval": {
+    "description": "A column of near-white light dissolves into two soft horizons. Mids widen the space between them.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjClearInterval": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjClearInterval": 1
+    }
+  },
+  "vj/coilExchange": {
+    "description": "A pair of chrome helices wind around a strand of glowing beads.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjCoilExchange": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjCoilExchange": 1
+    }
+  },
+  "vj/crownOfEyes": {
+    "description": "A ring of blinking eyes turns around a glass spiral. Bass dilates the pupils and mids rotate the eyes and gears.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjCrownOfEyes": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjCrownOfEyes": 1
+    }
+  },
+  "vj/crystalEngine": {
+    "description": "Slotted crystal beams twist around a central axle. Bass pushes the beams outward and mids tilt the axle.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjCrystalEngine": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjCrystalEngine": 1
+    }
   }
 }

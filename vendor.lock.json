@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceBaseUrl": "https://shaders.noisedeck.app/2.0.0-pre.27/",
   "generatedAt": "2026-12-17T08:50:54.449Z",
-  "effectCount": 303,
+  "effectCount": 319,
   "artifacts": [
     {
       "bytes": 33794,
@@ -761,9 +761,9 @@
       "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/filter3d/palette3d.js"
     },
     {
-      "bytes": 90419,
+      "bytes": 98290,
       "path": "effects/manifest.json",
-      "sha256": "b3a84028084a152bd0ca6123bf30ef714766836c17024d733940c52dee4fd1f9",
+      "sha256": "33cbc5277d560409d6fd19bce3d492604c96635ddfde0a45b7f2176116f45dba",
       "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/manifest.json"
     },
     {
@@ -1827,6 +1827,102 @@
       "path": "effects/tiles/vesperCuts.js",
       "sha256": "67369e715af9bb4ebf954b66b620626b4b5a8d57a8357f00e9b849a4e37c4608",
       "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/tiles/vesperCuts.js"
+    },
+    {
+      "bytes": 31911,
+      "path": "effects/vj/afterimageCourt.js",
+      "sha256": "cc4da228dbc4f24309a47dffc193c0e453ba2ab20d402d852ab5f94c5653ff56",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/afterimageCourt.js"
+    },
+    {
+      "bytes": 33783,
+      "path": "effects/vj/amberFault.js",
+      "sha256": "15ca9dc27fbb86f3d87b00c93ad774a09930cd64df5c1f2e235b6438c156665d",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/amberFault.js"
+    },
+    {
+      "bytes": 34212,
+      "path": "effects/vj/asterion.js",
+      "sha256": "0703d2ec00753d852dcda289692248bd394b5a95bf31f577b98a0956103910ca",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/asterion.js"
+    },
+    {
+      "bytes": 29968,
+      "path": "effects/vj/axonCloud.js",
+      "sha256": "815b531886ccbe610b65f9b623dfdf43d54b6a5253f84efa305fa1d88ae4c83e",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/axonCloud.js"
+    },
+    {
+      "bytes": 34743,
+      "path": "effects/vj/binaryReef.js",
+      "sha256": "2a4b1454751b960e1b25e8546f6264e0bd2bcd83d436f0f57370a5e7ec15fada",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/binaryReef.js"
+    },
+    {
+      "bytes": 34055,
+      "path": "effects/vj/blackIce.js",
+      "sha256": "165e0fd7b461425ba19376a2e34fd612184e208961d9558ce55b8c1801870ce6",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/blackIce.js"
+    },
+    {
+      "bytes": 43735,
+      "path": "effects/vj/cardioidRelay.js",
+      "sha256": "4d2e429c09a8278ba96d3c91a52087508edb152a808f9229861ca216e20e0824",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/cardioidRelay.js"
+    },
+    {
+      "bytes": 36699,
+      "path": "effects/vj/cathedralLung.js",
+      "sha256": "bfed8f17068d697f840fb72f5a2dc97855f0eab078e882c867c469064e33ef16",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/cathedralLung.js"
+    },
+    {
+      "bytes": 48560,
+      "path": "effects/vj/causticCrown.js",
+      "sha256": "90549ff509db654dfe1a278d69e5904826261cd43ff668124b07b92f159b9dbb",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/causticCrown.js"
+    },
+    {
+      "bytes": 32517,
+      "path": "effects/vj/chlorophyll.js",
+      "sha256": "cf4dee4e5efb6c2533d4228cd8c832b8c7b63c0ba7d83d24487c6940482f65f7",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/chlorophyll.js"
+    },
+    {
+      "bytes": 47630,
+      "path": "effects/vj/chromaticHarp.js",
+      "sha256": "28f8b8a5ad406b95c81b028456519dfc19ed9fcecb8eb6ba5c6a6ee255bb8c1b",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/chromaticHarp.js"
+    },
+    {
+      "bytes": 32169,
+      "path": "effects/vj/chrysalisPassage.js",
+      "sha256": "a8f2fc63b2c83f73419094ac2383d79c885a225acf7b73bcf1de1ed1a26ad592",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/chrysalisPassage.js"
+    },
+    {
+      "bytes": 33048,
+      "path": "effects/vj/clearInterval.js",
+      "sha256": "e032f24a2671657c45d057dc4086bc47e6311ff34bed618706bcad2063d8b7bb",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/clearInterval.js"
+    },
+    {
+      "bytes": 57050,
+      "path": "effects/vj/coilExchange.js",
+      "sha256": "133226e06aa3dec26e26e31ca071d1cb92eb3ae8aebb630564033a334b554cf8",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/coilExchange.js"
+    },
+    {
+      "bytes": 41060,
+      "path": "effects/vj/crownOfEyes.js",
+      "sha256": "ffaa4a894b917328ba7fe8b6804ef4ce6dd48f42ad46f57dac27f8622e168f77",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/crownOfEyes.js"
+    },
+    {
+      "bytes": 50729,
+      "path": "effects/vj/crystalEngine.js",
+      "sha256": "e7bc59ebc40d7cf2f5aa87dc04627dabeb7b6d7adfc097b9aba2947c9a2c7ae3",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/crystalEngine.js"
     },
     {
       "bytes": 2381674,

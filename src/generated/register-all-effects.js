@@ -305,8 +305,24 @@ import effect299 from '../../vendor-cache/effects/tiles/vaultGlass.js'
 import effect300 from '../../vendor-cache/effects/tiles/vaultedGrid.js'
 import effect301 from '../../vendor-cache/effects/tiles/velvetPaws.js'
 import effect302 from '../../vendor-cache/effects/tiles/vesperCuts.js'
+import effect303 from '../../vendor-cache/effects/vj/afterimageCourt.js'
+import effect304 from '../../vendor-cache/effects/vj/amberFault.js'
+import effect305 from '../../vendor-cache/effects/vj/asterion.js'
+import effect306 from '../../vendor-cache/effects/vj/axonCloud.js'
+import effect307 from '../../vendor-cache/effects/vj/binaryReef.js'
+import effect308 from '../../vendor-cache/effects/vj/blackIce.js'
+import effect309 from '../../vendor-cache/effects/vj/cardioidRelay.js'
+import effect310 from '../../vendor-cache/effects/vj/cathedralLung.js'
+import effect311 from '../../vendor-cache/effects/vj/causticCrown.js'
+import effect312 from '../../vendor-cache/effects/vj/chlorophyll.js'
+import effect313 from '../../vendor-cache/effects/vj/chromaticHarp.js'
+import effect314 from '../../vendor-cache/effects/vj/chrysalisPassage.js'
+import effect315 from '../../vendor-cache/effects/vj/clearInterval.js'
+import effect316 from '../../vendor-cache/effects/vj/coilExchange.js'
+import effect317 from '../../vendor-cache/effects/vj/crownOfEyes.js'
+import effect318 from '../../vendor-cache/effects/vj/crystalEngine.js'
 
-export const effectCount = 303
+export const effectCount = 319
 export const effectIds = Object.freeze([
   'classicNoisedeck/bitEffects',
   'classicNoisedeck/colorLab',
@@ -611,6 +627,22 @@ export const effectIds = Object.freeze([
   'tiles/vaultedGrid',
   'tiles/velvetPaws',
   'tiles/vesperCuts',
+  'vj/afterimageCourt',
+  'vj/amberFault',
+  'vj/asterion',
+  'vj/axonCloud',
+  'vj/binaryReef',
+  'vj/blackIce',
+  'vj/cardioidRelay',
+  'vj/cathedralLung',
+  'vj/causticCrown',
+  'vj/chlorophyll',
+  'vj/chromaticHarp',
+  'vj/chrysalisPassage',
+  'vj/clearInterval',
+  'vj/coilExchange',
+  'vj/crownOfEyes',
+  'vj/crystalEngine',
 ])
 
 const effects = [
@@ -917,6 +949,22 @@ const effects = [
   ['tiles/vaultedGrid', effect300],
   ['tiles/velvetPaws', effect301],
   ['tiles/vesperCuts', effect302],
+  ['vj/afterimageCourt', effect303],
+  ['vj/amberFault', effect304],
+  ['vj/asterion', effect305],
+  ['vj/axonCloud', effect306],
+  ['vj/binaryReef', effect307],
+  ['vj/blackIce', effect308],
+  ['vj/cardioidRelay', effect309],
+  ['vj/cathedralLung', effect310],
+  ['vj/causticCrown', effect311],
+  ['vj/chlorophyll', effect312],
+  ['vj/chromaticHarp', effect313],
+  ['vj/chrysalisPassage', effect314],
+  ['vj/clearInterval', effect315],
+  ['vj/coilExchange', effect316],
+  ['vj/crownOfEyes', effect317],
+  ['vj/crystalEngine', effect318],
 ]
 
 const registerEffectBatch = createEffectBatchRegistrar(effects, {
