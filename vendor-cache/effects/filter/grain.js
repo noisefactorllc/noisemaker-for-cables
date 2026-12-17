@@ -1,5 +1,5 @@
 /* filter/grain */
-var t=class{constructor(l={}){this.state={},this.uniforms={};let e=l&&typeof l=="object"?l:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(l){return this._configOnUpdate?this._configOnUpdate.call(this,l):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(l){return this._configAsyncInit?this._configAsyncInit.call(this,l):Promise.resolve()}};var n=new t({name:"Grain",namespace:"filter",func:"grain",description:"Film grain overlay",tags:["noise"],globals:{alpha:{type:"float",default:.25,uniform:"alpha",min:0,max:1,step:.01,ui:{label:"alpha",control:"slider"}},pause:{type:"boolean",default:!1,uniform:"pause",ui:{label:"pause",control:"checkbox"}}},passes:[{name:"main",program:"grain",inputs:{inputTex:"inputTex"},uniforms:{alpha:"alpha",pause:"pause"},outputs:{fragColor:"outputTex"}}],tiling:"exact"});var a={grain:{glsl:`#version 300 es
+var t=class{constructor(l={}){this.state={},this.uniforms={};let e=l&&typeof l=="object"?l:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(l){return this._configOnUpdate?this._configOnUpdate.call(this,l):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(l){return this._configAsyncInit?this._configAsyncInit.call(this,l):Promise.resolve()}};var n=new t({name:"Grain",namespace:"filter",func:"grain",description:"Film grain overlay",tags:["noise"],globals:{alpha:{type:"float",default:.25,uniform:"alpha",min:0,max:1,step:.01,ui:{label:"alpha",control:"slider"}},pause:{type:"boolean",default:!1,uniform:"pause",ui:{label:"pause",control:"checkbox"}}},passes:[{name:"main",program:"grain",inputs:{inputTex:"inputTex"},uniforms:{alpha:"alpha",pause:"pause"},outputs:{fragColor:"outputTex"}}],tiling:"exact"});var i={grain:{glsl:`#version 300 es
 
 precision highp float;
 precision highp int;
@@ -195,7 +195,7 @@ float sample_value_noise(
         spline_order
     );
 
-    if (speed_value == 0.0 || time_value == 0.0) {
+    if (speed_value == 0.0) {
         return base_value;
     }
 
@@ -209,7 +209,10 @@ float sample_value_noise(
         spline_order
     );
     float scaled_time = periodic_value(time_value, time_field) * speed_value;
-    return periodic_value(scaled_time, base_value);
+    float warped = periodic_value(scaled_time, base_value);
+    float anchor_s = sin(time_value * PI);
+    float anchor = anchor_s * anchor_s;
+    return base_value + (warped - base_value) * anchor;
 }
 
 float sample_grain_noise(
@@ -246,7 +249,7 @@ void main() {
         return;
     }
 
-    float effective_time = pause > 0.5 ? 0.0 : time;
+    float effective_time = pause > 0.5 ? 0.0 : fract(time);
 
     float rs = max(renderScale, 1.0);
     float noise_value = sample_grain_noise(
@@ -461,7 +464,7 @@ fn sample_value_noise(
         spline_order,
     );
 
-    if (speed_value == 0.0 || time_value == 0.0) {
+    if (speed_value == 0.0) {
         return base_value;
     }
 
@@ -475,7 +478,10 @@ fn sample_value_noise(
         spline_order,
     );
     let scaled_time : f32 = periodic_value(time_value, time_field) * speed_value;
-    return periodic_value(scaled_time, base_value);
+    let warped : f32 = periodic_value(scaled_time, base_value);
+    let anchor_s : f32 = sin(time_value * PI);
+    let anchor : f32 = anchor_s * anchor_s;
+    return base_value + (warped - base_value) * anchor;
 }
 
 fn sample_grain_noise(
@@ -530,8 +536,8 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
         return;
     }
 
-    // When paused, use time=0 for static noise; otherwise use actual time
-    let effective_time : f32 = select(params.time, 0.0, params.pause > 0.5);
+    // When paused, use time=0 for static noise; otherwise wrap loop time
+    let effective_time : f32 = select(fract(params.time), 0.0, params.pause > 0.5);
 
     let rs : f32 = max(params.renderScale, 1.0);
     let noise_value : f32 = sample_grain_noise(
@@ -571,4 +577,4 @@ noise(seed: 1, ridges: true)
 
 render(o0)
 \`\`\`
-`;if(n&&Object.keys(a).length>0){n.shaders||(n.shaders={});for(let[i,l]of Object.entries(a))n.shaders[i]={...l}}n&&c&&(n.help=c);var f="filter/grain",u="filter",d="grain",m=n;export{m as default,f as effectId,d as effectName,c as help,u as namespace};
+`;if(n&&Object.keys(i).length>0){n.shaders||(n.shaders={});for(let[a,l]of Object.entries(i))n.shaders[a]={...l}}n&&c&&(n.help=c);var f="filter/grain",u="filter",d="grain",m=n;export{m as default,f as effectId,d as effectName,c as help,u as namespace};

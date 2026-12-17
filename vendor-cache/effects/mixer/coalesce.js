@@ -170,7 +170,9 @@ vec3 blend(vec4 color1, vec4 color2, int mode, float factor) {
         }
     } else if (mode == 2) {
         // color burn
-        middle = (color2 == vec4(0.0)) ? color2 : max((1.0 - ((1.0 - color1) / color2)),  vec4(0.0));
+        bvec4 zeroMask = equal(color2, vec4(0.0));
+        vec4 safeDenom = mix(color2, vec4(1.0), zeroMask);
+        middle = mix(max((1.0 - ((1.0 - color1) / safeDenom)), vec4(0.0)), vec4(0.0), zeroMask);
     } else if (mode == 3) {
         // color dodge
         middle = (color2 == vec4(1.0)) ? color2 : min(color1 / (1.0 - color2), vec4(1.0));
@@ -472,11 +474,9 @@ fn blend_colors(color1 : vec4<f32>, color2 : vec4<f32>, mode : i32, factor_in : 
         }
     } else if (mode == 2) {
         // color burn
-        if (vec4_eq(color2, vec4<f32>(0.0))) {
-            middle = color2;
-        } else {
-            middle = max((1.0 - ((1.0 - color1) / color2)), vec4<f32>(0.0));
-        }
+        let zeroMask = (color2 == vec4<f32>(0.0));
+        let safeDenom = select(color2, vec4<f32>(1.0), zeroMask);
+        middle = select(max((1.0 - ((1.0 - color1) / safeDenom)), vec4<f32>(0.0)), vec4<f32>(0.0), zeroMask);
     } else if (mode == 3) {
         // color dodge
         if (vec4_eq(color2, vec4<f32>(1.0))) {

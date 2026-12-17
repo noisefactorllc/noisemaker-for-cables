@@ -129,4 +129,12 @@ elif [ "$had_selection" = false ]; then
     node --test test/*.test.js
 fi
 npm run build
+# Rendered parity for the effect bundles this candidate changes, so the receipt
+# records the frames the change touches.
+if [ -n "${NM_CHANGED_FILES:-}" ]; then
+    parity_ids=$(printf '%s\n' "$NM_CHANGED_FILES" | sed -n 's#^vendor-cache/effects/\(.*\)\.js$#\1#p' | grep -v '^manifest$' || true)
+    if [ -n "$parity_ids" ]; then
+        ./scripts/parity-summary $parity_ids
+    fi
+fi
 npm pack --dry-run

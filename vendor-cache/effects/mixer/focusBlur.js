@@ -11,9 +11,6 @@ precision highp float;
 
 uniform sampler2D inputTex;
 uniform sampler2D tex;
-uniform vec2 resolution;
-uniform vec2 tileOffset;
-uniform vec2 fullResolution;
 uniform float focalDistance;
 uniform float aperture;
 uniform float sampleBias;
@@ -34,8 +31,10 @@ float computeBlurFactor(float depth) {
 }
 
 // Apply depth of field blur using golden-angle spiral disk samples
-vec4 applyFocusBlur(sampler2D sceneTex, sampler2D depthTex, vec2 uv) {
-    vec4 depthSample = texture(depthTex, gl_FragCoord.xy / vec2(textureSize(depthTex, 0)));
+vec4 applyFocusBlur(sampler2D sceneTex, sampler2D depthTex) {
+    vec2 depthDims = vec2(textureSize(depthTex, 0));
+    vec2 sceneDims = vec2(textureSize(sceneTex, 0));
+    vec4 depthSample = texture(depthTex, gl_FragCoord.xy / depthDims);
     float depth = getLuminosity(depthSample.rgb);
 
     float blurRadius = computeBlurFactor(depth) * sampleBias;
@@ -46,25 +45,22 @@ vec4 applyFocusBlur(sampler2D sceneTex, sampler2D depthTex, vec2 uv) {
     for (int i = 0; i < 64; i++) {
         float r = sqrt(float(i) / 64.0);
         float theta = float(i) * GOLDEN;
-        vec2 offset = vec2(cos(theta), sin(theta)) * r * blurRadius / resolution;
-        color += texture(sceneTex, ((uv + offset) * fullResolution - tileOffset) / vec2(textureSize(sceneTex, 0)));
+        vec2 offset = vec2(cos(theta), sin(theta)) * r * blurRadius;
+        color += texture(sceneTex, (gl_FragCoord.xy + offset) / sceneDims);
     }
 
     return color / 64.0;
 }
 
 void main() {
-    vec2 globalCoord = gl_FragCoord.xy + tileOffset;
-    vec2 uv = globalCoord / fullResolution;
-
     vec4 color;
 
     // depthSource: 0 = use inputTex (A) as depth map, blur tex (B)
     //              1 = use tex (B) as depth map, blur inputTex (A)
     if (depthSource == 0) {
-        color = applyFocusBlur(tex, inputTex, uv);
+        color = applyFocusBlur(tex, inputTex);
     } else {
-        color = applyFocusBlur(inputTex, tex, uv);
+        color = applyFocusBlur(inputTex, tex);
     }
 
     // Preserve maximum alpha from both sources
@@ -85,8 +81,6 @@ void main() {
 @group(0) @binding(4) var<uniform> aperture: f32;
 @group(0) @binding(5) var<uniform> sampleBias: f32;
 @group(0) @binding(6) var<uniform> depthSource: i32;
-@group(0) @binding(7) var<uniform> tileOffset: vec2f;
-@group(0) @binding(8) var<uniform> fullResolution: vec2f;
 
 // Convert RGB to luminosity for depth estimation
 fn getLuminosity(color: vec3f) -> f32 {
@@ -101,12 +95,12 @@ fn computeBlurFactor(depth: f32) -> f32 {
 }
 
 // depthSource 0: inputTex = depth, tex = scene
-// st: tile-local depth UV; uv: global UV in the full image
-fn applyFocusBlurAB(st: vec2f, uv: vec2f, resolution: vec2f) -> vec4f {
+fn applyFocusBlurAB(pos: vec2f, st: vec2f) -> vec4f {
     let depthSample = textureSample(inputTex, samp, st);
     let depth = getLuminosity(depthSample.rgb);
 
     let blurRadius = computeBlurFactor(depth) * sampleBias;
+    let sceneDims = vec2f(textureDimensions(tex, 0));
 
     var color = vec4f(0.0);
     let GOLDEN: f32 = 2.399963;
@@ -114,20 +108,20 @@ fn applyFocusBlurAB(st: vec2f, uv: vec2f, resolution: vec2f) -> vec4f {
     for (var i: i32 = 0; i < 64; i = i + 1) {
         let r = sqrt(f32(i) / 64.0);
         let theta = f32(i) * GOLDEN;
-        let offset = vec2f(cos(theta), sin(theta)) * r * blurRadius / resolution;
-        color = color + textureSample(tex, samp, ((uv + offset) * fullResolution - tileOffset) / vec2f(textureDimensions(tex, 0)));
+        let offset = vec2f(cos(theta), sin(theta)) * r * blurRadius;
+        color = color + textureSample(tex, samp, (pos + offset) / sceneDims);
     }
 
     return color / 64.0;
 }
 
 // depthSource 1: tex = depth, inputTex = scene
-// st: tile-local depth UV; uv: global UV in the full image
-fn applyFocusBlurBA(st: vec2f, uv: vec2f, resolution: vec2f) -> vec4f {
+fn applyFocusBlurBA(pos: vec2f, st: vec2f) -> vec4f {
     let depthSample = textureSample(tex, samp, st);
     let depth = getLuminosity(depthSample.rgb);
 
     let blurRadius = computeBlurFactor(depth) * sampleBias;
+    let sceneDims = vec2f(textureDimensions(inputTex, 0));
 
     var color = vec4f(0.0);
     let GOLDEN: f32 = 2.399963;
@@ -135,8 +129,8 @@ fn applyFocusBlurBA(st: vec2f, uv: vec2f, resolution: vec2f) -> vec4f {
     for (var i: i32 = 0; i < 64; i = i + 1) {
         let r = sqrt(f32(i) / 64.0);
         let theta = f32(i) * GOLDEN;
-        let offset = vec2f(cos(theta), sin(theta)) * r * blurRadius / resolution;
-        color = color + textureSample(inputTex, samp, ((uv + offset) * fullResolution - tileOffset) / vec2f(textureDimensions(inputTex, 0)));
+        let offset = vec2f(cos(theta), sin(theta)) * r * blurRadius;
+        color = color + textureSample(inputTex, samp, (pos + offset) / sceneDims);
     }
 
     return color / 64.0;
@@ -146,17 +140,15 @@ fn applyFocusBlurBA(st: vec2f, uv: vec2f, resolution: vec2f) -> vec4f {
 fn main(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let dims = vec2f(textureDimensions(inputTex, 0));
     let st = position.xy / dims;
-    let globalCoord = position.xy + tileOffset;
-    let uv = globalCoord / fullResolution;
 
     var color: vec4f;
 
     // depthSource: 0 = use inputTex (A) as depth map, blur tex (B)
     //              1 = use tex (B) as depth map, blur inputTex (A)
     if (depthSource == 0) {
-        color = applyFocusBlurAB(st, uv, dims);
+        color = applyFocusBlurAB(position.xy, st);
     } else {
-        color = applyFocusBlurBA(st, uv, dims);
+        color = applyFocusBlurBA(position.xy, st);
     }
 
     // Preserve maximum alpha from both sources
@@ -205,4 +197,4 @@ noise(seed: 2, ridges: true)
 
 render(o1)
 \`\`\`
-`;if(n&&Object.keys(i).length>0){n.shaders||(n.shaders={});for(let[r,t]of Object.entries(i))n.shaders[r]={...t}}n&&s&&(n.help=s);var c="mixer/focusBlur",p="mixer",d="focusBlur",m=n;export{m as default,c as effectId,d as effectName,s as help,p as namespace};
+`;if(n&&Object.keys(i).length>0){n.shaders||(n.shaders={});for(let[r,t]of Object.entries(i))n.shaders[r]={...t}}n&&s&&(n.help=s);var p="mixer/focusBlur",f="mixer",d="focusBlur",m=n;export{m as default,p as effectId,d as effectName,s as help,f as namespace};

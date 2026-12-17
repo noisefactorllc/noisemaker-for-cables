@@ -1,5 +1,5 @@
 /* filter/strokes */
-var r=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var t=new r({name:"Strokes",namespace:"filter",func:"strokes",description:"Directional brush-mark engine with angled, sprayed, dark, sumi-e, and smudge modes",tags:["blur","edges","artist"],globals:{mode:{type:"int",default:0,define:"MODE",choices:{angled:0,sprayed:1,dark:2,sumiE:3,smudge:4},ui:{label:"mode",control:"dropdown"}},length:{type:"float",default:40,uniform:"strokeLength",min:0,max:100,ui:{label:"length",control:"slider"}},balance:{type:"float",default:50,uniform:"balance",min:0,max:100,ui:{label:"balance",control:"slider",enabledBy:{param:"mode",in:[0,2]}}},intensity:{type:"float",default:50,uniform:"intensity",min:0,max:100,ui:{label:"intensity",control:"slider",enabledBy:{param:"mode",in:[1,2,3]}}},sharpness:{type:"float",default:30,uniform:"sharpness",min:0,max:100,ui:{label:"sharpness",control:"slider"}}},passes:[{name:"smear",program:"stkSmear",inputs:{inputTex:"inputTex"},uniforms:{strokeLength:"strokeLength",balance:"balance",intensity:"intensity"},outputs:{fragColor:"_stkTmp"}},{name:"post",program:"stkPost",inputs:{inputTex:"inputTex",smearTex:"_stkTmp"},uniforms:{sharpness:"sharpness"},outputs:{fragColor:"outputTex"}}],textures:{_stkTmp:{width:"input",height:"input",format:"rgba8unorm"}},tiling:"overlap",samplingRadius:24,loopLevel:"exact"});var i={stkPost:{glsl:`/*
+var r=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n=="object"?n:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(n){return this._configOnUpdate?this._configOnUpdate.call(this,n):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(n){return this._configAsyncInit?this._configAsyncInit.call(this,n):Promise.resolve()}};var t=new r({name:"Strokes",namespace:"filter",func:"strokes",includes:["shared/hash.glsl","shared/hash.wgsl"],description:"Directional brush-mark engine with angled, sprayed, dark, sumi-e, and smudge modes",tags:["blur","edges","artist"],globals:{mode:{type:"int",default:0,define:"MODE",choices:{angled:0,sprayed:1,dark:2,sumiE:3,smudge:4},ui:{label:"mode",control:"dropdown"}},length:{type:"float",default:40,uniform:"strokeLength",min:0,max:100,ui:{label:"length",control:"slider"}},balance:{type:"float",default:50,uniform:"balance",min:0,max:100,ui:{label:"balance",control:"slider",enabledBy:{param:"mode",in:[0,2]}}},intensity:{type:"float",default:50,uniform:"intensity",min:0,max:100,ui:{label:"intensity",control:"slider",enabledBy:{param:"mode",in:[1,2,3]}}},sharpness:{type:"float",default:30,uniform:"sharpness",min:0,max:100,ui:{label:"sharpness",control:"slider"}}},passes:[{name:"smear",program:"stkSmear",inputs:{inputTex:"inputTex"},uniforms:{strokeLength:"strokeLength",balance:"balance",intensity:"intensity"},outputs:{fragColor:"_stkTmp"}},{name:"post",program:"stkPost",inputs:{inputTex:"inputTex",smearTex:"_stkTmp"},uniforms:{sharpness:"sharpness"},outputs:{fragColor:"outputTex"}}],textures:{_stkTmp:{width:"input",height:"input",format:"rgba8unorm"}},tiling:"overlap",samplingRadius:24,loopLevel:"exact"});var i={stkPost:{glsl:`/*
  * Strokes - stkPost pass: unsharp-sharpens the smeared result from
  * stkSmear (see glsl/stkSmear.glsl) by \`sharpness\`, using a 3x3 tent blur
  * as the unsharp mask's low-pass reference (same shape as
@@ -149,6 +149,75 @@ fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
 precision highp float;
 #endif
 
+// Bit-exact 32-bit unsigned integer hash, random, and lattice helpers (GLSL ES 3.00).
+// Shared module shared/hash.glsl. Contains no version directive.
+
+uint nm_hash_u32(uint u) {
+    uint state = u * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+uint nm_hash_uvec2(uvec2 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y));
+}
+
+uint nm_hash_uvec3(uvec3 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z)));
+}
+
+uint nm_hash_uvec4(uvec4 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z ^ nm_hash_u32(v.w))));
+}
+
+uvec3 nm_pcg3d(uvec3 v) {
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> 16u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return v;
+}
+
+float nm_hash_to_unorm(uint h) {
+    return float(h >> 8u) * (1.0 / 16777216.0);
+}
+
+uint nm_seed_u32(int seed) {
+    return uint(seed);
+}
+
+uint nm_rand_u32(uint seed, uint index) {
+    return nm_hash_uvec2(uvec2(seed, index));
+}
+
+float nm_rand_f32(uint seed, uint index) {
+    return nm_hash_to_unorm(nm_rand_u32(seed, index));
+}
+
+int nm_lattice_i32(float x) {
+    return int(floor(x));
+}
+
+ivec2 nm_lattice_ivec2(vec2 p) {
+    return ivec2(floor(p));
+}
+
+ivec3 nm_lattice_ivec3(vec3 p) {
+    return ivec3(floor(p));
+}
+
+uint nm_cell_hash2(ivec2 cell, uint seed) {
+    return nm_hash_uvec3(uvec3(uint(cell.x), uint(cell.y), seed));
+}
+
+uint nm_cell_hash3(ivec3 cell, uint seed) {
+    return nm_hash_uvec4(uvec4(uint(cell.x), uint(cell.y), uint(cell.z), seed));
+}
+
 uniform sampler2D inputTex;
 uniform vec2 resolution;
 uniform vec2 tileOffset;
@@ -160,24 +229,33 @@ out vec4 fragColor;
 
 const int MAX_TAPS = 24;
 
-// hash - hash / jitter.
-float hash12(vec2 p) {
-    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-    p3 += dot(p3, p3.yzx + 33.33);
-    return fract((p3.x + p3.y) * p3.z);
+// Salted lattice hashes: PCG3D over the integer cell with a per-tap salt
+// folded in as exact f32 bits, so WebGL2 and WebGPU agree bit-for-bit; the
+// fold keeps negative cells unique.
+float hash12(ivec2 cell, uint salt) {
+    uvec3 folded = uvec3(
+        uint(abs(cell.x)) * 2u + uint(cell.x < 0),
+        uint(abs(cell.y)) * 2u + uint(cell.y < 0),
+        salt
+    );
+    return nm_hash_to_unorm(nm_pcg3d(folded).x);
 }
 
 float valueNoise2(vec2 p) {
-    vec2 i = floor(p);
+    ivec2 i = ivec2(floor(p));
     vec2 f = fract(p);
     vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x),
-               mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0)), u.x), u.y);
+    return mix(mix(hash12(i, 0u), hash12(i + ivec2(1, 0), 0u), u.x),
+               mix(hash12(i + ivec2(0, 1), 0u), hash12(i + ivec2(1, 1), 0u), u.x), u.y);
 }
-vec2 hash22(vec2 p) {
-    vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
-    p3 += dot(p3, p3.yzx + 33.33);
-    return fract((p3.xx + p3.yz) * p3.zy);
+vec2 hash22(ivec2 cell, uint salt) {
+    uvec3 folded = uvec3(
+        uint(abs(cell.x)) * 2u + uint(cell.x < 0),
+        uint(abs(cell.y)) * 2u + uint(cell.y < 0),
+        salt
+    );
+    uvec3 hashed = nm_pcg3d(folded);
+    return vec2(nm_hash_to_unorm(hashed.y), nm_hash_to_unorm(hashed.z));
 }
 
 // luminance - luminance.
@@ -234,16 +312,16 @@ vec4 brushStrokeField(vec2 uv, vec2 gc, vec2 dirUnit, float runBase) {
     for (int cy = -1; cy <= 1; cy++) {
         for (int cx = -1; cx <= 1; cx++) {
             vec2 cell = baseCell + vec2(float(cx), float(cy));
-            vec2 jitter = hash22(cell + 17.3) - 0.5;
+            vec2 jitter = hash22(ivec2(cell), floatBitsToUint(17.3)) - 0.5;
             vec2 center = (cell + 0.5 + jitter * vec2(0.56, 0.40)) * spacing;
             vec2 delta = oriented - center;
-            float angle = (hash12(cell + 29.1) - 0.5) * 0.34;
+            float angle = (hash12(ivec2(cell), floatBitsToUint(29.1)) - 0.5) * 0.34;
             float co = cos(angle);
             float si = sin(angle);
             vec2 local = vec2(co * delta.x + si * delta.y,
                               -si * delta.x + co * delta.y);
-            float halfLength = runBase * (0.35 + 0.18 * hash12(cell + 43.7));
-            float halfWidth = 1.4 + 1.2 * hash12(cell + 71.9);
+            float halfLength = runBase * (0.35 + 0.18 * hash12(ivec2(cell), floatBitsToUint(43.7)));
+            float halfWidth = 1.4 + 1.2 * hash12(ivec2(cell), floatBitsToUint(71.9));
             float capsule = length(vec2(max(abs(local.x) - halfLength, 0.0), local.y)) - halfWidth;
             // Capsule distance is measured in output pixels. A fixed pixel-space
             // transition avoids derivative spikes when the 3x3 candidate
@@ -251,7 +329,7 @@ vec4 brushStrokeField(vec2 uv, vec2 gc, vec2 dirUnit, float runBase) {
             float aa = 1.35;
             float body = 1.0 - smoothstep(-aa, aa, capsule);
             float bristle = 0.78 + 0.22 * (0.5 + 0.5 *
-                sin(local.y * 5.2 + hash12(cell + 97.3) * 6.2831853));
+                sin(local.y * 5.2 + hash12(ivec2(cell), floatBitsToUint(97.3)) * 6.2831853));
             float mark = body * bristle;
             vec2 centerGlobal = dirUnit * center.x + across * center.y;
             vec2 centerUV = uv + (centerGlobal - gc) / resolution;
@@ -266,11 +344,12 @@ vec4 brushStrokeField(vec2 uv, vec2 gc, vec2 dirUnit, float runBase) {
     return vec4(pigment, clamp(field, 0.0, 1.0));
 }
 
-vec2 sprayJitter(vec2 gc, float tap) {
-    vec2 p = gc / 7.0;
+vec2 sprayJitter(ivec2 cell, int tap) {
+    vec2 p = vec2(cell) / 7.0;
+    float ft = float(tap);
     return vec2(
-        valueNoise2(p + vec2(tap * 0.73, 7.0)),
-        valueNoise2(p + vec2(11.0, tap * 0.79) + 37.1)
+        valueNoise2(p + vec2(ft * 0.73, 7.0)),
+        valueNoise2(p + vec2(11.0, ft * 0.79) + 37.1)
     ) - 0.5;
 }
 
@@ -323,8 +402,8 @@ vec4 smear(vec2 uv, vec2 gc, vec2 dirUnit, float L, float jitterPx) {
         vec2 jp = vec2(0.0);
         vec2 jn = vec2(0.0);
         if (jitterPx > 0.0) {
-            jp = sprayJitter(gc, fi) * jitterPx;
-            jn = sprayJitter(gc + 31.7, -fi) * jitterPx;
+            jp = sprayJitter(ivec2(floor(gc)), i) * jitterPx;
+            jn = sprayJitter(ivec2(floor(gc + 31.7)), -i) * jitterPx;
         }
         vec2 sampP = uv + (dirUnit * fi) * px + jp * px;
         vec2 sampN = uv - (dirUnit * fi) * px + jn * px;
@@ -431,6 +510,75 @@ void main() {
  * header for the on-screen-governs note on the two fixed diagonal fields.
  */
 
+// Bit-exact 32-bit unsigned integer hash, random, and lattice helpers (WGSL).
+// Shared module shared/hash.wgsl. Contains no enable or requires directive.
+
+fn nm_hash_u32(u: u32) -> u32 {
+    let state: u32 = u * 747796405u + 2891336453u;
+    let word: u32 = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+fn nm_hash_uvec2(v: vec2<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y));
+}
+
+fn nm_hash_uvec3(v: vec3<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z)));
+}
+
+fn nm_hash_uvec4(v: vec4<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z ^ nm_hash_u32(v.w))));
+}
+
+fn nm_pcg3d(v_in: vec3<u32>) -> vec3<u32> {
+    var v: vec3<u32> = v_in * 1664525u + 1013904223u;
+    v.x = v.x + v.y * v.z;
+    v.y = v.y + v.z * v.x;
+    v.z = v.z + v.x * v.y;
+    v = v ^ (v >> vec3<u32>(16u));
+    v.x = v.x + v.y * v.z;
+    v.y = v.y + v.z * v.x;
+    v.z = v.z + v.x * v.y;
+    return v;
+}
+
+fn nm_hash_to_unorm(h: u32) -> f32 {
+    return f32(h >> 8u) * (1.0 / 16777216.0);
+}
+
+fn nm_seed_u32(seed: i32) -> u32 {
+    return bitcast<u32>(seed);
+}
+
+fn nm_rand_u32(seed: u32, index: u32) -> u32 {
+    return nm_hash_uvec2(vec2<u32>(seed, index));
+}
+
+fn nm_rand_f32(seed: u32, index: u32) -> f32 {
+    return nm_hash_to_unorm(nm_rand_u32(seed, index));
+}
+
+fn nm_lattice_i32(x: f32) -> i32 {
+    return i32(floor(x));
+}
+
+fn nm_lattice_ivec2(p: vec2<f32>) -> vec2<i32> {
+    return vec2<i32>(floor(p));
+}
+
+fn nm_lattice_ivec3(p: vec3<f32>) -> vec3<i32> {
+    return vec3<i32>(floor(p));
+}
+
+fn nm_cell_hash2(cell: vec2<i32>, seed: u32) -> u32 {
+    return nm_hash_uvec3(vec3<u32>(bitcast<u32>(cell.x), bitcast<u32>(cell.y), seed));
+}
+
+fn nm_cell_hash3(cell: vec3<i32>, seed: u32) -> u32 {
+    return nm_hash_uvec4(vec4<u32>(bitcast<u32>(cell.x), bitcast<u32>(cell.y), bitcast<u32>(cell.z), seed));
+}
+
 struct Uniforms {
     strokeLength: f32,
     balance: f32,
@@ -444,24 +592,40 @@ struct Uniforms {
 
 const MAX_TAPS: i32 = 24;
 
-fn hash12(p: vec2<f32>) -> f32 {
-    var p3 = fract(vec3<f32>(p.xyx) * 0.1031);
-    p3 = p3 + dot(p3, p3.yzx + vec3<f32>(33.33));
-    return fract((p3.x + p3.y) * p3.z);
+// Salted lattice hashes: PCG3D over the integer cell with a per-tap salt
+// folded in as exact f32 bits, so WebGL2 and WebGPU agree bit-for-bit; the
+// fold keeps negative cells unique.
+const SALT_JITTER: f32 = 17.3;
+const SALT_ANGLE: f32 = 29.1;
+const SALT_LENGTH: f32 = 43.7;
+const SALT_WIDTH: f32 = 71.9;
+const SALT_BRISTLE: f32 = 97.3;
+
+fn hash12(cell: vec2<i32>, salt: u32) -> f32 {
+    let folded = vec3<u32>(
+        u32(abs(cell.x)) * 2u + select(0u, 1u, cell.x < 0),
+        u32(abs(cell.y)) * 2u + select(0u, 1u, cell.y < 0),
+        salt
+    );
+    return nm_hash_to_unorm(nm_pcg3d(folded).x);
 }
 
 fn valueNoise2(p: vec2<f32>) -> f32 {
-    let i = floor(p);
+    let i = vec2<i32>(floor(p));
     let f = fract(p);
     let u = f * f * (vec2<f32>(3.0) - 2.0 * f);
-    return mix(mix(hash12(i), hash12(i + vec2<f32>(1.0, 0.0)), u.x),
-               mix(hash12(i + vec2<f32>(0.0, 1.0)), hash12(i + vec2<f32>(1.0)), u.x), u.y);
+    return mix(mix(hash12(i, 0u), hash12(i + vec2<i32>(1, 0), 0u), u.x),
+               mix(hash12(i + vec2<i32>(0, 1), 0u), hash12(i + vec2<i32>(1, 1), 0u), u.x), u.y);
 }
 
-fn hash22(p: vec2<f32>) -> vec2<f32> {
-    var p3 = fract(vec3<f32>(p.xyx) * vec3<f32>(0.1031, 0.1030, 0.0973));
-    p3 = p3 + dot(p3, p3.yzx + vec3<f32>(33.33));
-    return fract((p3.xx + p3.yz) * p3.zy);
+fn hash22(cell: vec2<i32>, salt: u32) -> vec2<f32> {
+    let folded = vec3<u32>(
+        u32(abs(cell.x)) * 2u + select(0u, 1u, cell.x < 0),
+        u32(abs(cell.y)) * 2u + select(0u, 1u, cell.y < 0),
+        salt
+    );
+    let hashed = nm_pcg3d(folded);
+    return vec2<f32>(nm_hash_to_unorm(hashed.y), nm_hash_to_unorm(hashed.z));
 }
 
 fn lum(c: vec3<f32>) -> f32 {
@@ -519,22 +683,22 @@ fn brushStrokeField(uv: vec2<f32>, gc: vec2<f32>, dirUnit: vec2<f32>, runBase: f
     for (var cy: i32 = -1; cy <= 1; cy++) {
         for (var cx: i32 = -1; cx <= 1; cx++) {
             let cell = baseCell + vec2<f32>(f32(cx), f32(cy));
-            let jitter = hash22(cell + vec2<f32>(17.3)) - vec2<f32>(0.5);
+            let jitter = hash22(vec2<i32>(cell), bitcast<u32>(SALT_JITTER)) - vec2<f32>(0.5);
             let center = (cell + vec2<f32>(0.5) + jitter * vec2<f32>(0.56, 0.40)) * spacing;
             let delta = oriented - center;
-            let angle = (hash12(cell + vec2<f32>(29.1)) - 0.5) * 0.34;
+            let angle = (hash12(vec2<i32>(cell), bitcast<u32>(SALT_ANGLE)) - 0.5) * 0.34;
             let co = cos(angle);
             let si = sin(angle);
             let local = vec2<f32>(co * delta.x + si * delta.y,
                                   -si * delta.x + co * delta.y);
-            let halfLength = runBase * (0.35 + 0.18 * hash12(cell + vec2<f32>(43.7)));
-            let halfWidth = 1.4 + 1.2 * hash12(cell + vec2<f32>(71.9));
+            let halfLength = runBase * (0.35 + 0.18 * hash12(vec2<i32>(cell), bitcast<u32>(SALT_LENGTH)));
+            let halfWidth = 1.4 + 1.2 * hash12(vec2<i32>(cell), bitcast<u32>(SALT_WIDTH));
             let capsule = length(vec2<f32>(max(abs(local.x) - halfLength, 0.0), local.y)) - halfWidth;
             // Pixel-space analytic AA remains stable when baseCell changes.
             let aa = 1.35;
             let body = 1.0 - smoothstep(-aa, aa, capsule);
             let bristle = 0.78 + 0.22 * (0.5 + 0.5 *
-                sin(local.y * 5.2 + hash12(cell + vec2<f32>(97.3)) * 6.2831853));
+                sin(local.y * 5.2 + hash12(vec2<i32>(cell), bitcast<u32>(SALT_BRISTLE)) * 6.2831853));
             let mark = body * bristle;
             let centerGlobal = dirUnit * center.x + across * center.y;
             let centerUV = uv + (centerGlobal - gc) / vec2<f32>(textureDimensions(inputTex));
@@ -550,11 +714,12 @@ fn brushStrokeField(uv: vec2<f32>, gc: vec2<f32>, dirUnit: vec2<f32>, runBase: f
     return vec4<f32>(pigment, clamp(field, 0.0, 1.0));
 }
 
-fn sprayJitter(gc: vec2<f32>, tap: f32) -> vec2<f32> {
-    let p = gc / 7.0;
+fn sprayJitter(cell: vec2<i32>, tap: i32) -> vec2<f32> {
+    let p = vec2<f32>(cell) / 7.0;
+    let ft = f32(tap);
     return vec2<f32>(
-        valueNoise2(p + vec2<f32>(tap * 0.73, 7.0)),
-        valueNoise2(p + vec2<f32>(11.0, tap * 0.79) + vec2<f32>(37.1)),
+        valueNoise2(p + vec2<f32>(ft * 0.73, 7.0)),
+        valueNoise2(p + vec2<f32>(11.0, ft * 0.79) + vec2<f32>(37.1)),
     ) - vec2<f32>(0.5);
 }
 
@@ -609,8 +774,8 @@ fn smear(uv: vec2<f32>, gc: vec2<f32>, dirUnit: vec2<f32>, L: f32, jitterPx: f32
         var jp = vec2<f32>(0.0);
         var jn = vec2<f32>(0.0);
         if (jitterPx > 0.0) {
-            jp = sprayJitter(gc, fi) * jitterPx;
-            jn = sprayJitter(gc + vec2<f32>(31.7), -fi) * jitterPx;
+            jp = sprayJitter(vec2<i32>(floor(gc)), i) * jitterPx;
+            jn = sprayJitter(vec2<i32>(floor(gc + vec2<f32>(31.7))), -i) * jitterPx;
         }
         let sampP = uv + (dirUnit * fi) * px + jp * px;
         let sampN = uv - (dirUnit * fi) * px + jn * px;
@@ -739,4 +904,4 @@ noise(seed: 1, ridges: true)
 
 render(o0)
 \`\`\`
-`;if(t&&Object.keys(i).length>0){t.shaders||(t.shaders={});for(let[a,n]of Object.entries(i))t.shaders[a]={...n}}t&&s&&(t.help=s);var d="filter/strokes",p="filter",f="strokes",m=t;export{m as default,d as effectId,f as effectName,s as help,p as namespace};
+`;if(t&&Object.keys(i).length>0){t.shaders||(t.shaders={});for(let[a,n]of Object.entries(i))t.shaders[a]={...n}}t&&s&&(t.help=s);var d="filter/strokes",m="filter",f="strokes",p=t;export{p as default,d as effectId,f as effectName,s as help,m as namespace};
