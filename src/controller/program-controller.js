@@ -276,6 +276,181 @@ function cancelPipelineAsyncWork(pipeline) {
   if (typeof timers.clear === 'function') timers.clear()
 }
 
+function collectGraphStateKeys(graph) {
+  const keys = new Set()
+  for (const step of Object.values(graph?.stepStateKeys ?? {})) {
+    for (const key of Object.values(step?.state ?? {})) {
+      if (typeof key === 'string') keys.add(key)
+    }
+  }
+  for (const element of Object.values(graph?.elementKeys ?? {})) {
+    for (const key of Object.values(element?.state ?? {})) {
+      if (typeof key === 'string') keys.add(key)
+    }
+  }
+  for (const step of graph?.mediaSteps ?? []) {
+    if (typeof step?.textureId === 'string') keys.add(step.textureId)
+  }
+  return keys
+}
+
+function resolveGlobalSurfaceName(pipeline, key) {
+  return typeof pipeline?.parseGlobalName === 'function'
+    ? pipeline.parseGlobalName(key)
+    : key.slice('global_'.length)
+}
+
+function isOwnedOrUnmarkedTexture(backend, texId) {
+  const ownership = backend?.textureOwnership?.get?.(texId)
+  return ownership !== 'external' && ownership !== 'default'
+}
+
+function copyTextureAcrossBackends(fromBackend, srcId, toBackend, dstId) {
+  if (typeof toBackend?.copyTexture !== 'function') return false
+  if (!isOwnedOrUnmarkedTexture(fromBackend, srcId) || !isOwnedOrUnmarkedTexture(toBackend, dstId)) {
+    return false
+  }
+  const srcRecord = fromBackend.textures?.get?.(srcId)
+  const dstRecord = toBackend.textures?.get?.(dstId)
+  if (!srcRecord || !dstRecord) return false
+  if (
+    srcRecord.format !== dstRecord.format ||
+    srcRecord.depth > 1 ||
+    dstRecord.depth > 1 ||
+    srcRecord.is3D ||
+    dstRecord.is3D
+  ) {
+    return false
+  }
+  if (srcRecord.handle !== undefined && srcRecord.handle === dstRecord.handle) return true
+  let tempId = `__cables_state_src_${srcId}`
+  while (toBackend.textures.has(tempId)) tempId += '_'
+  toBackend.textures.set(tempId, srcRecord)
+  try {
+    toBackend.copyTexture(tempId, dstId)
+    return true
+  } finally {
+    toBackend.textures.delete(tempId)
+  }
+}
+
+function detachBackendTextureHandle(backend, texId, handle) {
+  backend.textures.delete(texId)
+  backend.textureOwnership?.delete?.(texId)
+  backend.textureKinds?.delete?.(texId)
+  backend._pendingTextureCleanup?.delete?.(texId)
+  if (backend.presentedTextureId === texId) backend.presentedTextureId = undefined
+  if (handle === undefined || handle === null) return
+  for (const [otherId, otherRecord] of [...backend.textures.entries()]) {
+    if (otherRecord?.handle !== handle) continue
+    backend.textures.delete(otherId)
+    backend.textureOwnership?.delete?.(otherId)
+    backend.textureKinds?.delete?.(otherId)
+    backend._pendingTextureCleanup?.delete?.(otherId)
+    if (backend.presentedTextureId === otherId) backend.presentedTextureId = undefined
+  }
+}
+
+function transferBackendTexture(fromBackend, toBackend, texId) {
+  if (!(fromBackend?.textures instanceof Map) || !(toBackend?.textures instanceof Map)) return false
+  if (toBackend.textures.has(texId)) return false
+  const record = fromBackend.textures.get(texId)
+  if (!record) return false
+  const ownership = fromBackend.textureOwnership?.get?.(texId)
+  const kind = fromBackend.textureKinds?.get?.(texId)
+  const pendingCleanup = fromBackend._pendingTextureCleanup?.has?.(texId) ?? false
+  detachBackendTextureHandle(fromBackend, texId, record.handle)
+  toBackend.textures.set(texId, record)
+  if (toBackend.textureOwnership instanceof Map) {
+    toBackend.textureOwnership.set(texId, ownership ?? 'owned')
+  }
+  if (kind !== undefined && toBackend.textureKinds instanceof Map) {
+    toBackend.textureKinds.set(texId, kind)
+  }
+  if (pendingCleanup && toBackend._pendingTextureCleanup instanceof Set) {
+    toBackend._pendingTextureCleanup.add(texId)
+  }
+  return true
+}
+
+function copySameKeyLiveState(previous, candidate) {
+  if (!candidate.preserveState || !previous) return
+  const prevPipeline = previous.pipeline
+  const nextPipeline = candidate.pipeline
+  const prevBackend = previous.backend
+  const nextBackend = candidate.backend
+  if (!(prevBackend?.textures instanceof Map) || !(nextBackend?.textures instanceof Map)) return
+
+  const previousStateKeys = collectGraphStateKeys(previous.graph)
+  for (const key of previousStateKeys) {
+    if (key.startsWith('global_')) {
+      const surfaceName = resolveGlobalSurfaceName(nextPipeline, key)
+      const prevSurface = prevPipeline?.surfaces?.get?.(surfaceName)
+      const nextSurface = nextPipeline?.surfaces?.get?.(surfaceName)
+      if (!prevSurface?.read || !prevSurface?.write || !nextSurface?.read || !nextSurface?.write) {
+        continue
+      }
+      copyTextureAcrossBackends(prevBackend, prevSurface.read, nextBackend, nextSurface.read)
+      copyTextureAcrossBackends(prevBackend, prevSurface.write, nextBackend, nextSurface.write)
+      continue
+    }
+    if (prevBackend.textures.has(key) && nextBackend.textures.has(key)) {
+      copyTextureAcrossBackends(prevBackend, key, nextBackend, key)
+    }
+  }
+}
+
+function transferRenameLiveState(previous, candidate) {
+  if (!candidate.preserveState || !previous) return
+  const prevPipeline = previous.pipeline
+  const nextPipeline = candidate.pipeline
+  const prevBackend = previous.backend
+  const nextBackend = candidate.backend
+  if (!prevPipeline || !nextPipeline) return
+
+  if ('previousStepStateKeys' in nextPipeline || previous.graph?.stepStateKeys) {
+    nextPipeline.previousStepStateKeys = previous.graph?.stepStateKeys ?? null
+  }
+  if (!(prevBackend?.textures instanceof Map) || !(nextBackend?.textures instanceof Map)) return
+  if (typeof nextPipeline.isRenameOf !== 'function') return
+
+  const currentKeys = Object.values(candidate.graph?.elementKeys ?? {})
+    .flatMap((element) => Object.values(element?.state ?? {}))
+  if (currentKeys.length === 0) return
+
+  const previousStateKeys = collectGraphStateKeys(previous.graph)
+  for (const key of previousStateKeys) {
+    if (!currentKeys.some((target) => nextPipeline.isRenameOf(key, target))) continue
+
+    if (key.startsWith('global_')) {
+      const surfaceName = resolveGlobalSurfaceName(nextPipeline, key)
+      if (!surfaceName || nextPipeline.surfaces?.has?.(surfaceName)) continue
+      const prevSurface = prevPipeline.surfaces?.get?.(surfaceName)
+      if (!prevSurface?.read || !prevSurface?.write) continue
+      if (
+        nextBackend.textures.has(prevSurface.read) ||
+        nextBackend.textures.has(prevSurface.write) ||
+        !prevBackend.textures.has(prevSurface.read) ||
+        !prevBackend.textures.has(prevSurface.write)
+      ) {
+        continue
+      }
+      transferBackendTexture(prevBackend, nextBackend, prevSurface.read)
+      transferBackendTexture(prevBackend, nextBackend, prevSurface.write)
+      nextPipeline.surfaces?.set?.(surfaceName, { ...prevSurface })
+      continue
+    }
+
+    if (nextBackend.textures.has(key) || !prevBackend.textures.has(key)) continue
+    if (transferBackendTexture(prevBackend, nextBackend, key)) {
+      if (!(nextPipeline._renameStateTextureIds instanceof Set)) {
+        nextPipeline._renameStateTextureIds = new Set()
+      }
+      nextPipeline._renameStateTextureIds.add(key)
+    }
+  }
+}
+
 async function defaultEngineLoader() {
   const engine = await import('../runtime/engine.js')
   return engine.loadEngine()
@@ -655,6 +830,8 @@ export function createProgramController({
         const texture = copier.resize(candidate.size.width, candidate.size.height)
         const previous = activeCandidate
 
+        if (previous) copySameKeyLiveState(previous, candidate)
+
         activeCandidate = candidate
         candidate.promoted = true
         inFlightCandidates.delete(candidate)
@@ -672,6 +849,7 @@ export function createProgramController({
         promoted = true
 
         if (previous) {
+          transferRenameLiveState(previous, candidate)
           previous.disposed = true
           cancelPipelineAsyncWork(previous.pipeline)
           try {
@@ -694,7 +872,7 @@ export function createProgramController({
     return true
   }
 
-  async function buildGeneration(dsl, requestedSize, generation, epoch) {
+  async function buildGeneration(dsl, requestedSize, generation, epoch, { preserveState = false } = {}) {
     let candidate = null
     let phase = 'load'
     try {
@@ -726,6 +904,7 @@ export function createProgramController({
         graph,
         pipeline: null,
         pipelineDisposeAttempted: false,
+        preserveState,
         promoted: false,
         size: null,
       }
@@ -770,10 +949,10 @@ export function createProgramController({
     }
   }
 
-  function startBuild(dsl, requestedSize, generation = state.generation) {
+  function startBuild(dsl, requestedSize, generation = state.generation, options = {}) {
     const epoch = state.contextEpoch
     publish({ build: 'loading' })
-    return buildGeneration(dsl, copySize(requestedSize), generation, epoch)
+    return buildGeneration(dsl, copySize(requestedSize), generation, epoch, options)
   }
 
   function configure({ dsl, size } = {}) {
@@ -790,7 +969,7 @@ export function createProgramController({
     if (state.lifecycle !== 'active') return Promise.resolve(publish())
     const targetDsl = dsl ?? state.activeDsl ?? state.desiredDsl
     if (targetDsl === null) return Promise.resolve(publish({ build: 'idle' }))
-    return startBuild(targetDsl, requestedSize)
+    return startBuild(targetDsl, requestedSize, state.generation, { preserveState: true })
   }
 
   function rebuildActiveProgram() {
@@ -798,7 +977,7 @@ export function createProgramController({
     const dsl = state.activeDsl ?? lastGoodDsl
     if (dsl === null) return Promise.resolve(snapshot())
     state.generation += 1
-    return startBuild(dsl, state.requestedSize)
+    return startBuild(dsl, state.requestedSize, state.generation, { preserveState: false })
   }
 
   async function performRender(normalizedTime) {
@@ -1077,6 +1256,31 @@ export function createProgramController({
     return disposalPromise
   }
 
+  function moveState(fromKey, toKey) {
+    const candidate = activeCandidate
+    if (
+      state.lifecycle !== 'active' ||
+      !candidate ||
+      candidate.disposed ||
+      recoveryRequired ||
+      typeof fromKey !== 'string' ||
+      typeof toKey !== 'string' ||
+      fromKey === toKey ||
+      typeof candidate.pipeline?.moveState !== 'function'
+    ) {
+      return false
+    }
+    if (
+      typeof candidate.pipeline.isRenameOf === 'function' &&
+      !candidate.pipeline.isRenameOf(fromKey, toKey)
+    ) {
+      return false
+    }
+    return Boolean(
+      guardedNow(candidate.backend, () => candidate.pipeline.moveState(fromKey, toKey)),
+    )
+  }
+
   return {
     configure,
     dispose,
@@ -1089,7 +1293,7 @@ export function createProgramController({
       const elementState = keys[elementId]?.state
       return elementState && Object.hasOwn(elementState, name) ? elementState[name] : null
     },
-    moveState: (fromKey, toKey) => activeCandidate?.pipeline?.moveState?.(fromKey, toKey) ?? false,
+    moveState,
     render,
     reset: rebuildActiveProgram,
     setAudioState: (value) => setExternalInputState('audio', value),
