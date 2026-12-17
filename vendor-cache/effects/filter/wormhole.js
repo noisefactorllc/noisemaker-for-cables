@@ -176,11 +176,12 @@ void main() {
 
     // Branchless wrap modes (critical for vertex shader performance)
     if (wrap == 0) {
-        // Mirror
-        int mx = ((destX % (w * 2)) + w * 2) % (w * 2);
-        int my = ((destY % (h * 2)) + h * 2) % (h * 2);
-        destX = w - 1 - abs(mx - w + 1);
-        destY = h - 1 - abs(my - h + 1);
+        // Reflect at pixel edges, repeating each endpoint at the turn.
+        // Reflect negative indices before taking the remainder.
+        int mx = max(destX, -1 - destX) % (2 * w);
+        int my = max(destY, -1 - destY) % (2 * h);
+        destX = min(mx, 2 * w - 1 - mx);
+        destY = min(my, 2 * h - 1 - my);
     } else if (wrap == 2) {
         // Clamp
         destX = clamp(destX, 0, w - 1);
@@ -273,11 +274,12 @@ fn vertexMain(@builtin(vertex_index) vertexIndex: u32) -> VertexOutput {
 
     // Branchless wrap modes (critical for vertex shader performance)
     if (u.wrap == 0) {
-        // Mirror
-        let mx = ((destX % (w * 2)) + w * 2) % (w * 2);
-        let my = ((destY % (h * 2)) + h * 2) % (h * 2);
-        destX = w - 1 - abs(mx - w + 1);
-        destY = h - 1 - abs(my - h + 1);
+        // Reflect at pixel edges, repeating each endpoint at the turn.
+        // Reflect negative indices before taking the remainder.
+        let mx = max(destX, -1 - destX) % (2 * w);
+        let my = max(destY, -1 - destY) % (2 * h);
+        destX = min(mx, 2 * w - 1 - mx);
+        destY = min(my, 2 * h - 1 - my);
     } else if (u.wrap == 2) {
         // Clamp
         destX = clamp(destX, 0, w - 1);
@@ -336,4 +338,4 @@ noise(seed: 1, ridges: true)
 
 render(o0)
 \`\`\`
-`;if(t&&Object.keys(o).length>0){t.shaders||(t.shaders={});for(let[r,n]of Object.entries(o))t.shaders[r]={...n}}t&&a&&(t.help=a);var f="filter/wormhole",p="filter",m="wormhole",d=t;export{d as default,f as effectId,m as effectName,a as help,p as namespace};
+`;if(t&&Object.keys(o).length>0){t.shaders||(t.shaders={});for(let[r,n]of Object.entries(o))t.shaders[r]={...n}}t&&a&&(t.help=a);var f="filter/wormhole",m="filter",p="wormhole",d=t;export{d as default,f as effectId,p as effectName,a as help,m as namespace};

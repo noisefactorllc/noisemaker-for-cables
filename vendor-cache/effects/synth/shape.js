@@ -1,5 +1,5 @@
 /* synth/shape */
-var o=class{constructor(e={}){this.state={},this.uniforms={};let n=e&&typeof e=="object"?e:{};n.name&&(this.name=n.name),n.namespace&&(this.namespace=n.namespace),n.func&&(this.func=n.func),n.description&&(this.description=n.description),n.tags&&(this.tags=n.tags),n.globals&&(this.globals=n.globals),n.passes&&(this.passes=n.passes),n.textures&&(this.textures=n.textures),n.textures3d&&(this.textures3d=n.textures3d),n.shaders&&(this.shaders=n.shaders),n.externalTexture&&(this.externalTexture=n.externalTexture),n.externalMesh&&(this.externalMesh=n.externalMesh),n.builtinMeshes&&(this.builtinMeshes=n.builtinMeshes),n.outputTex&&(this.outputTex=n.outputTex),n.outputTex3d&&(this.outputTex3d=n.outputTex3d),n.outputGeo&&(this.outputGeo=n.outputGeo),n.outputXyz&&(this.outputXyz=n.outputXyz),n.outputVel&&(this.outputVel=n.outputVel),n.outputRgba&&(this.outputRgba=n.outputRgba),n.cooperatingGroups&&(this.cooperatingGroups=n.cooperatingGroups),n.uniformLayout&&(this.uniformLayout=n.uniformLayout),n.uniformLayouts&&(this.uniformLayouts=n.uniformLayouts),n.paramAliases&&(this.paramAliases=n.paramAliases),n.openCategories&&(this.openCategories=n.openCategories),n.defaultProgram&&(this.defaultProgram=n.defaultProgram),n.hidden&&(this.hidden=!0),n.deprecatedBy&&(this.deprecatedBy=n.deprecatedBy),n.tiling!==void 0&&(this.tiling=n.tiling),n.tilingReason!==void 0&&(this.tilingReason=n.tilingReason),n.samplingRadius!==void 0&&(this.samplingRadius=n.samplingRadius),n.loopLevel!==void 0&&(this.loopLevel=n.loopLevel),typeof n.starter=="boolean"&&Object.defineProperty(this,"starter",{value:n.starter,writable:!0,configurable:!0,enumerable:!1}),n.onInit&&(this._configOnInit=n.onInit),n.onUpdate&&(this._configOnUpdate=n.onUpdate),n.onDestroy&&(this._configOnDestroy=n.onDestroy),n.asyncInit&&(this._configAsyncInit=n.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var t=new o({name:"Shape",namespace:"synth",func:"shape",description:"Interference patterns from geometric shapes",tags:["geometric"],globals:{loopAOffset:{type:"int",default:40,define:"LOOP_A_OFFSET",choices:{"Shapes:":null,circle:10,triangle:20,diamond:30,square:40,pentagon:50,hexagon:60,heptagon:70,octagon:80,nonagon:90,decagon:100,hendecagon:110,dodecagon:120,"Directional:":null,horizontalScan:200,verticalScan:210,"Noise:":null,noiseConstant:300,noiseLinear:310,noiseHermite:320,noiseCatmullRom3x3:330,noiseCatmullRom4x4:340,noiseBSpline3x3:350,noiseBSpline4x4:360,noiseSimplex:370,noiseSine:380,"Misc:":null,rings:400,sine:410},displayOrder:["Shapes:","circle","triangle","diamond","square","pentagon","hexagon","heptagon","octagon","nonagon","decagon","hendecagon","dodecagon","Directional:","horizontalScan","verticalScan","Noise:","noiseConstant","noiseLinear","noiseHermite","noiseCatmullRom3x3","noiseCatmullRom4x4","noiseBSpline3x3","noiseBSpline4x4","noiseSimplex","noiseSine","Misc:","rings","sine"],ui:{label:"loop a",control:"dropdown"}},loopBOffset:{type:"int",default:30,define:"LOOP_B_OFFSET",choices:{"Shapes:":null,circle:10,triangle:20,diamond:30,square:40,pentagon:50,hexagon:60,heptagon:70,octagon:80,nonagon:90,decagon:100,hendecagon:110,dodecagon:120,"Directional:":null,horizontalScan:200,verticalScan:210,"Noise:":null,noiseConstant:300,noiseLinear:310,noiseHermite:320,noiseCatmullRom3x3:330,noiseCatmullRom4x4:340,noiseBSpline3x3:350,noiseBSpline4x4:360,noiseSimplex:370,noiseSine:380,"Misc:":null,rings:400,sine:410},displayOrder:["Shapes:","circle","triangle","diamond","square","pentagon","hexagon","heptagon","octagon","nonagon","decagon","hendecagon","dodecagon","Directional:","horizontalScan","verticalScan","Noise:","noiseConstant","noiseLinear","noiseHermite","noiseCatmullRom3x3","noiseCatmullRom4x4","noiseBSpline3x3","noiseBSpline4x4","noiseSimplex","noiseSine","Misc:","rings","sine"],ui:{label:"loop b",control:"dropdown"}},loopAScale:{type:"float",default:1,uniform:"loopAScale",min:1,max:100,ui:{label:"a scale",control:"slider"}},loopBScale:{type:"float",default:1,uniform:"loopBScale",min:1,max:100,ui:{label:"b scale",control:"slider"}},speedA:{type:"int",default:50,uniform:"speedA",min:-100,max:100,zero:0,ui:{label:"speed a",control:"slider"}},speedB:{type:"int",default:50,uniform:"speedB",min:-100,max:100,zero:0,ui:{label:"speed b",control:"slider"}},seed:{type:"int",default:1,uniform:"seed",min:1,max:100,ui:{label:"noise seed",control:"slider",category:"noise",enabledBy:{or:[{param:"loopAOffset",gte:300,lt:400},{param:"loopBOffset",gte:300,lt:400}]}}},wrap:{type:"boolean",default:!0,uniform:"wrap",ui:{label:"wrap",control:"checkbox",category:"noise",enabledBy:{or:[{param:"loopAOffset",gte:300,lt:370},{param:"loopBOffset",gte:300,lt:370}]}}}},passes:[{name:"render",program:"shape",inputs:{},outputs:{fragColor:"outputTex"}}],uniformLayout:{resolution:{slot:0,components:"xy"},time:{slot:0,components:"z"},seed:{slot:0,components:"w"},wrap:{slot:1,components:"x"},loopAScale:{slot:1,components:"w"},loopBScale:{slot:2,components:"x"},speedA:{slot:2,components:"y"},speedB:{slot:2,components:"z"},tileOffset:{slot:3,components:"xy"},fullResolution:{slot:3,components:"zw"}},tiling:"exact",loopLevel:"exact"});var a={shape:{glsl:`#version 300 es
+var o=class{constructor(e={}){this.state={},this.uniforms={};let n=e&&typeof e=="object"?e:{};n.name&&(this.name=n.name),n.namespace&&(this.namespace=n.namespace),n.func&&(this.func=n.func),n.description&&(this.description=n.description),n.tags&&(this.tags=n.tags),n.globals&&(this.globals=n.globals),n.passes&&(this.passes=n.passes),n.textures&&(this.textures=n.textures),n.textures3d&&(this.textures3d=n.textures3d),n.shaders&&(this.shaders=n.shaders),n.externalTexture&&(this.externalTexture=n.externalTexture),n.externalMesh&&(this.externalMesh=n.externalMesh),n.builtinMeshes&&(this.builtinMeshes=n.builtinMeshes),n.outputTex&&(this.outputTex=n.outputTex),n.outputTex3d&&(this.outputTex3d=n.outputTex3d),n.outputGeo&&(this.outputGeo=n.outputGeo),n.outputXyz&&(this.outputXyz=n.outputXyz),n.outputVel&&(this.outputVel=n.outputVel),n.outputRgba&&(this.outputRgba=n.outputRgba),n.cooperatingGroups&&(this.cooperatingGroups=n.cooperatingGroups),n.uniformLayout&&(this.uniformLayout=n.uniformLayout),n.uniformLayouts&&(this.uniformLayouts=n.uniformLayouts),n.paramAliases&&(this.paramAliases=n.paramAliases),n.openCategories&&(this.openCategories=n.openCategories),n.defaultProgram&&(this.defaultProgram=n.defaultProgram),n.hidden&&(this.hidden=!0),n.deprecatedBy&&(this.deprecatedBy=n.deprecatedBy),n.tiling!==void 0&&(this.tiling=n.tiling),n.tilingReason!==void 0&&(this.tilingReason=n.tilingReason),n.samplingRadius!==void 0&&(this.samplingRadius=n.samplingRadius),n.loopLevel!==void 0&&(this.loopLevel=n.loopLevel),typeof n.starter=="boolean"&&Object.defineProperty(this,"starter",{value:n.starter,writable:!0,configurable:!0,enumerable:!1}),n.onInit&&(this._configOnInit=n.onInit),n.onUpdate&&(this._configOnUpdate=n.onUpdate),n.onDestroy&&(this._configOnDestroy=n.onDestroy),n.asyncInit&&(this._configAsyncInit=n.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var t=new o({name:"Shape",namespace:"synth",func:"shape",includes:["shared/hash.glsl","shared/hash.wgsl"],description:"Interference patterns from geometric shapes",tags:["geometric"],globals:{loopAOffset:{type:"int",default:40,define:"LOOP_A_OFFSET",choices:{"Shapes:":null,circle:10,triangle:20,diamond:30,square:40,pentagon:50,hexagon:60,heptagon:70,octagon:80,nonagon:90,decagon:100,hendecagon:110,dodecagon:120,"Directional:":null,horizontalScan:200,verticalScan:210,"Noise:":null,noiseConstant:300,noiseLinear:310,noiseHermite:320,noiseCatmullRom3x3:330,noiseCatmullRom4x4:340,noiseBSpline3x3:350,noiseBSpline4x4:360,noiseSimplex:370,noiseSine:380,"Misc:":null,rings:400,sine:410},displayOrder:["Shapes:","circle","triangle","diamond","square","pentagon","hexagon","heptagon","octagon","nonagon","decagon","hendecagon","dodecagon","Directional:","horizontalScan","verticalScan","Noise:","noiseConstant","noiseLinear","noiseHermite","noiseCatmullRom3x3","noiseCatmullRom4x4","noiseBSpline3x3","noiseBSpline4x4","noiseSimplex","noiseSine","Misc:","rings","sine"],ui:{label:"loop a",control:"dropdown"}},loopBOffset:{type:"int",default:30,define:"LOOP_B_OFFSET",choices:{"Shapes:":null,circle:10,triangle:20,diamond:30,square:40,pentagon:50,hexagon:60,heptagon:70,octagon:80,nonagon:90,decagon:100,hendecagon:110,dodecagon:120,"Directional:":null,horizontalScan:200,verticalScan:210,"Noise:":null,noiseConstant:300,noiseLinear:310,noiseHermite:320,noiseCatmullRom3x3:330,noiseCatmullRom4x4:340,noiseBSpline3x3:350,noiseBSpline4x4:360,noiseSimplex:370,noiseSine:380,"Misc:":null,rings:400,sine:410},displayOrder:["Shapes:","circle","triangle","diamond","square","pentagon","hexagon","heptagon","octagon","nonagon","decagon","hendecagon","dodecagon","Directional:","horizontalScan","verticalScan","Noise:","noiseConstant","noiseLinear","noiseHermite","noiseCatmullRom3x3","noiseCatmullRom4x4","noiseBSpline3x3","noiseBSpline4x4","noiseSimplex","noiseSine","Misc:","rings","sine"],ui:{label:"loop b",control:"dropdown"}},loopAScale:{type:"float",default:1,uniform:"loopAScale",min:1,max:100,ui:{label:"a scale",control:"slider"}},loopBScale:{type:"float",default:1,uniform:"loopBScale",min:1,max:100,ui:{label:"b scale",control:"slider"}},speedA:{type:"int",default:50,uniform:"speedA",min:-100,max:100,zero:0,ui:{label:"speed a",control:"slider"}},speedB:{type:"int",default:50,uniform:"speedB",min:-100,max:100,zero:0,ui:{label:"speed b",control:"slider"}},seed:{type:"int",default:1,uniform:"seed",min:1,max:100,ui:{label:"noise seed",control:"slider",category:"noise",enabledBy:{or:[{param:"loopAOffset",gte:300,lt:400},{param:"loopBOffset",gte:300,lt:400}]}}},wrap:{type:"boolean",default:!0,uniform:"wrap",ui:{label:"wrap",control:"checkbox",category:"noise",enabledBy:{or:[{param:"loopAOffset",gte:300,lt:370},{param:"loopBOffset",gte:300,lt:370}]}}}},passes:[{name:"render",program:"shape",inputs:{},outputs:{fragColor:"outputTex"}}],uniformLayout:{resolution:{slot:0,components:"xy"},time:{slot:0,components:"z"},seed:{slot:0,components:"w"},wrap:{slot:1,components:"x"},loopAScale:{slot:1,components:"w"},loopBScale:{slot:2,components:"x"},speedA:{slot:2,components:"y"},speedB:{slot:2,components:"z"},tileOffset:{slot:3,components:"xy"},fullResolution:{slot:3,components:"zw"}},tiling:"exact",loopLevel:"exact"});var a={shape:{glsl:`#version 300 es
 
 /*
  * GLSL shape generator shader (mono-only variant).
@@ -37,6 +37,75 @@ uniform float speedB;
 
 out vec4 fragColor;
 
+// Bit-exact 32-bit unsigned integer hash, random, and lattice helpers (GLSL ES 3.00).
+// Shared module shared/hash.glsl. Contains no version directive.
+
+uint nm_hash_u32(uint u) {
+    uint state = u * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
+}
+
+uint nm_hash_uvec2(uvec2 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y));
+}
+
+uint nm_hash_uvec3(uvec3 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z)));
+}
+
+uint nm_hash_uvec4(uvec4 v) {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z ^ nm_hash_u32(v.w))));
+}
+
+uvec3 nm_pcg3d(uvec3 v) {
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> 16u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return v;
+}
+
+float nm_hash_to_unorm(uint h) {
+    return float(h >> 8u) * (1.0 / 16777216.0);
+}
+
+uint nm_seed_u32(int seed) {
+    return uint(seed);
+}
+
+uint nm_rand_u32(uint seed, uint index) {
+    return nm_hash_uvec2(uvec2(seed, index));
+}
+
+float nm_rand_f32(uint seed, uint index) {
+    return nm_hash_to_unorm(nm_rand_u32(seed, index));
+}
+
+int nm_lattice_i32(float x) {
+    return int(floor(x));
+}
+
+ivec2 nm_lattice_ivec2(vec2 p) {
+    return ivec2(floor(p));
+}
+
+ivec3 nm_lattice_ivec3(vec3 p) {
+    return ivec3(floor(p));
+}
+
+uint nm_cell_hash2(ivec2 cell, uint seed) {
+    return nm_hash_uvec3(uvec3(uint(cell.x), uint(cell.y), seed));
+}
+
+uint nm_cell_hash3(ivec3 cell, uint seed) {
+    return nm_hash_uvec4(uvec4(uint(cell.x), uint(cell.y), uint(cell.z), seed));
+}
+
 const float PI = 3.14159265359;
 const float TAU = 6.28318530718;
 
@@ -54,25 +123,15 @@ int positiveModulo(int a, int b) {
     return result;
 }
 
-// PCG random number generator
-uvec3 pcg(uvec3 v) {
-    v = v * 1664525u + 1013904223u;
-    v.x += v.y * v.z;
-    v.y += v.z * v.x;
-    v.z += v.x * v.y;
-    v ^= v >> 16u;
-    v.x += v.y * v.z;
-    v.y += v.z * v.x;
-    v.z += v.x * v.y;
-    return v;
-}
-
-vec3 prng(vec3 p) {
-    // Select per component: a software rasterizer builds each branch of a
-    // sign fold, and loops of them build for minutes.
-    p = mix(-p * 2.0 + 1.0, p * 2.0, greaterThanEqual(p, vec3(0.0)));
-    uvec3 u = pcg(uvec3(p));
-    return vec3(u) / float(0xffffffffu);
+// Integer PCG PRNG: lattice hashes take ivec3 inputs so WebGL2
+// and WebGPU agree bit-for-bit; the fold keeps negative cells unique.
+vec3 prng_i32(ivec3 p) {
+    uvec3 folded = uvec3(
+        p.x >= 0 ? uint(p.x) * 2u : uint(-p.x) * 2u + 1u,
+        p.y >= 0 ? uint(p.y) * 2u : uint(-p.y) * 2u + 1u,
+        p.z >= 0 ? uint(p.z) * 2u : uint(-p.z) * 2u + 1u
+    );
+    return vec3(nm_pcg3d(folded)) / float(0xffffffffu);
 }
 
 float periodicFunction(float p) {
@@ -80,20 +139,11 @@ float periodicFunction(float p) {
     return map(sin(x), -1.0, 1.0, 0.0, 1.0);
 }
 
-vec3 randomFromLatticeWithOffset(vec2 st, float freq, ivec2 xyOffset) {
-    vec2 scaled = st * freq;
-    ivec2 base = ivec2(floor(scaled)) + xyOffset;
-    vec2 frac = fract(scaled);
-
-    int seedInt = seed;
-    float seedFrac = 0.0;
-
-    float xCombined = frac.x + seedFrac;
-    int xi = base.x + seedInt + int(floor(xCombined));
-    int yi = base.y;
+vec3 randomFromLatticeCell(ivec2 cell, int freqInt) {
+    int xi = cell.x + seed;
+    int yi = cell.y;
 
     if (wrap) {
-        int freqInt = int(freq + 0.5);
         if (freqInt > 0) {
             xi = positiveModulo(xi, freqInt);
             yi = positiveModulo(yi, freqInt);
@@ -112,7 +162,7 @@ vec3 randomFromLatticeWithOffset(vec2 st, float freq, ivec2 xyOffset) {
     );
 
     uvec3 state = uvec3(xBits, yBits, seedBits) ^ jitter;
-    uvec3 prngState = pcg(state);
+    uvec3 prngState = nm_pcg3d(state);
     float denom = float(0xffffffffu);
     return vec3(
         float(prngState.x) / denom,
@@ -122,10 +172,12 @@ vec3 randomFromLatticeWithOffset(vec2 st, float freq, ivec2 xyOffset) {
 }
 
 float constant(vec2 st, float freq, float speed) {
-    vec3 randTime = randomFromLatticeWithOffset(st, freq, ivec2(40, 0));
+    ivec2 base = ivec2(floor(st * freq));
+    int freqInt = int(freq + 0.5);
+    vec3 randTime = randomFromLatticeCell(base + ivec2(40, 0), freqInt);
     float scaledTime = periodicFunction(randTime.x - time) * map(abs(speed), 0.0, 100.0, 0.0, 0.33);
 
-    vec3 rand = randomFromLatticeWithOffset(st, freq, ivec2(0, 0));
+    vec3 rand = randomFromLatticeCell(base, freqInt);
     return periodicFunction(rand.y - scaledTime);
 }
 
@@ -280,8 +332,8 @@ float sineNoise(vec2 st, float freq, float s, float blend) {
     float b = blend;
     float c = 1.0 - blend;
 
-    vec3 r1 = prng(vec3(s)) * 0.75 + 0.125;
-    vec3 r2 = prng(vec3(s + 10.0)) * 0.75 + 0.125;
+    vec3 r1 = prng_i32(ivec3(s)) * 0.75 + 0.125;
+    vec3 r2 = prng_i32(ivec3(s + 10.0)) * 0.75 + 0.125;
     float x = sin(r1.x * st.y + sin(r1.y * st.x + a) + sin(r1.z * st.x + b) + c);
     float y = sin(r2.x * st.x + sin(r2.y * st.y + b) + sin(r2.z * st.y + c) + a);
 
@@ -544,16 +596,29 @@ var<private> globalCoord : vec2<f32>;
 const PI : f32 = 3.14159265359;
 const TAU : f32 = 6.28318530718;
 
-fn modulo(a: f32, b: f32) -> f32 {
-    return a - b * floor(a / b);
+// Bit-exact 32-bit unsigned integer hash, random, and lattice helpers (WGSL).
+// Shared module shared/hash.wgsl. Contains no enable or requires directive.
+
+fn nm_hash_u32(u: u32) -> u32 {
+    let state: u32 = u * 747796405u + 2891336453u;
+    let word: u32 = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return (word >> 22u) ^ word;
 }
 
-fn map(value: f32, inMin: f32, inMax: f32, outMin: f32, outMax: f32) -> f32 {
-    return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
+fn nm_hash_uvec2(v: vec2<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y));
 }
 
-fn pcg(v_in: vec3<u32>) -> vec3<u32> {
-    var v = v_in * 1664525u + 1013904223u;
+fn nm_hash_uvec3(v: vec3<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z)));
+}
+
+fn nm_hash_uvec4(v: vec4<u32>) -> u32 {
+    return nm_hash_u32(v.x ^ nm_hash_u32(v.y ^ nm_hash_u32(v.z ^ nm_hash_u32(v.w))));
+}
+
+fn nm_pcg3d(v_in: vec3<u32>) -> vec3<u32> {
+    var v: vec3<u32> = v_in * 1664525u + 1013904223u;
     v.x = v.x + v.y * v.z;
     v.y = v.y + v.z * v.x;
     v.z = v.z + v.x * v.y;
@@ -564,13 +629,59 @@ fn pcg(v_in: vec3<u32>) -> vec3<u32> {
     return v;
 }
 
-fn prng(p0: vec3<f32>) -> vec3<f32> {
-    var p = p0;
-    if (p.x >= 0.0) { p.x = p.x * 2.0; } else { p.x = -p.x * 2.0 + 1.0; }
-    if (p.y >= 0.0) { p.y = p.y * 2.0; } else { p.y = -p.y * 2.0 + 1.0; }
-    if (p.z >= 0.0) { p.z = p.z * 2.0; } else { p.z = -p.z * 2.0 + 1.0; }
-    let u = pcg(vec3<u32>(p));
-    return vec3<f32>(u) / f32(0xffffffffu);
+fn nm_hash_to_unorm(h: u32) -> f32 {
+    return f32(h >> 8u) * (1.0 / 16777216.0);
+}
+
+fn nm_seed_u32(seed: i32) -> u32 {
+    return bitcast<u32>(seed);
+}
+
+fn nm_rand_u32(seed: u32, index: u32) -> u32 {
+    return nm_hash_uvec2(vec2<u32>(seed, index));
+}
+
+fn nm_rand_f32(seed: u32, index: u32) -> f32 {
+    return nm_hash_to_unorm(nm_rand_u32(seed, index));
+}
+
+fn nm_lattice_i32(x: f32) -> i32 {
+    return i32(floor(x));
+}
+
+fn nm_lattice_ivec2(p: vec2<f32>) -> vec2<i32> {
+    return vec2<i32>(floor(p));
+}
+
+fn nm_lattice_ivec3(p: vec3<f32>) -> vec3<i32> {
+    return vec3<i32>(floor(p));
+}
+
+fn nm_cell_hash2(cell: vec2<i32>, seed: u32) -> u32 {
+    return nm_hash_uvec3(vec3<u32>(bitcast<u32>(cell.x), bitcast<u32>(cell.y), seed));
+}
+
+fn nm_cell_hash3(cell: vec3<i32>, seed: u32) -> u32 {
+    return nm_hash_uvec4(vec4<u32>(bitcast<u32>(cell.x), bitcast<u32>(cell.y), bitcast<u32>(cell.z), seed));
+}
+
+fn modulo(a: f32, b: f32) -> f32 {
+    return a - b * floor(a / b);
+}
+
+fn map(value: f32, inMin: f32, inMax: f32, outMin: f32, outMax: f32) -> f32 {
+    return outMin + (outMax - outMin) * (value - inMin) / (inMax - inMin);
+}
+
+// Integer PCG PRNG: lattice hashes take vec3<i32> inputs so
+// WebGL2 and WebGPU agree bit-for-bit; the fold keeps negative cells unique.
+fn prng_i32(p: vec3<i32>) -> vec3<f32> {
+    let folded = vec3<u32>(
+        select(u32(-p.x) * 2u + 1u, u32(p.x) * 2u, p.x >= 0),
+        select(u32(-p.y) * 2u + 1u, u32(p.y) * 2u, p.y >= 0),
+        select(u32(-p.z) * 2u + 1u, u32(p.z) * 2u, p.z >= 0)
+    );
+    return vec3<f32>(nm_pcg3d(folded)) / f32(0xffffffffu);
 }
 
 fn periodicFunction(p: f32) -> f32 {
@@ -587,20 +698,11 @@ fn positiveModulo(a: i32, b: i32) -> i32 {
 
 // The GLSL lattice hash: pcg over the integer lattice cell (offset by xyOffset),
 // the seed and fixed jitter words, wrapped on an integer period.
-fn randomFromLatticeWithOffset(st: vec2<f32>, freq: f32, xyOffset: vec2<i32>) -> vec3<f32> {
-    let scaled = st * freq;
-    let base = vec2<i32>(floor(scaled)) + xyOffset;
-    let frac = fract(scaled);
-
-    let seedInt = i32(seed);
-    let seedFrac = 0.0;
-
-    let xCombined = frac.x + seedFrac;
-    var xi = base.x + seedInt + i32(floor(xCombined));
-    var yi = base.y;
+fn randomFromLatticeCell(cell: vec2<i32>, freqInt: i32) -> vec3<f32> {
+    var xi = cell.x + i32(seed);
+    var yi = cell.y;
 
     if (wrap) {
-        let freqInt = i32(freq + 0.5);
         if (freqInt > 0) {
             xi = positiveModulo(xi, freqInt);
             yi = positiveModulo(yi, freqInt);
@@ -609,7 +711,7 @@ fn randomFromLatticeWithOffset(st: vec2<f32>, freq: f32, xyOffset: vec2<i32>) ->
 
     let xBits = bitcast<u32>(xi);
     let yBits = bitcast<u32>(yi);
-    let seedBits = bitcast<u32>(seedInt);
+    let seedBits = bitcast<u32>(i32(seed));
     let fracBits = 0u;
 
     let jitter = vec3<u32>(
@@ -619,7 +721,7 @@ fn randomFromLatticeWithOffset(st: vec2<f32>, freq: f32, xyOffset: vec2<i32>) ->
     );
 
     let state = vec3<u32>(xBits, yBits, seedBits) ^ jitter;
-    let prngState = pcg(state);
+    let prngState = nm_pcg3d(state);
     let denom = f32(0xffffffffu);
     return vec3<f32>(
         f32(prngState.x) / denom,
@@ -629,10 +731,12 @@ fn randomFromLatticeWithOffset(st: vec2<f32>, freq: f32, xyOffset: vec2<i32>) ->
 }
 
 fn constant(st: vec2<f32>, freq: f32, speed: f32) -> f32 {
-    let randTime = randomFromLatticeWithOffset(st, freq, vec2<i32>(40, 0));
+    let base = vec2<i32>(floor(st * freq));
+    let freqInt = i32(freq + 0.5);
+    let randTime = randomFromLatticeCell(base + vec2<i32>(40, 0), freqInt);
     let scaledTime = periodicFunction(randTime.x - time) * map(abs(speed), 0.0, 100.0, 0.0, 0.33);
 
-    let rand = randomFromLatticeWithOffset(st, freq, vec2<i32>(0, 0));
+    let rand = randomFromLatticeCell(base, freqInt);
     return periodicFunction(rand.y - scaledTime);
 }
 
@@ -792,8 +896,8 @@ fn sineNoise(st_in: vec2<f32>, freq: f32, s: f32, blend: f32) -> f32 {
     let b = blend;
     let c = 1.0 - blend;
 
-    let r1 = prng(vec3<f32>(s)) * 0.75 + 0.125;
-    let r2 = prng(vec3<f32>(s + 10.0)) * 0.75 + 0.125;
+    let r1 = prng_i32(vec3<i32>(i32(s))) * 0.75 + 0.125;
+    let r2 = prng_i32(vec3<i32>(i32(s) + 10)) * 0.75 + 0.125;
     let x = sin(r1.x * st.y + sin(r1.y * st.x + a) + sin(r1.z * st.x + b) + c);
     let y = sin(r2.x * st.x + sin(r2.y * st.y + b) + sin(r2.z * st.y + c) + a);
 
@@ -1068,4 +1172,4 @@ shape()
 
 render(o0)
 \`\`\`
-`;if(t&&Object.keys(a).length>0){t.shaders||(t.shaders={});for(let[s,e]of Object.entries(a))t.shaders[s]={...e}}t&&f&&(t.help=f);var p="synth/shape",d="synth",u="shape",v=t;export{v as default,p as effectId,u as effectName,f as help,d as namespace};
+`;if(t&&Object.keys(a).length>0){t.shaders||(t.shaders={});for(let[s,e]of Object.entries(a))t.shaders[s]={...e}}t&&f&&(t.help=f);var u="synth/shape",p="synth",d="shape",v=t;export{v as default,u as effectId,d as effectName,f as help,p as namespace};

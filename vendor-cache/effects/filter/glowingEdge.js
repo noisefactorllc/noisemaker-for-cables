@@ -1,5 +1,5 @@
 /* filter/glowingEdge */
-var i=class{constructor(t={}){this.state={},this.uniforms={};let e=t&&typeof t=="object"?t:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(t){return this._configOnUpdate?this._configOnUpdate.call(this,t):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(t){return this._configAsyncInit?this._configAsyncInit.call(this,t):Promise.resolve()}};var n=new i({name:"Glowing Edge",namespace:"filter",func:"glowingEdge",description:"Glowing edge detection",tags:["edges"],globals:{shape:{type:"int",default:0,uniform:"sobelMetric",choices:{circle:0,diamond:1,square:2,star:3},ui:{label:"shape",control:"dropdown"}},width:{type:"int",default:1,uniform:"width",min:0,max:10,zero:0,randMin:1,randMax:3,ui:{label:"width",control:"slider"}},alpha:{type:"float",default:1,uniform:"alpha",min:0,max:1,step:.05,ui:{label:"alpha",control:"slider"}}},passes:[{name:"main",program:"glowingEdge",inputs:{inputTex:"inputTex"},uniforms:{shape:"sobelMetric",alpha:"alpha",width:"width"},outputs:{fragColor:"outputTex"}}],tiling:"overlap",samplingRadius:{param:"width"},loopLevel:"exact"});var r={glowingEdge:{glsl:`#version 300 es
+var i=class{constructor(t={}){this.state={},this.uniforms={};let e=t&&typeof t=="object"?t:{};e.name&&(this.name=e.name),e.namespace&&(this.namespace=e.namespace),e.func&&(this.func=e.func),e.description&&(this.description=e.description),e.tags&&(this.tags=e.tags),e.globals&&(this.globals=e.globals),e.passes&&(this.passes=e.passes),e.textures&&(this.textures=e.textures),e.textures3d&&(this.textures3d=e.textures3d),e.shaders&&(this.shaders=e.shaders),e.externalTexture&&(this.externalTexture=e.externalTexture),e.externalMesh&&(this.externalMesh=e.externalMesh),e.builtinMeshes&&(this.builtinMeshes=e.builtinMeshes),e.outputTex&&(this.outputTex=e.outputTex),e.outputTex3d&&(this.outputTex3d=e.outputTex3d),e.outputGeo&&(this.outputGeo=e.outputGeo),e.outputXyz&&(this.outputXyz=e.outputXyz),e.outputVel&&(this.outputVel=e.outputVel),e.outputRgba&&(this.outputRgba=e.outputRgba),e.cooperatingGroups&&(this.cooperatingGroups=e.cooperatingGroups),e.uniformLayout&&(this.uniformLayout=e.uniformLayout),e.uniformLayouts&&(this.uniformLayouts=e.uniformLayouts),e.paramAliases&&(this.paramAliases=e.paramAliases),e.openCategories&&(this.openCategories=e.openCategories),e.defaultProgram&&(this.defaultProgram=e.defaultProgram),e.hidden&&(this.hidden=!0),e.deprecatedBy&&(this.deprecatedBy=e.deprecatedBy),e.tiling!==void 0&&(this.tiling=e.tiling),e.tilingReason!==void 0&&(this.tilingReason=e.tilingReason),e.samplingRadius!==void 0&&(this.samplingRadius=e.samplingRadius),e.loopLevel!==void 0&&(this.loopLevel=e.loopLevel),typeof e.starter=="boolean"&&Object.defineProperty(this,"starter",{value:e.starter,writable:!0,configurable:!0,enumerable:!1}),e.onInit&&(this._configOnInit=e.onInit),e.onUpdate&&(this._configOnUpdate=e.onUpdate),e.onDestroy&&(this._configOnDestroy=e.onDestroy),e.asyncInit&&(this._configAsyncInit=e.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(t){return this._configOnUpdate?this._configOnUpdate.call(this,t):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(t){return this._configAsyncInit?this._configAsyncInit.call(this,t):Promise.resolve()}};var n=new i({name:"Glowing Edge",namespace:"filter",func:"glowingEdge",description:"Glowing edge detection",tags:["edges"],globals:{shape:{type:"int",default:0,uniform:"sobelMetric",choices:{circle:0,diamond:1,square:2,star:3},ui:{label:"shape",control:"dropdown"}},width:{type:"int",default:1,uniform:"width",min:0,max:10,zero:0,randMin:1,randMax:3,ui:{label:"width",control:"slider"}},alpha:{type:"float",default:1,uniform:"alpha",min:0,max:1,step:.05,ui:{label:"alpha",control:"slider"}}},passes:[{name:"main",program:"glowingEdge",inputs:{inputTex:"inputTex"},uniforms:{shape:"sobelMetric",alpha:"alpha",width:"width"},outputs:{fragColor:"outputTex"}}],tiling:"overlap",samplingRadius:{param:"width"},loopLevel:"exact"});var a={glowingEdge:{glsl:`#version 300 es
 
 precision highp float;
 precision highp int;
@@ -7,9 +7,6 @@ precision highp int;
 // Glowing Edge - single-pass effect that computes Sobel edges and applies glow
 
 uniform sampler2D inputTex;
-uniform vec2 resolution;
-uniform vec2 tileOffset;
-uniform vec2 fullResolution;
 uniform float alpha;
 uniform float sobelMetric;
 uniform float width;
@@ -36,22 +33,20 @@ float distance_metric(float gx, float gy, int metric) {
 }
 
 void main() {
-    vec2 globalCoord = gl_FragCoord.xy + tileOffset;
-    vec2 uv = globalCoord / fullResolution;
-    vec2 texel = width / resolution;
+    vec2 texSize = vec2(textureSize(inputTex, 0));
 
     // Sample base color
-    vec4 base = texture(inputTex, gl_FragCoord.xy / vec2(textureSize(inputTex, 0)));
+    vec4 base = texture(inputTex, gl_FragCoord.xy / texSize);
 
-    // Sample 3x3 neighborhood for Sobel
-    float tl = luminance(texture(inputTex, ((uv + vec2(-texel.x, -texel.y)) * fullResolution - tileOffset) / vec2(textureSize(inputTex, 0))).rgb);
-    float tc = luminance(texture(inputTex, ((uv + vec2(0.0, -texel.y)) * fullResolution - tileOffset) / vec2(textureSize(inputTex, 0))).rgb);
-    float tr = luminance(texture(inputTex, ((uv + vec2(texel.x, -texel.y)) * fullResolution - tileOffset) / vec2(textureSize(inputTex, 0))).rgb);
-    float ml = luminance(texture(inputTex, ((uv + vec2(-texel.x, 0.0)) * fullResolution - tileOffset) / vec2(textureSize(inputTex, 0))).rgb);
-    float mr = luminance(texture(inputTex, ((uv + vec2(texel.x, 0.0)) * fullResolution - tileOffset) / vec2(textureSize(inputTex, 0))).rgb);
-    float bl = luminance(texture(inputTex, ((uv + vec2(-texel.x, texel.y)) * fullResolution - tileOffset) / vec2(textureSize(inputTex, 0))).rgb);
-    float bc = luminance(texture(inputTex, ((uv + vec2(0.0, texel.y)) * fullResolution - tileOffset) / vec2(textureSize(inputTex, 0))).rgb);
-    float br = luminance(texture(inputTex, ((uv + vec2(texel.x, texel.y)) * fullResolution - tileOffset) / vec2(textureSize(inputTex, 0))).rgb);
+    // Sample 3x3 neighborhood for Sobel in tile-local pixel coordinates
+    float tl = luminance(texture(inputTex, (gl_FragCoord.xy + vec2(-width, -width)) / texSize).rgb);
+    float tc = luminance(texture(inputTex, (gl_FragCoord.xy + vec2(0.0, -width)) / texSize).rgb);
+    float tr = luminance(texture(inputTex, (gl_FragCoord.xy + vec2(width, -width)) / texSize).rgb);
+    float ml = luminance(texture(inputTex, (gl_FragCoord.xy + vec2(-width, 0.0)) / texSize).rgb);
+    float mr = luminance(texture(inputTex, (gl_FragCoord.xy + vec2(width, 0.0)) / texSize).rgb);
+    float bl = luminance(texture(inputTex, (gl_FragCoord.xy + vec2(-width, width)) / texSize).rgb);
+    float bc = luminance(texture(inputTex, (gl_FragCoord.xy + vec2(0.0, width)) / texSize).rgb);
+    float br = luminance(texture(inputTex, (gl_FragCoord.xy + vec2(width, width)) / texSize).rgb);
 
     // Sobel kernels
     float gx = -tl - 2.0*ml - bl + tr + 2.0*mr + br;
@@ -81,8 +76,6 @@ struct Uniforms {
     alpha: f32,
     width: f32,
     _pad3: f32,
-    tileOffset: vec2<f32>,
-    fullResolution: vec2<f32>,
 }
 
 @group(0) @binding(0) var inputSampler: sampler;
@@ -111,9 +104,7 @@ fn distance_metric(gx: f32, gy: f32, metric: i32) -> f32 {
 @fragment
 fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     let texSize = vec2<f32>(textureDimensions(inputTex));
-    let globalCoord = pos.xy + uniforms.tileOffset;
-    let uv = globalCoord / uniforms.fullResolution;
-    let texel = uniforms.width / texSize;
+    let w = uniforms.width;
 
     // Use textureSampleLevel because noisemaker textures are rgba16float \u2014
     // unfilterable on WebGPU without the float32-filterable feature, which
@@ -124,15 +115,15 @@ fn main(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     // Sample base color
     let base = textureSampleLevel(inputTex, inputSampler, pos.xy / texSize, 0.0);
 
-    // Sample 3x3 neighborhood for Sobel
-    let tl = luminance(textureSampleLevel(inputTex, inputSampler, ((uv + vec2<f32>(-texel.x, -texel.y)) * uniforms.fullResolution - uniforms.tileOffset) / texSize, 0.0).rgb);
-    let tc = luminance(textureSampleLevel(inputTex, inputSampler, ((uv + vec2<f32>(0.0, -texel.y)) * uniforms.fullResolution - uniforms.tileOffset) / texSize, 0.0).rgb);
-    let tr = luminance(textureSampleLevel(inputTex, inputSampler, ((uv + vec2<f32>(texel.x, -texel.y)) * uniforms.fullResolution - uniforms.tileOffset) / texSize, 0.0).rgb);
-    let ml = luminance(textureSampleLevel(inputTex, inputSampler, ((uv + vec2<f32>(-texel.x, 0.0)) * uniforms.fullResolution - uniforms.tileOffset) / texSize, 0.0).rgb);
-    let mr = luminance(textureSampleLevel(inputTex, inputSampler, ((uv + vec2<f32>(texel.x, 0.0)) * uniforms.fullResolution - uniforms.tileOffset) / texSize, 0.0).rgb);
-    let bl = luminance(textureSampleLevel(inputTex, inputSampler, ((uv + vec2<f32>(-texel.x, texel.y)) * uniforms.fullResolution - uniforms.tileOffset) / texSize, 0.0).rgb);
-    let bc = luminance(textureSampleLevel(inputTex, inputSampler, ((uv + vec2<f32>(0.0, texel.y)) * uniforms.fullResolution - uniforms.tileOffset) / texSize, 0.0).rgb);
-    let br = luminance(textureSampleLevel(inputTex, inputSampler, ((uv + vec2<f32>(texel.x, texel.y)) * uniforms.fullResolution - uniforms.tileOffset) / texSize, 0.0).rgb);
+    // Sample 3x3 neighborhood for Sobel in tile-local pixel coordinates
+    let tl = luminance(textureSampleLevel(inputTex, inputSampler, (pos.xy + vec2<f32>(-w, -w)) / texSize, 0.0).rgb);
+    let tc = luminance(textureSampleLevel(inputTex, inputSampler, (pos.xy + vec2<f32>(0.0, -w)) / texSize, 0.0).rgb);
+    let tr = luminance(textureSampleLevel(inputTex, inputSampler, (pos.xy + vec2<f32>(w, -w)) / texSize, 0.0).rgb);
+    let ml = luminance(textureSampleLevel(inputTex, inputSampler, (pos.xy + vec2<f32>(-w, 0.0)) / texSize, 0.0).rgb);
+    let mr = luminance(textureSampleLevel(inputTex, inputSampler, (pos.xy + vec2<f32>(w, 0.0)) / texSize, 0.0).rgb);
+    let bl = luminance(textureSampleLevel(inputTex, inputSampler, (pos.xy + vec2<f32>(-w, w)) / texSize, 0.0).rgb);
+    let bc = luminance(textureSampleLevel(inputTex, inputSampler, (pos.xy + vec2<f32>(0.0, w)) / texSize, 0.0).rgb);
+    let br = luminance(textureSampleLevel(inputTex, inputSampler, (pos.xy + vec2<f32>(w, w)) / texSize, 0.0).rgb);
 
     // Sobel kernels
     let gx = -tl - 2.0 * ml - bl + tr + 2.0 * mr + br;
@@ -176,4 +167,4 @@ noise(seed: 1, ridges: true)
 
 render(o0)
 \`\`\`
-`;if(n&&Object.keys(r).length>0){n.shaders||(n.shaders={});for(let[l,t]of Object.entries(r))n.shaders[l]={...t}}n&&o&&(n.help=o);var c="filter/glowingEdge",g="filter",p="glowingEdge",x=n;export{x as default,c as effectId,p as effectName,o as help,g as namespace};
+`;if(n&&Object.keys(a).length>0){n.shaders||(n.shaders={});for(let[r,t]of Object.entries(a))n.shaders[r]={...t}}n&&o&&(n.help=o);var g="filter/glowingEdge",p="filter",f="glowingEdge",d=n;export{d as default,g as effectId,f as effectName,o as help,p as namespace};

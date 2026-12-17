@@ -28,8 +28,16 @@ test.describe.serial('Task 9 full catalog sorted sweep', () => {
     })
   })
 
-  test('all 203 effects compile and link; executable effects render finite pixels that match the independent reference and copy exactly', async ({ page }, testInfo) => {
-    test.setTimeout(1_800_000)
+  test('every catalog effect compiles and links; executable effects render finite pixels that match the independent reference and copy exactly', async ({ page }, testInfo) => {
+    test.setTimeout(300_000)
+    const catalogEffects = coverageMatrix.denominator.catalogEffects
+    const shardCount = Number(process.env.NM_SPEC_SHARD_COUNT || 1)
+    const shardIndex = Number(process.env.NM_SPEC_SHARD_INDEX || 0)
+    expect(shardIndex).toBeGreaterThanOrEqual(0)
+    expect(shardIndex).toBeLessThan(shardCount)
+    const shardSize = Math.ceil(catalogEffects / shardCount)
+    const shardStart = shardIndex * shardSize
+    const shardEnd = Math.min(catalogEffects, shardStart + shardSize)
     const report = {
       comparedCount: 0,
       compiledCount: 0,
@@ -40,12 +48,27 @@ test.describe.serial('Task 9 full catalog sorted sweep', () => {
       renderedCount: 0,
       results: [],
     }
+    expect(await loadHarness(page)).toBe('object')
+    const catalogNames = await page.evaluate(async () =>
+      (await window.task9Harness.runFullCatalog({ start: 0, end: 0 })).effectNames)
+    expect(catalogNames).toHaveLength(catalogEffects)
+    const positionOf = new Map(catalogNames.map((id, position) => [id, position]))
+    const shardCompileOnly = coverageMatrix.denominator.compileOnly
+      .filter(({ id }) => {
+        const position = positionOf.get(id)
+        expect(position, `${id}: compile-only id is in the catalog`).toBeGreaterThanOrEqual(0)
+        return position >= shardStart && position < shardEnd
+      })
+      .map(({ id }) => id)
+      .sort((left, right) => positionOf.get(left) - positionOf.get(right))
+    const shardEffectCount = shardEnd - shardStart
+    const shardRenderedCount = shardEffectCount - shardCompileOnly.length
     const batchSize = 40
-    for (let start = 0; start < 203; start += batchSize) {
+    for (let start = shardStart; start < shardEnd; start += batchSize) {
       expect(await loadHarness(page)).toBe('object')
       const batch = await page.evaluate(
         ({ end, start }) => window.task9Harness.runFullCatalog({ end, start }),
-        { end: Math.min(203, start + batchSize), start },
+        { end: Math.min(shardEnd, start + batchSize), start },
       )
       report.effectCount = batch.effectCount
       report.effectNames = batch.effectNames
@@ -62,10 +85,10 @@ test.describe.serial('Task 9 full catalog sorted sweep', () => {
     await attachArtifacts(testInfo, report.results)
     expectCleanDiagnostics(report)
 
-    expect(report.effectCount).toBe(coverageMatrix.denominator.catalogEffects)
-    expect(report.compiledCount).toBe(coverageMatrix.denominator.catalogEffects)
-    expect(report.renderedCount).toBe(coverageMatrix.denominator.renderedAndCompared)
-    expect(report.comparedCount).toBe(coverageMatrix.denominator.renderedAndCompared)
+    expect(report.effectCount).toBe(catalogEffects)
+    expect(report.compiledCount).toBe(shardEffectCount)
+    expect(report.renderedCount).toBe(shardRenderedCount)
+    expect(report.comparedCount).toBe(shardRenderedCount)
     expect(report.effectNames).toEqual([...report.effectNames].sort())
     expect(new Set(report.effectNames).size).toBe(coverageMatrix.denominator.catalogEffects)
     for (const result of report.results) {
@@ -97,8 +120,6 @@ test.describe.serial('Task 9 full catalog sorted sweep', () => {
     )
     expect(mismatching.map(({ id }) => id)).toEqual([])
     const unrendered = report.results.filter(({ rendered }) => !rendered)
-    expect(unrendered.map(({ id }) => id)).toEqual(
-      coverageMatrix.denominator.compileOnly.map(({ id }) => id),
-    )
+    expect(unrendered.map(({ id }) => id)).toEqual(shardCompileOnly)
   })
 })

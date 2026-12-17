@@ -3,7 +3,7 @@ var i=class{constructor(n={}){this.state={},this.uniforms={};let e=n&&typeof n==
 
 testPattern()
 .degauss()
-.write(o0)`,tiling:"overlap",samplingRadius:{px:256}});var s={degauss:{glsl:`#version 300 es
+.write(o0)`,tiling:"overlap",samplingRadius:{px:256}});var a={degauss:{glsl:`#version 300 es
 
 precision highp float;
 precision highp int;
@@ -218,7 +218,7 @@ float compute_noise_value(
 
     float value = clamp(base_noise * 0.5 + 0.5, 0.0, 1.0);
 
-    if (speed != 0.0 && time != 0.0) {
+    if (speed != 0.0) {
         vec3 time_seed = vec3(
             base_seed.x + 54.0,
             base_seed.y + 82.0,
@@ -231,7 +231,10 @@ float compute_noise_value(
         ));
         float time_value = clamp(time_noise * 0.5 + 0.5, 0.0, 1.0);
         float scaled_time = periodic_value(time, time_value) * speed;
-        value = clamp01(periodic_value(scaled_time, value));
+        float warped = clamp01(periodic_value(scaled_time, value));
+        float anchor_s = sin(angle * 0.5);
+        float anchor = anchor_s * anchor_s;
+        value = value + (warped - value) * anchor;
     }
 
     return clamp01(value);
@@ -378,6 +381,7 @@ void main() {
     vec2 globalCoordVec = vec2(float(global_id.x), float(global_id.y)) + tileOffset;
     uvec2 coord = uvec2(globalCoordVec);
 
+    float loop_time = fract(time);
     float red = warped_channel_value(
         0u,
         coord,
@@ -387,7 +391,7 @@ void main() {
         freq,
         clampedDisplacement,
         mask,
-        time,
+        loop_time,
         speed
     );
     float green = warped_channel_value(
@@ -399,7 +403,7 @@ void main() {
         freq,
         clampedDisplacement,
         mask,
-        time,
+        loop_time,
         speed
     );
     float blue = warped_channel_value(
@@ -411,7 +415,7 @@ void main() {
         freq,
         clampedDisplacement,
         mask,
-        time,
+        loop_time,
         speed
     );
     float alpha = clamp01(original.w);
@@ -625,7 +629,7 @@ fn compute_noise_value(
 
     var value : f32 = clamp(base_noise * 0.5 + 0.5, 0.0, 1.0);
 
-    if (speed != 0.0 && time != 0.0) {
+    if (speed != 0.0) {
         let time_seed : vec3<f32> = vec3<f32>(
             base_seed.x + 54.0,
             base_seed.y + 82.0,
@@ -638,7 +642,10 @@ fn compute_noise_value(
         ));
         let time_value : f32 = clamp(time_noise * 0.5 + 0.5, 0.0, 1.0);
         let scaled_time : f32 = periodic_value(time, time_value) * speed;
-        value = clamp01(periodic_value(scaled_time, value));
+        let warped : f32 = clamp01(periodic_value(scaled_time, value));
+        let anchor_s : f32 = sin(angle * 0.5);
+        let anchor : f32 = anchor_s * anchor_s;
+        value = value + (warped - value) * anchor;
     }
 
     return clamp01(value);
@@ -811,7 +818,7 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
     let base_pos : vec2<f32> = vec2<f32>(f32(gid.x), f32(gid.y));
     let coord : vec2<u32> = vec2<u32>(global_px);
 
-    let time : f32 = params.dims0.w;
+    let time : f32 = fract(params.dims0.w);
     let speed : f32 = params.dims1.x;
 
     let red : f32 = warped_channel_value(
@@ -860,7 +867,7 @@ fn main(@builtin(global_invocation_id) gid : vec3<u32>) {
 
     store_pixel(base_index, vec4<f32>(red, green, blue, alpha));
 }
-`}},a=`# degauss
+`}},s=`# degauss
 
 CRT degauss effect
 
@@ -884,4 +891,4 @@ noise(seed: 1, ridges: true)
 
 render(o0)
 \`\`\`
-`;if(t&&Object.keys(s).length>0){t.shaders||(t.shaders={});for(let[l,n]of Object.entries(s))t.shaders[l]={...n}}t&&a&&(t.help=a);var d="filter/degauss",u="filter",m="degauss",p=t;export{p as default,d as effectId,m as effectName,a as help,u as namespace};
+`;if(t&&Object.keys(a).length>0){t.shaders||(t.shaders={});for(let[l,n]of Object.entries(a))t.shaders[l]={...n}}t&&s&&(t.help=s);var d="filter/degauss",u="filter",m="degauss",p=t;export{p as default,d as effectId,m as effectName,s as help,u as namespace};

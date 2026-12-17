@@ -45,56 +45,84 @@ if [ -s "$selected" ]; then
     had_selection=true
 fi
 
+# A browser install costs more than a unit shard, so only the runs that carry a
+# browser spec pay for it. The decision uses the whole selection, so the shard
+# that installs is known before the selection is split.
+needs_browser=false
+if grep -q -E '^test/browser/[^/]+\.spec\.js$' "$selected"; then
+    needs_browser=true
+fi
+
 # Shard the selected list when the supervisor sets the shard variables.
-if [ -n "${NM_SHARD_COUNT:-}" ] && [ -n "${NM_SHARD_INDEX:-}" ]; then
-    line=0
+# Browser specs need Playwright's runner and the browser install, so they take
+# the last shards and split the catalog sweep between them; unit test files
+# spread across the remaining shards. With two shards a single spec shard
+# carries every spec.
+if [ "${NM_SHARD_COUNT:-1}" -gt 1 ] && [ -n "${NM_SHARD_INDEX:-}" ]; then
+    specs_file=$(mktemp)
+    units_file=$(mktemp)
     filtered=$(mktemp)
-    trap 'rm -f "$changed" "$selected" "$filtered"' EXIT
-    while IFS= read -r t; do
-        if [ $(( line % NM_SHARD_COUNT )) -eq "$NM_SHARD_INDEX" ]; then
-            printf '%s\n' "$t" >> "$filtered"
-        fi
-        line=$(( line + 1 ))
-    done < "$selected"
-    mv "$filtered" "$selected"
+    trap 'rm -f "$changed" "$selected" "$specs_file" "$units_file" "$filtered"' EXIT
+    grep -E '^test/browser/[^/]+\.spec\.js$' "$selected" > "$specs_file" || true
+    grep -v -E '^test/browser/[^/]+\.spec\.js$' "$selected" > "$units_file" || true
+    spec_shards=2
+    unit_shards=$(( NM_SHARD_COUNT - spec_shards ))
+    if [ "$unit_shards" -lt 1 ]; then
+        spec_shards=1
+        unit_shards=$(( NM_SHARD_COUNT - spec_shards ))
+    fi
+    if [ "$unit_shards" -lt 1 ]; then
+        unit_shards=1
+    fi
+    if [ "$NM_SHARD_INDEX" -ge "$unit_shards" ]; then
+        cat "$specs_file" >> "$filtered"
+        NM_SPEC_SHARD_COUNT=$spec_shards
+        NM_SPEC_SHARD_INDEX=$(( NM_SHARD_INDEX - unit_shards ))
+        export NM_SPEC_SHARD_COUNT NM_SPEC_SHARD_INDEX
+    else
+        line=0
+        while IFS= read -r t; do
+            if [ $(( line % unit_shards )) -eq "$NM_SHARD_INDEX" ]; then
+                printf '%s\n' "$t" >> "$filtered"
+            fi
+            line=$(( line + 1 ))
+        done < "$units_file"
+    fi
+    cat "$filtered" > "$selected"
 fi
 
 npm run vendor:verify
+# HOME can be a noexec tmpfs, where an installed browser fails to launch with
+# EACCES. Keep the browser in a stable exec-mounted path so every shard reuses
+# one install instead of downloading it again, and install it before the first
+# shard so the browser download never shares a shard with a catalog sweep.
+if [ "$needs_browser" = true ] && [ -z "${PLAYWRIGHT_BROWSERS_PATH:-}" ]; then
+    for candidate in "${TMPDIR:-/tmp}" /var/tmp; do
+        [ -d "$candidate" ] || continue
+        cp /bin/true "$candidate/.nm-exec-probe" 2>/dev/null || continue
+        if "$candidate/.nm-exec-probe" 2>/dev/null; then
+            rm -f "$candidate/.nm-exec-probe"
+            PLAYWRIGHT_BROWSERS_PATH="$candidate/ms-playwright"
+            export PLAYWRIGHT_BROWSERS_PATH
+            break
+        fi
+        rm -f "$candidate/.nm-exec-probe"
+    done
+fi
+if [ "$needs_browser" = true ] && [ -n "${PLAYWRIGHT_BROWSERS_PATH:-}" ]; then
+    mkdir -p "$PLAYWRIGHT_BROWSERS_PATH"
+    npx playwright install chromium
+fi
 if [ -s "$selected" ]; then
     # Browser specs need Playwright's runner; unit test files run under the
-    # Node test runner.
+    # Node test runner. Run every project, so a spec's backend-specific legs
+    # each execute in the project whose launch options they need.
     specs=$(grep -E '^test/browser/[^/]+\.spec\.js$' "$selected" || true)
     units=$(grep -v -E '^test/browser/[^/]+\.spec\.js$' "$selected" || true)
     if [ -n "$units" ]; then
         node --test $units
     fi
     if [ -n "$specs" ]; then
-        # HOME can be a noexec tmpfs, where an installed browser fails to
-        # launch with EACCES. Probe candidate directories by executing a copy
-        # of /bin/true there and point Playwright at the first exec-mounted
-        # one; the default resolution stays in force when none qualifies.
-        probe_exec_root() {
-            d=$1
-            [ -d "$d" ] || return 1
-            cp /bin/true "$d/.nm-exec-probe" 2>/dev/null || return 1
-            "$d/.nm-exec-probe" 2>/dev/null || {
-                rm -f "$d/.nm-exec-probe"
-                return 1
-            }
-            rm -f "$d/.nm-exec-probe"
-        }
-        for candidate in "${TMPDIR:-/tmp}" /var/tmp; do
-            if probe_exec_root "$candidate"; then
-                PLAYWRIGHT_BROWSERS_PATH="$candidate/ms-playwright"
-                export PLAYWRIGHT_BROWSERS_PATH
-                break
-            fi
-        done
-        # A gate may run on a fresh container: install the browser before the
-        # first spec run; the install skips existing browsers. Run every
-        # project, so a spec's backend-specific legs each execute in the
-        # project whose launch options they need.
-        npx playwright install chromium
         npx playwright test $specs
     fi
 elif [ "$had_selection" = false ]; then
