@@ -9,6 +9,7 @@ import {
 } from './support/fake-cables-op.js'
 
 const projectFile = (path) => new URL(`../${path}`, import.meta.url)
+const catalogIds = Object.keys(JSON.parse(await readFile(projectFile('vendor-cache/effects/manifest.json'), 'utf8')))
 const readProjectFile = (path) => readFile(projectFile(path), 'utf8')
 
 function installTestDomShim(target = globalThis) {
@@ -102,7 +103,7 @@ test('generated effect entry statically imports every locked effect exactly once
   const registeredIds = [...source.matchAll(/^\s+\['([^']+)', effect\d+\],$/gm)]
     .map((match) => match[1])
 
-  assert.equal(lock.effectCount, 203)
+  assert.equal(lock.effectCount, catalogIds.length)
   assert.equal(imports.length, lock.effectCount)
   assert.deepEqual(imports, lockedPaths)
   assert.deepEqual(registeredIds, lockedIds)
@@ -128,8 +129,8 @@ test('engine facade loads the pinned catalog and compiles with the reference Pol
 
   const loaded = await engine.loadEngine()
 
-  assert.equal(engine.catalogInfo.effectCount, 203)
-  assert.equal(engine.catalogInfo.effectIds.length, 203)
+  assert.equal(engine.catalogInfo.effectCount, catalogIds.length)
+  assert.equal(engine.catalogInfo.effectIds.length, catalogIds.length)
   assert.equal(engine.catalogInfo.effectIds[0], 'classicNoisedeck/bitEffects')
   assert.equal(Object.isFrozen(engine.catalogInfo.effectIds), true)
   assert.equal(loaded.catalogInfo, engine.catalogInfo)

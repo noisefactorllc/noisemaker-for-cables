@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import {
   mkdir,
   mkdtemp,
@@ -307,17 +308,20 @@ test('verify rejects a registration count that differs from the manifest', async
   })
 })
 
-test('checked-in lock pins the complete 203-effect catalog', async () => {
+const manifestPath = new URL('../vendor-cache/effects/manifest.json', import.meta.url)
+const manifestEffects = Object.keys(JSON.parse(readFileSync(manifestPath, 'utf8')))
+
+test('checked-in lock pins the complete catalog', async () => {
   const lockPath = fileURLToPath(new URL('../vendor.lock.json', import.meta.url))
   const cacheRoot = fileURLToPath(new URL('../vendor-cache/', import.meta.url))
   const lock = JSON.parse(await readFile(lockPath, 'utf8'))
 
   assert.equal(lock.schemaVersion, 1)
-  assert.equal(lock.effectCount, 203)
+  assert.equal(lock.effectCount, manifestEffects.length)
   assert.equal(lock.artifacts.length, lock.effectCount + 2)
   assert.deepEqual(await verifyArtifactLock({ cacheRoot, lockPath }), {
-    artifactCount: 205,
-    effectCount: 203,
-    verifiedEffectCount: 203,
+    artifactCount: lock.artifacts.length,
+    effectCount: lock.effectCount,
+    verifiedEffectCount: lock.effectCount,
   })
 })

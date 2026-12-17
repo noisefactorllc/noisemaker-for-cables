@@ -11,7 +11,7 @@ gradient(type: linear)
 .write(o2)
 
 channelCombine(rTex: read(o0), gTex: read(o1), bTex: read(o2))
-.write(o3)`,starter:!1,tiling:"exact",loopLevel:"exact"});var i={channelCombine:{glsl:`#version 300 es
+.write(o3)`,starter:!0,tiling:"exact",loopLevel:"exact"});var i={channelCombine:{glsl:`#version 300 es
 precision highp float;
 
 uniform sampler2D rTex;

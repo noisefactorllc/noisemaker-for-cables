@@ -10,6 +10,10 @@ import { fileURLToPath } from 'node:url'
 
 import { chromium } from 'playwright'
 
+const catalogEffectCount = Object.keys(
+  JSON.parse(await readFile(new URL('../vendor-cache/effects/manifest.json', import.meta.url), 'utf8')),
+).length
+
 import { inspectCablesStandalone } from './lib/cables-standalone-identity.js'
 import { graphicsFlags } from './lib/graphics-flags.js'
 import { removeTemporaryDirectory } from './lib/remove-temporary-directory.js'
@@ -573,8 +577,8 @@ try {
     }
   })
   assert.deepEqual(facade, {
-    effectCount: 203,
-    effectIds: 203,
+    effectCount: catalogEffectCount,
+    effectIds: catalogEffectCount,
     issues: [],
     packageVersion: '0.1.0',
     supported: true,

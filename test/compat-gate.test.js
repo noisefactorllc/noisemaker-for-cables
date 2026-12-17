@@ -9,6 +9,9 @@ import { test } from 'node:test'
 import { loadDeclaration, loadQualifiedScope, validateDeclaration } from '../tools/compat-gate.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const matrixFile = () => JSON.parse(readFileSync(join(root, 'parity/coverage-matrix.json'), 'utf8'))
+const catalogEffects = matrixFile().denominator.catalogEffects
+const renderedCompared = matrixFile().denominator.renderedAndCompared
 
 const committed = () => loadDeclaration()
 
@@ -20,10 +23,10 @@ test('the builder reads the same qualified list that the delivery gate validates
   assert.deepEqual(committed(), { mode: 'list', effects })
 })
 
-test('qualified scope covers all 203 rendered catalog effects', () => {
+test('qualified scope covers every rendered catalog effect', () => {
   const scope = loadQualifiedScope()
-  assert.equal(scope.catalog.length, 203)
-  assert.equal(scope.qualified.length, 203)
+  assert.equal(scope.catalog.length, catalogEffects)
+  assert.equal(scope.qualified.length, catalogEffects)
   assert.deepEqual(Object.keys(scope.unqualified), [])
   assert.ok(scope.qualified.includes('filter/fibers'))
   assert.ok(scope.qualified.includes('filter/octaveWarp'))
@@ -62,11 +65,11 @@ test('a compile-only matrix entry leaves that effect out of the qualified scope'
   withMatrixFixture(
     (matrix) => {
       matrix.denominator.compileOnly = [{ id: 'filter/octaveWarp', reason: 'probe' }]
-      matrix.denominator.renderedAndCompared = 202
+      matrix.denominator.renderedAndCompared = catalogEffects - 1
     },
     (fixture) => {
       const scope = loadQualifiedScope({ root: fixture })
-      assert.equal(scope.qualified.length, 202)
+      assert.equal(scope.qualified.length, catalogEffects - 1)
       assert.ok(!scope.qualified.includes('filter/octaveWarp'))
       assert.deepEqual(scope.unqualified, { 'filter/octaveWarp': 'probe' })
     },
@@ -75,7 +78,7 @@ test('a compile-only matrix entry leaves that effect out of the qualified scope'
 
 test('qualified scope rejects a matrix denominator that disagrees with the catalog', () => {
   withMatrixFixture(
-    (matrix) => { matrix.denominator.catalogEffects = 202 },
+    (matrix) => { matrix.denominator.catalogEffects = catalogEffects - 1 },
     (fixture) => assert.throws(() => loadQualifiedScope({ root: fixture }), /catalogEffects/),
   )
   withMatrixFixture(
@@ -85,7 +88,7 @@ test('qualified scope rejects a matrix denominator that disagrees with the catal
   withMatrixFixture(
     (matrix) => {
       matrix.denominator.compileOnly = [{ id: 'filter/unknown', reason: 'probe' }]
-      matrix.denominator.renderedAndCompared = 202
+      matrix.denominator.renderedAndCompared = catalogEffects - 1
     },
     (fixture) => assert.throws(() => loadQualifiedScope({ root: fixture }), /not in the catalog/),
   )

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 
+const lock = JSON.parse(await readFile(new URL('../vendor.lock.json', import.meta.url), 'utf8'))
+
 function installTestDomShim(target = globalThis) {
   target.HTMLElement ||= class {}
   target.customElements ||= { define() {}, get() {}, whenDefined: () => Promise.resolve() }
@@ -23,7 +25,7 @@ test('every locked effect has an explicit valid Polymorphic catalog program', as
   const { compileProgram } = await import('../src/runtime/engine.js')
   const { createCatalogProgram } = await import('../parity/catalog-inputs.js')
 
-  assert.equal(effectIds.length, 203)
+  assert.equal(effectIds.length, lock.effectCount)
   const compiled = []
   const failures = []
 
@@ -82,5 +84,5 @@ test('every locked effect has an explicit valid Polymorphic catalog program', as
   }
 
   assert.deepEqual(compiled, effectIds, failures.join('\n\n'))
-  assert.equal(compiled.length, 203, '203/203 catalog programs compiled')
+  assert.equal(compiled.length, lock.effectCount, 'every catalog program compiled')
 })

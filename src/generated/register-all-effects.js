@@ -205,8 +205,108 @@ import effect199 from '../../vendor-cache/effects/synth3d/heightmap3d.js'
 import effect200 from '../../vendor-cache/effects/synth3d/noise3d.js'
 import effect201 from '../../vendor-cache/effects/synth3d/reactionDiffusion3d.js'
 import effect202 from '../../vendor-cache/effects/synth3d/shape3d.js'
+import effect203 from '../../vendor-cache/effects/tiles/abaloneSteps.js'
+import effect204 from '../../vendor-cache/effects/tiles/bullseyeBrick.js'
+import effect205 from '../../vendor-cache/effects/tiles/cairoFan.js'
+import effect206 from '../../vendor-cache/effects/tiles/caneSeat.js'
+import effect207 from '../../vendor-cache/effects/tiles/cedarHemp.js'
+import effect208 from '../../vendor-cache/effects/tiles/chairInflation.js'
+import effect209 from '../../vendor-cache/effects/tiles/chevronFolds.js'
+import effect210 from '../../vendor-cache/effects/tiles/columnarTide.js'
+import effect211 from '../../vendor-cache/effects/tiles/compoundEye.js'
+import effect212 from '../../vendor-cache/effects/tiles/coolingFins.js'
+import effect213 from '../../vendor-cache/effects/tiles/copperCross.js'
+import effect214 from '../../vendor-cache/effects/tiles/corrugatedTiles.js'
+import effect215 from '../../vendor-cache/effects/tiles/crossStitch.js'
+import effect216 from '../../vendor-cache/effects/tiles/cubicBores.js'
+import effect217 from '../../vendor-cache/effects/tiles/cutworkGrid.js'
+import effect218 from '../../vendor-cache/effects/tiles/dovetailDance.js'
+import effect219 from '../../vendor-cache/effects/tiles/dragonflyGlass.js'
+import effect220 from '../../vendor-cache/effects/tiles/duneRidges.js'
+import effect221 from '../../vendor-cache/effects/tiles/elongatedCells.js'
+import effect222 from '../../vendor-cache/effects/tiles/fibonacciRain.js'
+import effect223 from '../../vendor-cache/effects/tiles/foldedIslands.js'
+import effect224 from '../../vendor-cache/effects/tiles/fourfoldCrease.js'
+import effect225 from '../../vendor-cache/effects/tiles/goldenKiln.js'
+import effect226 from '../../vendor-cache/effects/tiles/granadaBraid.js'
+import effect227 from '../../vendor-cache/effects/tiles/greatCircles.js'
+import effect228 from '../../vendor-cache/effects/tiles/gyroidFolds.js'
+import effect229 from '../../vendor-cache/effects/tiles/hexRelay.js'
+import effect230 from '../../vendor-cache/effects/tiles/hexagonalCrystals.js'
+import effect231 from '../../vendor-cache/effects/tiles/hexagonalWells.js'
+import effect232 from '../../vendor-cache/effects/tiles/honeyArmour.js'
+import effect233 from '../../vendor-cache/effects/tiles/ikatFlight.js'
+import effect234 from '../../vendor-cache/effects/tiles/interferenceGrille.js'
+import effect235 from '../../vendor-cache/effects/tiles/irisBank.js'
+import effect236 from '../../vendor-cache/effects/tiles/janusArcade.js'
+import effect237 from '../../vendor-cache/effects/tiles/kelvinCells.js'
+import effect238 from '../../vendor-cache/effects/tiles/kilimHorns.js'
+import effect239 from '../../vendor-cache/effects/tiles/kiteQuartet.js'
+import effect240 from '../../vendor-cache/effects/tiles/linkedTori.js'
+import effect241 from '../../vendor-cache/effects/tiles/lotusPods.js'
+import effect242 from '../../vendor-cache/effects/tiles/mengerVoids.js'
+import effect243 from '../../vendor-cache/effects/tiles/mirrorDisk.js'
+import effect244 from '../../vendor-cache/effects/tiles/moonHareTriad.js'
+import effect245 from '../../vendor-cache/effects/tiles/morphoVeil.js'
+import effect246 from '../../vendor-cache/effects/tiles/nestedCages.js'
+import effect247 from '../../vendor-cache/effects/tiles/oakHerringbone.js'
+import effect248 from '../../vendor-cache/effects/tiles/obliqueBlocks.js'
+import effect249 from '../../vendor-cache/effects/tiles/octahedralShells.js'
+import effect250 from '../../vendor-cache/effects/tiles/octaveLock.js'
+import effect251 from '../../vendor-cache/effects/tiles/octetTruss.js'
+import effect252 from '../../vendor-cache/effects/tiles/opalFoam.js'
+import effect253 from '../../vendor-cache/effects/tiles/owlParliament.js'
+import effect254 from '../../vendor-cache/effects/tiles/paddyTerraces.js'
+import effect255 from '../../vendor-cache/effects/tiles/pantiles.js'
+import effect256 from '../../vendor-cache/effects/tiles/peacockMail.js'
+import effect257 from '../../vendor-cache/effects/tiles/piercedDuodecagon.js'
+import effect258 from '../../vendor-cache/effects/tiles/pinwheelSplit.js'
+import effect259 from '../../vendor-cache/effects/tiles/pistonGrid.js'
+import effect260 from '../../vendor-cache/effects/tiles/pivotCountry.js'
+import effect261 from '../../vendor-cache/effects/tiles/pivotSquares.js'
+import effect262 from '../../vendor-cache/effects/tiles/pleatedDrums.js'
+import effect263 from '../../vendor-cache/effects/tiles/porcelainFret.js'
+import effect264 from '../../vendor-cache/effects/tiles/powerDiagram.js'
+import effect265 from '../../vendor-cache/effects/tiles/prismNet.js'
+import effect266 from '../../vendor-cache/effects/tiles/pulseGrid.js'
+import effect267 from '../../vendor-cache/effects/tiles/pythagoras.js'
+import effect268 from '../../vendor-cache/effects/tiles/quarterTurns.js'
+import effect269 from '../../vendor-cache/effects/tiles/radialPress.js'
+import effect270 from '../../vendor-cache/effects/tiles/reciprocalOgee.js'
+import effect271 from '../../vendor-cache/effects/tiles/reefKnot.js'
+import effect272 from '../../vendor-cache/effects/tiles/rhombicTransit.js'
+import effect273 from '../../vendor-cache/effects/tiles/ribbedBond.js'
+import effect274 from '../../vendor-cache/effects/tiles/rookery.js'
+import effect275 from '../../vendor-cache/effects/tiles/saddleStack.js'
+import effect276 from '../../vendor-cache/effects/tiles/saltPans.js'
+import effect277 from '../../vendor-cache/effects/tiles/shellExchange.js'
+import effect278 from '../../vendor-cache/effects/tiles/shoalCut.js'
+import effect279 from '../../vendor-cache/effects/tiles/silicaWheel.js'
+import effect280 from '../../vendor-cache/effects/tiles/silverWindow.js'
+import effect281 from '../../vendor-cache/effects/tiles/smithFold.js'
+import effect282 from '../../vendor-cache/effects/tiles/sphereStrings.js'
+import effect283 from '../../vendor-cache/effects/tiles/spiralTreads.js'
+import effect284 from '../../vendor-cache/effects/tiles/steppedGables.js'
+import effect285 from '../../vendor-cache/effects/tiles/steppedPyramids.js'
+import effect286 from '../../vendor-cache/effects/tiles/stippleWaves.js'
+import effect287 from '../../vendor-cache/effects/tiles/stomata.js'
+import effect288 from '../../vendor-cache/effects/tiles/tetrahedralHoneycomb.js'
+import effect289 from '../../vendor-cache/effects/tiles/tidalFans.js'
+import effect290 from '../../vendor-cache/effects/tiles/triadCourt.js'
+import effect291 from '../../vendor-cache/effects/tiles/triadicRift.js'
+import effect292 from '../../vendor-cache/effects/tiles/triangularPrisms.js'
+import effect293 from '../../vendor-cache/effects/tiles/triskelionInlay.js'
+import effect294 from '../../vendor-cache/effects/tiles/truchetPipes.js'
+import effect295 from '../../vendor-cache/effects/tiles/tulipVault.js'
+import effect296 from '../../vendor-cache/effects/tiles/turquoiseFault.js'
+import effect297 from '../../vendor-cache/effects/tiles/twelveChimes.js'
+import effect298 from '../../vendor-cache/effects/tiles/twillShift.js'
+import effect299 from '../../vendor-cache/effects/tiles/vaultGlass.js'
+import effect300 from '../../vendor-cache/effects/tiles/vaultedGrid.js'
+import effect301 from '../../vendor-cache/effects/tiles/velvetPaws.js'
+import effect302 from '../../vendor-cache/effects/tiles/vesperCuts.js'
 
-export const effectCount = 203
+export const effectCount = 303
 export const effectIds = Object.freeze([
   'classicNoisedeck/bitEffects',
   'classicNoisedeck/colorLab',
@@ -411,6 +511,106 @@ export const effectIds = Object.freeze([
   'synth3d/noise3d',
   'synth3d/reactionDiffusion3d',
   'synth3d/shape3d',
+  'tiles/abaloneSteps',
+  'tiles/bullseyeBrick',
+  'tiles/cairoFan',
+  'tiles/caneSeat',
+  'tiles/cedarHemp',
+  'tiles/chairInflation',
+  'tiles/chevronFolds',
+  'tiles/columnarTide',
+  'tiles/compoundEye',
+  'tiles/coolingFins',
+  'tiles/copperCross',
+  'tiles/corrugatedTiles',
+  'tiles/crossStitch',
+  'tiles/cubicBores',
+  'tiles/cutworkGrid',
+  'tiles/dovetailDance',
+  'tiles/dragonflyGlass',
+  'tiles/duneRidges',
+  'tiles/elongatedCells',
+  'tiles/fibonacciRain',
+  'tiles/foldedIslands',
+  'tiles/fourfoldCrease',
+  'tiles/goldenKiln',
+  'tiles/granadaBraid',
+  'tiles/greatCircles',
+  'tiles/gyroidFolds',
+  'tiles/hexRelay',
+  'tiles/hexagonalCrystals',
+  'tiles/hexagonalWells',
+  'tiles/honeyArmour',
+  'tiles/ikatFlight',
+  'tiles/interferenceGrille',
+  'tiles/irisBank',
+  'tiles/janusArcade',
+  'tiles/kelvinCells',
+  'tiles/kilimHorns',
+  'tiles/kiteQuartet',
+  'tiles/linkedTori',
+  'tiles/lotusPods',
+  'tiles/mengerVoids',
+  'tiles/mirrorDisk',
+  'tiles/moonHareTriad',
+  'tiles/morphoVeil',
+  'tiles/nestedCages',
+  'tiles/oakHerringbone',
+  'tiles/obliqueBlocks',
+  'tiles/octahedralShells',
+  'tiles/octaveLock',
+  'tiles/octetTruss',
+  'tiles/opalFoam',
+  'tiles/owlParliament',
+  'tiles/paddyTerraces',
+  'tiles/pantiles',
+  'tiles/peacockMail',
+  'tiles/piercedDuodecagon',
+  'tiles/pinwheelSplit',
+  'tiles/pistonGrid',
+  'tiles/pivotCountry',
+  'tiles/pivotSquares',
+  'tiles/pleatedDrums',
+  'tiles/porcelainFret',
+  'tiles/powerDiagram',
+  'tiles/prismNet',
+  'tiles/pulseGrid',
+  'tiles/pythagoras',
+  'tiles/quarterTurns',
+  'tiles/radialPress',
+  'tiles/reciprocalOgee',
+  'tiles/reefKnot',
+  'tiles/rhombicTransit',
+  'tiles/ribbedBond',
+  'tiles/rookery',
+  'tiles/saddleStack',
+  'tiles/saltPans',
+  'tiles/shellExchange',
+  'tiles/shoalCut',
+  'tiles/silicaWheel',
+  'tiles/silverWindow',
+  'tiles/smithFold',
+  'tiles/sphereStrings',
+  'tiles/spiralTreads',
+  'tiles/steppedGables',
+  'tiles/steppedPyramids',
+  'tiles/stippleWaves',
+  'tiles/stomata',
+  'tiles/tetrahedralHoneycomb',
+  'tiles/tidalFans',
+  'tiles/triadCourt',
+  'tiles/triadicRift',
+  'tiles/triangularPrisms',
+  'tiles/triskelionInlay',
+  'tiles/truchetPipes',
+  'tiles/tulipVault',
+  'tiles/turquoiseFault',
+  'tiles/twelveChimes',
+  'tiles/twillShift',
+  'tiles/vaultGlass',
+  'tiles/vaultedGrid',
+  'tiles/velvetPaws',
+  'tiles/vesperCuts',
 ])
 
 const effects = [
@@ -617,6 +817,106 @@ const effects = [
   ['synth3d/noise3d', effect200],
   ['synth3d/reactionDiffusion3d', effect201],
   ['synth3d/shape3d', effect202],
+  ['tiles/abaloneSteps', effect203],
+  ['tiles/bullseyeBrick', effect204],
+  ['tiles/cairoFan', effect205],
+  ['tiles/caneSeat', effect206],
+  ['tiles/cedarHemp', effect207],
+  ['tiles/chairInflation', effect208],
+  ['tiles/chevronFolds', effect209],
+  ['tiles/columnarTide', effect210],
+  ['tiles/compoundEye', effect211],
+  ['tiles/coolingFins', effect212],
+  ['tiles/copperCross', effect213],
+  ['tiles/corrugatedTiles', effect214],
+  ['tiles/crossStitch', effect215],
+  ['tiles/cubicBores', effect216],
+  ['tiles/cutworkGrid', effect217],
+  ['tiles/dovetailDance', effect218],
+  ['tiles/dragonflyGlass', effect219],
+  ['tiles/duneRidges', effect220],
+  ['tiles/elongatedCells', effect221],
+  ['tiles/fibonacciRain', effect222],
+  ['tiles/foldedIslands', effect223],
+  ['tiles/fourfoldCrease', effect224],
+  ['tiles/goldenKiln', effect225],
+  ['tiles/granadaBraid', effect226],
+  ['tiles/greatCircles', effect227],
+  ['tiles/gyroidFolds', effect228],
+  ['tiles/hexRelay', effect229],
+  ['tiles/hexagonalCrystals', effect230],
+  ['tiles/hexagonalWells', effect231],
+  ['tiles/honeyArmour', effect232],
+  ['tiles/ikatFlight', effect233],
+  ['tiles/interferenceGrille', effect234],
+  ['tiles/irisBank', effect235],
+  ['tiles/janusArcade', effect236],
+  ['tiles/kelvinCells', effect237],
+  ['tiles/kilimHorns', effect238],
+  ['tiles/kiteQuartet', effect239],
+  ['tiles/linkedTori', effect240],
+  ['tiles/lotusPods', effect241],
+  ['tiles/mengerVoids', effect242],
+  ['tiles/mirrorDisk', effect243],
+  ['tiles/moonHareTriad', effect244],
+  ['tiles/morphoVeil', effect245],
+  ['tiles/nestedCages', effect246],
+  ['tiles/oakHerringbone', effect247],
+  ['tiles/obliqueBlocks', effect248],
+  ['tiles/octahedralShells', effect249],
+  ['tiles/octaveLock', effect250],
+  ['tiles/octetTruss', effect251],
+  ['tiles/opalFoam', effect252],
+  ['tiles/owlParliament', effect253],
+  ['tiles/paddyTerraces', effect254],
+  ['tiles/pantiles', effect255],
+  ['tiles/peacockMail', effect256],
+  ['tiles/piercedDuodecagon', effect257],
+  ['tiles/pinwheelSplit', effect258],
+  ['tiles/pistonGrid', effect259],
+  ['tiles/pivotCountry', effect260],
+  ['tiles/pivotSquares', effect261],
+  ['tiles/pleatedDrums', effect262],
+  ['tiles/porcelainFret', effect263],
+  ['tiles/powerDiagram', effect264],
+  ['tiles/prismNet', effect265],
+  ['tiles/pulseGrid', effect266],
+  ['tiles/pythagoras', effect267],
+  ['tiles/quarterTurns', effect268],
+  ['tiles/radialPress', effect269],
+  ['tiles/reciprocalOgee', effect270],
+  ['tiles/reefKnot', effect271],
+  ['tiles/rhombicTransit', effect272],
+  ['tiles/ribbedBond', effect273],
+  ['tiles/rookery', effect274],
+  ['tiles/saddleStack', effect275],
+  ['tiles/saltPans', effect276],
+  ['tiles/shellExchange', effect277],
+  ['tiles/shoalCut', effect278],
+  ['tiles/silicaWheel', effect279],
+  ['tiles/silverWindow', effect280],
+  ['tiles/smithFold', effect281],
+  ['tiles/sphereStrings', effect282],
+  ['tiles/spiralTreads', effect283],
+  ['tiles/steppedGables', effect284],
+  ['tiles/steppedPyramids', effect285],
+  ['tiles/stippleWaves', effect286],
+  ['tiles/stomata', effect287],
+  ['tiles/tetrahedralHoneycomb', effect288],
+  ['tiles/tidalFans', effect289],
+  ['tiles/triadCourt', effect290],
+  ['tiles/triadicRift', effect291],
+  ['tiles/triangularPrisms', effect292],
+  ['tiles/triskelionInlay', effect293],
+  ['tiles/truchetPipes', effect294],
+  ['tiles/tulipVault', effect295],
+  ['tiles/turquoiseFault', effect296],
+  ['tiles/twelveChimes', effect297],
+  ['tiles/twillShift', effect298],
+  ['tiles/vaultGlass', effect299],
+  ['tiles/vaultedGrid', effect300],
+  ['tiles/velvetPaws', effect301],
+  ['tiles/vesperCuts', effect302],
 ]
 
 const registerEffectBatch = createEffectBatchRegistrar(effects, {

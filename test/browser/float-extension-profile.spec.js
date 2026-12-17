@@ -22,12 +22,24 @@ test('every effect renders and matches its reference without OES_texture_float_l
     }
   }, HIDDEN)
 
+  const shardCount = Number(process.env.NM_SPEC_SHARD_COUNT || 1)
+  const shardIndex = Number(process.env.NM_SPEC_SHARD_INDEX || 0)
+  expect(shardIndex).toBeGreaterThanOrEqual(0)
+  expect(shardIndex).toBeLessThan(shardCount)
+  expect(await loadHarness(page)).toBe('object')
+  const catalogCount = await page.evaluate(
+    () => window.task9Harness.runFullCatalog({ end: 0, start: 0 }).then((report) => report.effectCount))
+  expect(Number.isInteger(catalogCount)).toBe(true)
+  const shardSize = Math.ceil(catalogCount / shardCount)
+  const shardStart = shardIndex * shardSize
+  const shardEnd = Math.min(catalogCount, shardStart + shardSize)
+
   const report = { failures: [], preflight: { failures: [] }, results: [] }
-  for (let start = 0; start < 203; start += 40) {
+  for (let start = shardStart; start < shardEnd; start += 40) {
     expect(await loadHarness(page)).toBe('object')
     const batch = await page.evaluate(
       ({ end, start }) => window.task9Harness.runFullCatalog({ end, start }),
-      { end: Math.min(203, start + 40), start },
+      { end: Math.min(shardEnd, start + 40), start },
     )
     report.failures.push(...batch.failures)
     report.preflight.failures.push(...batch.preflight.failures)
@@ -38,7 +50,7 @@ test('every effect renders and matches its reference without OES_texture_float_l
     document.createElement('canvas').getContext('webgl2').getSupportedExtensions())
   for (const name of HIDDEN) expect(offered).not.toContain(name)
   expectCleanDiagnostics(report)
-  expect(report.results).toHaveLength(203)
+  expect(report.results).toHaveLength(shardEnd - shardStart)
   const unmatched = report.results
     .filter((result) => !(
       result.rendered && result.compared && result.finite &&

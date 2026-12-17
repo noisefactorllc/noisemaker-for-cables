@@ -767,8 +767,9 @@ export async function runFullCatalog({ end, start = 0 } = {}) {
     effectNames = Object.keys(manifest).sort()
     const last = end === undefined ? effectNames.length : Math.min(effectNames.length, end)
     const batchEffectNames = effectNames.slice(start, last)
-    if (effectNames.length !== 203) {
-      failures.push({ actual: effectNames.length, expected: 203, id: 'catalog-count' })
+    const catalogCount = globalThis.NoisemakerCablesGL?.catalogInfo?.effectCount
+    if (Number.isInteger(catalogCount) && effectNames.length !== catalogCount) {
+      failures.push({ actual: effectNames.length, expected: catalogCount, id: 'catalog-count' })
     }
     if (preflight.failures.length > 0 || failures.length > 0) {
       return {

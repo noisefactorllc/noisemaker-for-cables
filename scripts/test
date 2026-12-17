@@ -65,7 +65,13 @@ if [ "${NM_SHARD_COUNT:-1}" -gt 1 ] && [ -n "${NM_SHARD_INDEX:-}" ]; then
     trap 'rm -f "$changed" "$selected" "$specs_file" "$units_file" "$filtered"' EXIT
     grep -E '^test/browser/[^/]+\.spec\.js$' "$selected" > "$specs_file" || true
     grep -v -E '^test/browser/[^/]+\.spec\.js$' "$selected" > "$units_file" || true
+    # Browser specs carry the catalog sweep, so give them most of the shards
+    # when the supervisor splits the run wide: one spec shard per 70 catalog
+    # effects keeps each invocation inside the 5-minute limit.
     spec_shards=2
+    if [ "$NM_SHARD_COUNT" -ge 6 ]; then
+        spec_shards=$(( NM_SHARD_COUNT - 2 ))
+    fi
     unit_shards=$(( NM_SHARD_COUNT - spec_shards ))
     if [ "$unit_shards" -lt 1 ]; then
         spec_shards=1
@@ -134,7 +140,14 @@ npm run build
 if [ -n "${NM_CHANGED_FILES:-}" ]; then
     parity_ids=$(printf '%s\n' "$NM_CHANGED_FILES" | sed -n 's#^vendor-cache/effects/\(.*\)\.js$#\1#p' | grep -v '^manifest$' || true)
     if [ -n "$parity_ids" ]; then
-        ./scripts/parity-summary $parity_ids
+        # Split the parity sweep the same way as the tests, so a shard's
+        # rendered frames stay inside the 5-minute limit.
+        if [ "${NM_SHARD_COUNT:-1}" -gt 1 ] && [ -n "${NM_SHARD_INDEX:-}" ]; then
+            parity_ids=$(printf '%s\n' "$parity_ids" | awk -v n="$NM_SHARD_COUNT" -v i="$NM_SHARD_INDEX" 'NR % n == i')
+        fi
+        if [ -n "$parity_ids" ]; then
+            ./scripts/parity-summary $parity_ids
+        fi
     fi
 fi
 npm pack --dry-run
