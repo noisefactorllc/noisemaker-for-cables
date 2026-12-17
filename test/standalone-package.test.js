@@ -18,8 +18,10 @@ const projectRoot = new URL('..', import.meta.url)
 const declaredFiles = [
   'Ops.Extension.Noisemaker/',
   'README.md',
+  'TRADEMARK.md',
   'docs/architecture.md',
   'docs/catalog-update.md',
+  'docs/hero.jpg',
   'docs/installation.md',
   'examples/README.md',
   'examples/noisemaker-program.cables',
@@ -36,8 +38,10 @@ const expectedArchiveFiles = [
   'Ops.Extension.Noisemaker/Ops.Extension.Noisemaker.json',
   'LICENSE',
   'README.md',
+  'TRADEMARK.md',
   'docs/architecture.md',
   'docs/catalog-update.md',
+  'docs/hero.jpg',
   'docs/installation.md',
   'examples/README.md',
   'examples/noisemaker-program.cables',
@@ -74,7 +78,7 @@ test('npm archive is the exact self-contained Cables Standalone distribution', a
     )
     const packResult = JSON.parse(stdout)
     assert.equal(packResult.length, 1)
-    assert.equal(packResult[0].entryCount, 16)
+    assert.equal(packResult[0].entryCount, 18)
     assert.equal(
       packResult[0].files.some((file) => file.path.startsWith('vendor-cache/')),
       false,

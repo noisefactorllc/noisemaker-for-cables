@@ -28,8 +28,10 @@ test('published files are limited to package assets and lock metadata', async ()
   assert.deepEqual(packageJson.files, [
     'Ops.Extension.Noisemaker/',
     'README.md',
+    'TRADEMARK.md',
     'docs/architecture.md',
     'docs/catalog-update.md',
+    'docs/hero.jpg',
     'docs/installation.md',
     'examples/README.md',
     'examples/noisemaker-program.cables',
@@ -37,6 +39,30 @@ test('published files are limited to package assets and lock metadata', async ()
     'parity/programs.json',
     'vendor.lock.json',
   ])
+})
+
+test('published files cover every relative file link in the README', async () => {
+  const packageJson = JSON.parse(await readProjectFile('package.json'))
+  const readme = await readProjectFile('README.md')
+  const links = [
+    ...readme.matchAll(/\]\(([^()\s]+)\)/g),
+    ...readme.matchAll(/(?:src|href)="([^"\s]+)"/g),
+  ]
+    .map((match) => match[1].split('#')[0])
+    .filter((link) => link.length > 0 && !link.startsWith('http'))
+
+  assert.ok(links.length > 0, 'README must link at least one packed file')
+
+  // npm always packs the manifest, README, and LICENSE at the project root
+  const autoPacked = new Set(['package.json', 'README.md', 'LICENSE'])
+
+  for (const link of links) {
+    const covered = packageJson.files.some((entry) =>
+      entry.endsWith('/') ? link.startsWith(entry) : link === entry,
+    )
+    assert.ok(covered || autoPacked.has(link), `README link is not packed: ${link}`)
+    await access(new URL(`../${link}`, import.meta.url), constants.R_OK)
+  }
 })
 
 test('package scripts expose the complete development workflow', async () => {
