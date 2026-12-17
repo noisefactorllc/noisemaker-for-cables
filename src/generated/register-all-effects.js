@@ -321,8 +321,22 @@ import effect315 from '../../vendor-cache/effects/vj/clearInterval.js'
 import effect316 from '../../vendor-cache/effects/vj/coilExchange.js'
 import effect317 from '../../vendor-cache/effects/vj/crownOfEyes.js'
 import effect318 from '../../vendor-cache/effects/vj/crystalEngine.js'
+import effect319 from '../../vendor-cache/effects/vj/cubicOracle.js'
+import effect320 from '../../vendor-cache/effects/vj/deepSignal.js'
+import effect321 from '../../vendor-cache/effects/vj/deltaGate.js'
+import effect322 from '../../vendor-cache/effects/vj/departureBoard.js'
+import effect323 from '../../vendor-cache/effects/vj/doubleHorizon.js'
+import effect324 from '../../vendor-cache/effects/vj/dreamRay.js'
+import effect325 from '../../vendor-cache/effects/vj/dreamViaduct.js'
+import effect326 from '../../vendor-cache/effects/vj/drosteArcade.js'
+import effect327 from '../../vendor-cache/effects/vj/drownedFresco.js'
+import effect328 from '../../vendor-cache/effects/vj/endlessOssuary.js'
+import effect329 from '../../vendor-cache/effects/vj/endlessPrint.js'
+import effect330 from '../../vendor-cache/effects/vj/eventHorizon.js'
+import effect331 from '../../vendor-cache/effects/vj/fernCrown.js'
+import effect332 from '../../vendor-cache/effects/vj/foldingGem.js'
 
-export const effectCount = 319
+export const effectCount = 333
 export const effectIds = Object.freeze([
   'classicNoisedeck/bitEffects',
   'classicNoisedeck/colorLab',
@@ -643,6 +657,20 @@ export const effectIds = Object.freeze([
   'vj/coilExchange',
   'vj/crownOfEyes',
   'vj/crystalEngine',
+  'vj/cubicOracle',
+  'vj/deepSignal',
+  'vj/deltaGate',
+  'vj/departureBoard',
+  'vj/doubleHorizon',
+  'vj/dreamRay',
+  'vj/dreamViaduct',
+  'vj/drosteArcade',
+  'vj/drownedFresco',
+  'vj/endlessOssuary',
+  'vj/endlessPrint',
+  'vj/eventHorizon',
+  'vj/fernCrown',
+  'vj/foldingGem',
 ])
 
 const effects = [
@@ -965,6 +993,20 @@ const effects = [
   ['vj/coilExchange', effect316],
   ['vj/crownOfEyes', effect317],
   ['vj/crystalEngine', effect318],
+  ['vj/cubicOracle', effect319],
+  ['vj/deepSignal', effect320],
+  ['vj/deltaGate', effect321],
+  ['vj/departureBoard', effect322],
+  ['vj/doubleHorizon', effect323],
+  ['vj/dreamRay', effect324],
+  ['vj/dreamViaduct', effect325],
+  ['vj/drosteArcade', effect326],
+  ['vj/drownedFresco', effect327],
+  ['vj/endlessOssuary', effect328],
+  ['vj/endlessPrint', effect329],
+  ['vj/eventHorizon', effect330],
+  ['vj/fernCrown', effect331],
+  ['vj/foldingGem', effect332],
 ]
 
 const registerEffectBatch = createEffectBatchRegistrar(effects, {

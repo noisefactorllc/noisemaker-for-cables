@@ -4615,5 +4615,287 @@
       "resolve": 1,
       "vjCrystalEngine": 1
     }
+  },
+  "vj/cubicOracle": {
+    "description": "A cube pierced by nested square tunnels tumbles above a city. Bass widens the tunnels and mids tilt the cube.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjCubicOracle": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjCubicOracle": 1
+    }
+  },
+  "vj/deepSignal": {
+    "description": "A glass sphere bends a pulse between two glowing waveforms. Bass enlarges the sphere and mids spread the waves apart.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjDeepSignal": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjDeepSignal": 1
+    }
+  },
+  "vj/deltaGate": {
+    "description": "Nested triangles spiral around a deep triangular portal. Bass widens the portal and mids rotate the repeating pattern.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjDeltaGate": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjDeltaGate": 1
+    }
+  },
+  "vj/departureBoard": {
+    "description": "A station clock bends a row of luminous bars above the tracks. Bass lifts the platform and mids stretch the bars.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjDepartureBoard": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjDepartureBoard": 1
+    }
+  },
+  "vj/doubleHorizon": {
+    "description": "A continuous ribbon crosses itself above an icy inlet. Bass lifts the crests and mids tilt the ribbon.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjDoubleHorizon": "combined",
+      "vjDoubleHorizonPath": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjDoubleHorizon": 1,
+      "vjDoubleHorizonPath": 1
+    }
+  },
+  "vj/dreamRay": {
+    "description": "A manta banks through shafts of light. Bass broadens its fins and mids deepen the wave that travels to each wingtip.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjDreamRay": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjDreamRay": 1
+    }
+  },
+  "vj/dreamViaduct": {
+    "description": "Fly between immense perforated panels that rotate like the tumblers of a lock.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjDreamViaduct": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjDreamViaduct": 1
+    }
+  },
+  "vj/drosteArcade": {
+    "description": "A spiral gallery winds through nested rectangular doorways. Mids turn each doorway and bass spreads the jambs.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjDrosteArcade": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjDrosteArcade": 1
+    }
+  },
+  "vj/drownedFresco": {
+    "description": "Ripples bend a compass rose and a map of islands set in glazed tile. Bass expands the islands and mids deepen the ripples.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjDrownedFresco": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjDrownedFresco": 1
+    }
+  },
+  "vj/endlessOssuary": {
+    "description": "A warm labyrinth of vertebrae recedes through the dark. Mids curve the passage and bass tightens its joints.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjEndlessOssuary": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjEndlessOssuary": 1
+    }
+  },
+  "vj/endlessPrint": {
+    "description": "A recursive spiral winds a feed into the center. Bass stretches the image and mids tighten the pitch.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjEndlessPrint": "combined"
+    },
+    "starter": false,
+    "tags": [
+      "audio",
+      "distort"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjEndlessPrint": 1
+    }
+  },
+  "vj/eventHorizon": {
+    "description": "A collapsed black pearl bends a heavy ring of light into two opposing lips.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjEventHorizon": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjEventHorizon": 1
+    }
+  },
+  "vj/fernCrown": {
+    "description": "Two whorls of ribbed fronds curl around a luminous seed. Bass bends the front leaves and mids broaden them.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjFernCrown": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjFernCrown": 1
+    }
+  },
+  "vj/foldingGem": {
+    "description": "Diagonal folds turn one bevel into a cluster of inset jewels. Bass lifts the facets.",
+    "glsl": {
+      "diffuse": "combined",
+      "isolate": "combined",
+      "resolve": "combined",
+      "vjFoldingGem": "combined"
+    },
+    "starter": true,
+    "tags": [
+      "audio",
+      "geometric"
+    ],
+    "wgsl": {
+      "diffuse": 1,
+      "isolate": 1,
+      "resolve": 1,
+      "vjFoldingGem": 1
+    }
   }
 }

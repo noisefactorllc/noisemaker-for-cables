@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "sourceBaseUrl": "https://shaders.noisedeck.app/2.0.0-pre.27/",
   "generatedAt": "2026-12-17T08:50:54.449Z",
-  "effectCount": 319,
+  "effectCount": 333,
   "artifacts": [
     {
       "bytes": 33794,
@@ -761,9 +761,9 @@
       "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/filter3d/palette3d.js"
     },
     {
-      "bytes": 98290,
+      "bytes": 105045,
       "path": "effects/manifest.json",
-      "sha256": "33cbc5277d560409d6fd19bce3d492604c96635ddfde0a45b7f2176116f45dba",
+      "sha256": "3a2ba999c0b7bc9f4aa4805585a746669c1cddf4f60561ed83a249e532e2d36f",
       "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/manifest.json"
     },
     {
@@ -1923,6 +1923,90 @@
       "path": "effects/vj/crystalEngine.js",
       "sha256": "e7bc59ebc40d7cf2f5aa87dc04627dabeb7b6d7adfc097b9aba2947c9a2c7ae3",
       "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/crystalEngine.js"
+    },
+    {
+      "bytes": 42725,
+      "path": "effects/vj/cubicOracle.js",
+      "sha256": "ee240d23c46bb3ac15eca2e220774780943a8ab9ec3100463f50d34855352d16",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/cubicOracle.js"
+    },
+    {
+      "bytes": 30028,
+      "path": "effects/vj/deepSignal.js",
+      "sha256": "7e941082cc39ebf3a7d218da498cadb5e9ec390114d7081d76b56aa5729d0799",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/deepSignal.js"
+    },
+    {
+      "bytes": 36821,
+      "path": "effects/vj/deltaGate.js",
+      "sha256": "384b31238f0f60555085ec70b7f58325bc926c3deb3b892f956d2ff5411d85e7",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/deltaGate.js"
+    },
+    {
+      "bytes": 43144,
+      "path": "effects/vj/departureBoard.js",
+      "sha256": "856e88c205a7052da98fcf2ad57d6b1d47aa1ee047460f66e7fe1cac425d4fcf",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/departureBoard.js"
+    },
+    {
+      "bytes": 52405,
+      "path": "effects/vj/doubleHorizon.js",
+      "sha256": "ebcd38d5c0f96a2bdadef00bb8acf650dfaecc8538c2bea4c45cee3a49e24cbe",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/doubleHorizon.js"
+    },
+    {
+      "bytes": 43635,
+      "path": "effects/vj/dreamRay.js",
+      "sha256": "a7f74855c0299c1e96ca8d9049a3a0bd5b23f27ff0c85408b74ca633ce89c5f1",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/dreamRay.js"
+    },
+    {
+      "bytes": 33372,
+      "path": "effects/vj/dreamViaduct.js",
+      "sha256": "d8b64b859d39ffc504a6dafbc1b260793104c7e3e75dcf536e383016bbbb7fc9",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/dreamViaduct.js"
+    },
+    {
+      "bytes": 27516,
+      "path": "effects/vj/drosteArcade.js",
+      "sha256": "e1dd056ba57e4809abdaea56dc92956b73448bf00cd99a5c3a88313272f665ac",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/drosteArcade.js"
+    },
+    {
+      "bytes": 31053,
+      "path": "effects/vj/drownedFresco.js",
+      "sha256": "dd6afd159975d25d4672aebbfec182db6f632cc5a695c71e8079e746c01ef9bc",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/drownedFresco.js"
+    },
+    {
+      "bytes": 33270,
+      "path": "effects/vj/endlessOssuary.js",
+      "sha256": "85f4f822d965fb9efa31335e4f62df2a9a17947d92bd88b712ecf6c3d23faf76",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/endlessOssuary.js"
+    },
+    {
+      "bytes": 23851,
+      "path": "effects/vj/endlessPrint.js",
+      "sha256": "94bb2e1404fd9d2838ab684d12cc8c4436c3e760fb04f2db2e30c9c24cbd2eb6",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/endlessPrint.js"
+    },
+    {
+      "bytes": 38181,
+      "path": "effects/vj/eventHorizon.js",
+      "sha256": "e4f7e733ee64bc080ea8e39d205ac09860e88f11f1f1a591266d28f492fc6a32",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/eventHorizon.js"
+    },
+    {
+      "bytes": 32702,
+      "path": "effects/vj/fernCrown.js",
+      "sha256": "c270b3bcf00f9e7ef1aa34f22ba4e16f008965cbba140cabd1c5b6a633e4dca5",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/fernCrown.js"
+    },
+    {
+      "bytes": 39812,
+      "path": "effects/vj/foldingGem.js",
+      "sha256": "4e651b9b4d46e3422388bdcb462c9f2fb90cac284cb3957865334e1755ec25cf",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/foldingGem.js"
     },
     {
       "bytes": 2381674,
