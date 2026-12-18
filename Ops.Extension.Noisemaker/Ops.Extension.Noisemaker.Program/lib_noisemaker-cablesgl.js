@@ -3,8 +3,8 @@
  * Includes: CanvasRenderer + UIController + EffectSelect
  * Copyright (c) 2017-2026 Noise Factor LLC. https://noisefactor.io/
  * SPDX-License-Identifier: MIT
- * Build: 70f83c89 (stable subset from 478f94ea)
- * Date: 2026-12-11T08:27:08.666Z
+ * Build: 8ba21378 (stable subset from 478f94ea)
+ * Date: 2026-12-18T15:52:54.974Z
  */
 var NoisemakerCablesGL=(()=>{var Sy=Object.create;var Ea=Object.defineProperty;var Ty=Object.getOwnPropertyDescriptor;var Cy=Object.getOwnPropertyNames;var zy=Object.getPrototypeOf,Ry=Object.prototype.hasOwnProperty;var is=(e=>typeof require<"u"?require:typeof Proxy<"u"?new Proxy(e,{get:(t,o)=>(typeof require<"u"?require:t)[o]}):e)(function(e){if(typeof require<"u")return require.apply(this,arguments);throw Error('Dynamic require of "'+e+'" is not supported')});var w=(e,t,o)=>()=>{if(o)throw o[0];try{return e&&(t=e(e=0)),t}catch(i){throw o=[i],i}};var rs=(e,t)=>{for(var o in t)Ea(e,o,{get:t[o],enumerable:!0})},Hs=(e,t,o,i)=>{if(t&&typeof t=="object"||typeof t=="function")for(let r of Cy(t))!Ry.call(e,r)&&r!==o&&Ea(e,r,{get:()=>t[r],enumerable:!(i=Ty(t,r))||i.enumerable});return e};var as=(e,t,o)=>(o=e!=null?Sy(zy(e)):{},Hs(t||!e||!e.__esModule?Ea(o,"default",{value:e,enumerable:!0}):o,e)),Oy=e=>Hs(Ea({},"__esModule",{value:!0}),e);function c_(e){if(!(e>0))return{texWidth:1,texHeight:1};let t=Math.ceil(Math.sqrt(e)),o=Math.ceil(e/t);return{texWidth:t,texHeight:o}}function On(e){let t=[],o=[],i=[],r=[],s=[],a=[],n=e.split(`
 `);for(let u of n){let p=u.trim();if(p.length===0||p.startsWith("#"))continue;let d=p.split(/\s+/);switch(d[0]){case"v":{let g=parseFloat(d[1])||0,h=parseFloat(d[2])||0,_=parseFloat(d[3])||0;t.push([g,h,_]);break}case"vn":{let g=parseFloat(d[1])||0,h=parseFloat(d[2])||0,_=parseFloat(d[3])||0;o.push([g,h,_]);break}case"vt":{let g=parseFloat(d[1])||0,h=parseFloat(d[2])||0;i.push([g,h]);break}case"f":{let g=[];for(let h=1;h<d.length;h++){let _=d[h].split("/"),T=parseInt(_[0],10)-1,x=_[1]?parseInt(_[1],10)-1:-1,S=_[2]?parseInt(_[2],10)-1:-1;g.push({vIdx:T,vtIdx:x,vnIdx:S})}for(let h=1;h<g.length-1;h++){let _=g[0],T=g[h],x=g[h+1];l(_),l(x),l(T)}break}}}function l(u){u.vIdx>=0&&u.vIdx<t.length?r.push(...t[u.vIdx]):r.push(0,0,0),u.vnIdx>=0&&u.vnIdx<o.length?s.push(...o[u.vnIdx]):s.push(0,0,1),u.vtIdx>=0&&u.vtIdx<i.length?a.push(...i[u.vtIdx]):a.push(0,0)}let c=r.length/3;o.length===0&&c>0&&u_(r,s);let f=new Uint32Array(c);for(let u=0;u<c;u++)f[u]=u;return new Is({positions:new Float32Array(r),normals:new Float32Array(s),uvs:new Float32Array(a),indices:f})}function u_(e,t){let o=e.length/3,i=o/3,r=new Float32Array(i*3);for(let n=0;n<i;n++){let l=n*9,c=l+3,f=l+6,u=e[l],p=e[l+1],d=e[l+2],v=e[c],g=e[c+1],h=e[c+2],_=e[f],T=e[f+1],x=e[f+2],S=v-u,I=g-p,k=h-d,B=_-u,Z=T-p,J=x-d,de=I*J-k*Z,fe=k*B-S*J,le=S*Z-I*B,be=Math.sqrt(de*de+fe*fe+le*le);be>1e-4?(de/=be,fe/=be,le/=be):(de=0,fe=0,le=1),r[n*3]=de,r[n*3+1]=fe,r[n*3+2]=le}let s=new Map,a=n=>Math.round(n*1e4)/1e4;for(let n=0;n<o;n++){let l=e[n*3],c=e[n*3+1],f=e[n*3+2],u=`${a(l)},${a(c)},${a(f)}`,p=Math.floor(n/3),d=r[p*3],v=r[p*3+1],g=r[p*3+2];s.has(u)||s.set(u,{nx:0,ny:0,nz:0,count:0});let h=s.get(u);h.nx+=d,h.ny+=v,h.nz+=g,h.count++}for(let n of s.values()){let l=Math.sqrt(n.nx*n.nx+n.ny*n.ny+n.nz*n.nz);l>1e-4?(n.nx/=l,n.ny/=l,n.nz/=l):(n.nx=0,n.ny=0,n.nz=1)}for(let n=0;n<o;n++){let l=e[n*3],c=e[n*3+1],f=e[n*3+2],u=`${a(l)},${a(c)},${a(f)}`,p=s.get(u);t[n*3]=p.nx,t[n*3+1]=p.ny,t[n*3+2]=p.nz}}async function d_(e){let t=await fetch(e);if(!t.ok)throw new Error(`Failed to load OBJ: ${t.status} ${t.statusText}`);let o=await t.text();return On(o)}function An(e){let t=[],o=0,i=1,r=1,s=1,a=1,n=0;function l(d,v,g,h,_){for(let I=n;I<o;I++)e[I]===`
@@ -72172,9 +72172,19 @@ vec4 shadeParticle() {
 #endif
 }
 
+// Round to a fixed mantissa so both backends feed the blend unit identical
+// texels; the GPU's own fragment rounding differs by a few low bits.
+vec4 roundMantissa(vec4 color) {
+    return vec4(
+        uintBitsToFloat((floatBitsToUint(color.x) + 0x400u) & 0xFFFFF800u),
+        uintBitsToFloat((floatBitsToUint(color.y) + 0x400u) & 0xFFFFF800u),
+        uintBitsToFloat((floatBitsToUint(color.z) + 0x400u) & 0xFFFFF800u),
+        uintBitsToFloat((floatBitsToUint(color.w) + 0x400u) & 0xFFFFF800u));
+}
+
 void main() {
     vec4 color = shadeParticle();
-    fragColor = color;
+    fragColor = roundMantissa(color);
 }
 `,wgsl:`// Billboard Deposit Shader - Scatter agents as billboard quads
 
@@ -72510,10 +72520,20 @@ fn shadeParticle(in: VertexOutput) -> vec4f {
     return mix(blurSample(in.spriteUV, in.color), blurred, smoothstep(0.0, 0.5, in.blurRadius));
 }
 
+// Round to a fixed mantissa so both backends feed the blend unit identical
+// texels; the GPU's own fragment rounding differs by a few low bits.
+fn roundMantissa(color: vec4f) -> vec4f {
+    return vec4f(
+        bitcast<f32>((bitcast<u32>(color.x) + 0x400u) & 0xFFFFF800u),
+        bitcast<f32>((bitcast<u32>(color.y) + 0x400u) & 0xFFFFF800u),
+        bitcast<f32>((bitcast<u32>(color.z) + 0x400u) & 0xFFFFF800u),
+        bitcast<f32>((bitcast<u32>(color.w) + 0x400u) & 0xFFFFF800u));
+}
+
 @fragment
 fn fragmentMain(in: VertexOutput) -> @location(0) vec4f {
     let color = shadeParticle(in);
-    return color;
+    return roundMantissa(color);
 }
 `},depthKeys:{glsl:`#version 300 es
 precision highp float;
