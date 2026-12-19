@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { createFakeWebGL2 } from './support/fake-webgl2.js'
+
 globalThis.HTMLElement ||= class {}
 globalThis.customElements ||= { define() {}, get() {}, whenDefined: async () => {} }
 globalThis.window ||= globalThis
@@ -381,5 +383,134 @@ test('pipeline frame deltas stay regular at zero and across loop boundaries', as
     }
   } finally {
     pipeline.dispose()
+  }
+})
+
+test('non-finite argument results fall back to finite defaults', () => {
+  const v2Default = [0, 0]
+  const v3Default = [0, 0, 0]
+  const v4Default = [0, 0, 0, 1]
+  const colorDefault = [1, 1, 1]
+  core.registerOp('synth.finiteProbe', {
+    name: 'finiteProbe',
+    args: [
+      { name: 'f', type: 'float', default: 1 },
+      { name: 'fb', type: 'float', default: 1, min: 0, max: 10 },
+      { name: 'i', type: 'int', default: 1, min: 0, max: 10 },
+      { name: 'v2', type: 'vec2', default: v2Default },
+      { name: 'v3', type: 'vec3', default: v3Default },
+      { name: 'v4', type: 'vec4', default: v4Default },
+      { name: 'col', type: 'color', default: colorDefault },
+    ],
+  })
+  core.registerStarterOps(['synth.finiteProbe'])
+  try {
+    for (const [callExpr, key, expected, defaultArray] of [
+      ['finiteProbe(f: 1 / 0)', 'f', 1, null],
+      ['finiteProbe(f: 0 / 0)', 'f', 1, null],
+      ['finiteProbe(fb: 1 / 0)', 'fb', 1, null],
+      ['finiteProbe(i: 0 / 0)', 'i', 1, null],
+      ['finiteProbe(v2: vec2(1 / 0, 0 / 0))', 'v2', v2Default, v2Default],
+      ['finiteProbe(v3: vec3(1 / 0, 0 / 0, 1))', 'v3', v3Default, v3Default],
+      ['finiteProbe(v4: vec4(1 / 0, 0 / 0, 1, 1))', 'v4', v4Default, v4Default],
+      ['finiteProbe(col: [1 / 0, 0 / 0, 0])', 'col', colorDefault, colorDefault],
+      ['finiteProbe(col: vec3(1 / 0, 0 / 0, 0))', 'col', colorDefault, colorDefault],
+      ['finiteProbe(col: vec4(1 / 0, 0 / 0, 0, 1))', 'col', colorDefault, colorDefault],
+    ]) {
+      const result = core.compile(`search synth\n${callExpr}.write(o0)\nrender(o0)`)
+      const diagnostics = result.diagnostics
+      assert.ok(diagnostics.length >= 1, `expected a diagnostic for ${callExpr}`)
+      assert.ok(diagnostics.every(d => d.code === 'S002'), `${callExpr}: ${JSON.stringify(diagnostics)}`)
+      assert.ok(diagnostics.every(d => !d.message.includes('clamped to NaN')), `${callExpr}: ${JSON.stringify(diagnostics)}`)
+      const value = result.plans[0].chain[0].args[key]
+      assert.deepEqual(value, expected, `${callExpr}: ${JSON.stringify(value)}`)
+      if (defaultArray) assert.notEqual(value, defaultArray, `${callExpr} must copy the default array`)
+    }
+  } finally {
+    core.unregisterEffect('synth.finiteProbe')
+  }
+})
+
+test('identifiers that start with a surface-reference prefix stay identifiers', () => {
+  const tokens = core.lex('let s1x = 1; let o0y = 2; let vol3z = 3; let mesh4w = 4;')
+  assert.deepEqual(tokens.filter(t => t.type === 'IDENT').map(t => t.lexeme), ['s1x', 'o0y', 'vol3z', 'mesh4w'])
+  for (const name of ['s1x', 'o0y', 'vol3z', 'mesh4w']) {
+    const result = core.compile(`search synth; let ${name} = 1; solid(alpha: ${name}).write(o0)`)
+    assert.deepEqual(result.diagnostics.filter(d => d.severity === 'error'), [], name)
+  }
+  const bare = core.lex('solid().write(o0)')
+  assert.ok(bare.some(t => t.type === 'OUTPUT_REF' && t.lexeme === 'o0'))
+})
+
+test('WGSL struct byte layout ignores commented-out fields and array mentions', () => {
+  const backend = Object.create(core.WebGPUBackend.prototype)
+  const source = `
+struct Params {
+    // width_old: f32,
+    width: f32,
+    height: f32,
+    /* array<f32> mention that must not skip the struct */
+    depth: f32,
+}
+@group(0) @binding(0) var<uniform> u: Params;
+@fragment
+fn main() -> @location(0) vec4<f32> {
+    return vec4<f32>(u.width, u.height, u.depth, 1.0);
+}
+`
+  const layout = backend.parseWgslStructByteLayout(source)
+  assert.ok(layout, 'byte layout was not parsed')
+  assert.deepEqual(layout.map(entry => [entry.name, entry.offset]), [['width', 0], ['height', 4], ['depth', 8]])
+  assert.equal(layout.structSize, 12)
+})
+
+test('WGSL entry-point scan skips comments and accepts extra attributes', () => {
+  const backend = Object.create(core.WebGPUBackend.prototype)
+  const source = `
+// @fragment fn dead() -> @location(0) vec4<f32> { return vec4<f32>(0.0); }
+@compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3<u32>) {
+}
+@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
+    return vec4<f32>(0.0);
+}
+`
+  const entries = backend.detectEntryPoints(source)
+  assert.equal(entries.compute, 'main')
+  assert.equal(entries.vertex, 'vs')
+  assert.equal(entries.fragment, null)
+})
+
+test('byte uniform layouts pack typed scalar and matrix values on WebGL2', () => {
+  const gl = createFakeWebGL2()
+  const backend = new core.WebGL2Backend(gl)
+  const layout = {
+    type: 'byte',
+    structSize: 96,
+    layout: [
+      { name: 'count', offset: 0, size: 4, type: 'int' },
+      { name: 'mask', offset: 4, size: 4, type: 'uint' },
+      { name: 'scale', offset: 8, size: 4, type: 'float' },
+      { name: 'color', offset: 16, size: 12, type: 'float', components: 3 },
+      { name: 'basis', offset: 48, size: 48, type: 'mat3', components: 9 },
+    ],
+  }
+  assert.equal(backend.getPackedUniformLayoutSize(layout), 96)
+  const bytes = backend.packUniformsWithLayout({
+    count: 3,
+    mask: 7,
+    scale: 0.5,
+    color: new Float32Array([1, 0.5, 0.25]),
+    basis: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+  }, layout, 0)
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  assert.equal(bytes.length, 96)
+  assert.equal(view.getInt32(0, true), 3)
+  assert.equal(view.getUint32(4, true), 7)
+  assert.equal(view.getFloat32(8, true), 0.5)
+  assert.deepEqual([0, 1, 2].map(i => view.getFloat32(16 + i * 4, true)), [1, 0.5, 0.25])
+  const basis = [1, 0, 0, 0, 1, 0, 0, 0, 1]
+  for (let i = 0; i < basis.length; i++) {
+    const at = 48 + (i + Math.floor(i / 3)) * 4
+    assert.equal(view.getFloat32(at, true), basis[i], `basis component ${i}`)
   }
 })

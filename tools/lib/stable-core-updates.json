@@ -562,5 +562,245 @@
     "before": "  if (value === -Infinity) return \"-1 / 0\";\n  const text = String(value);",
     "after": "  if (value === -Infinity) return \"-1 / 0\";\n  if (Object.is(value, -0)) return \"-0\";\n  const text = String(value);",
     "count": 1
+  },
+  {
+    "module": "src/runtime/palette-expansion.js",
+    "before": "  if (index <= 0 || index > PALETTES2.length) {",
+    "after": "  if (!Number.isInteger(index) || index <= 0 || index > PALETTES2.length) {",
+    "count": 1
+  },
+  {
+    "module": "src/lang/validator.js",
+    "before": "          if (node && node.type === \"ArrayLiteral\") {\n            const value = [];\n            for (const el of node.elements) {\n              if (el.type === \"Number\") {\n                value.push(el.value);\n              } else {\n                pushDiag(\"S002\", el, `Array element must be a number for '${def.name}' in ${call.name}()`);\n                value.push(0);\n              }\n            }\n            args[argKey] = value;\n            argSources = argSources || {};\n            argSources[argKey] = \"array\";\n            continue;\n          }",
+    "after": "          if (node && node.type === \"ArrayLiteral\") {\n            const value = [];\n            let nonFinite = false;\n            for (const el of node.elements) {\n              if (el.type === \"Number\") {\n                if (!Number.isFinite(el.value)) {\n                  pushDiag(\"S002\", el, `Argument out of range for '${def.name}' in ${call.name}() (got ${el.value}, requires a finite number)`);\n                  nonFinite = true;\n                } else {\n                  value.push(el.value);\n                }\n              } else {\n                pushDiag(\"S002\", el, `Array element must be a number for '${def.name}' in ${call.name}()`);\n                value.push(0);\n              }\n            }\n            if (nonFinite) {\n              args[argKey] = Array.isArray(def.default) ? def.default.slice() : def.default;\n            } else {\n              args[argKey] = value;\n              argSources = argSources || {};\n              argSources[argKey] = \"array\";\n            }\n            continue;\n          }",
+    "count": 1
+  },
+  {
+    "module": "src/lang/validator.js",
+    "before": "          } else if (node && node.type === \"Call\" && node.args?.length === (node.name === \"vec2\" ? 2 : node.name === \"vec3\" ? 3 : 4) && (def.type === \"vec2\" && node.name === \"vec2\" || def.type === \"color\" && !node.kwargs && (node.name === \"vec3\" || node.name === \"vec4\"))) {\n            args[argKey] = node.args.map((arg) => {\n              if (arg.type === \"Number\") return arg.value;\n              pushDiag(\"S002\", arg, `Argument out of range for '${def.name}' in ${call.name}()`);\n              return 0;\n            });\n          } else if (def.type === \"color\") {",
+    "after": "          } else if (node && node.type === \"Call\" && node.args?.length === (node.name === \"vec3\" ? 3 : 4) && def.type === \"color\" && !node.kwargs && (node.name === \"vec3\" || node.name === \"vec4\")) {\n            let nonFinite = false;\n            const value = node.args.map((arg) => {\n              if (arg.type === \"Number\") {\n                if (!Number.isFinite(arg.value)) {\n                  pushDiag(\"S002\", arg, `Argument out of range for '${def.name}' in ${call.name}() (got ${arg.value}, requires a finite number)`);\n                  nonFinite = true;\n                  return 0;\n                }\n                return arg.value;\n              }\n              pushDiag(\"S002\", arg, `Argument out of range for '${def.name}' in ${call.name}()`);\n              return 0;\n            });\n            args[argKey] = nonFinite ? Array.isArray(def.default) ? def.default.slice() : def.default : value;\n          } else if (def.type === \"color\") {",
+    "count": 1
+  },
+  {
+    "module": "src/lang/validator.js",
+    "before": "          } else if (def.type === \"vec3\") {\n            if (node && node.type === \"String\") {\n              pushDiag(\"S001\", node, `String literal not allowed for vec3 parameter '${def.name}'`);",
+    "after": "          } else if (def.type === \"vec2\") {\n            if (node && node.type === \"String\") {\n              pushDiag(\"S001\", node, `String literal not allowed for vec2 parameter '${def.name}'`);\n              args[argKey] = Array.isArray(def.default) ? def.default.slice() : [0, 0];\n              continue;\n            }\n            let value;\n            if (node && node.type === \"Call\" && node.name === \"vec2\" && !node.kwargs && node.args && node.args.length === 2) {\n              let hasNonFinite = false;\n              value = [];\n              for (const arg of node.args) {\n                if (arg.type === \"Number\") {\n                  if (!Number.isFinite(arg.value)) {\n                    pushDiag(\"S002\", arg, `Argument out of range for '${def.name}' in ${call.name}() (got ${arg.value}, requires a finite number)`);\n                    hasNonFinite = true;\n                  } else {\n                    value.push(arg.value);\n                  }\n                } else {\n                  pushDiag(\"S002\", arg, `Argument out of range for '${def.name}' in ${call.name}()`);\n                  value.push(0);\n                }\n              }\n              if (hasNonFinite) {\n                value = Array.isArray(def.default) ? def.default.slice() : [0, 0];\n              }\n            } else {\n              if (node && node.type === \"Ident\" && !stateValues.has(node.name)) {\n                pushDiag(\"S003\", node);\n              } else if (node && node.type) {\n                pushDiag(\"S002\", node, `Argument out of range for '${def.name}' in ${call.name}()`);\n              }\n              value = Array.isArray(def.default) ? def.default.slice() : [0, 0];\n            }\n            args[argKey] = value;\n          } else if (def.type === \"vec3\") {\n            if (node && node.type === \"String\") {\n              pushDiag(\"S001\", node, `String literal not allowed for vec3 parameter '${def.name}'`);",
+    "count": 1
+  },
+  {
+    "module": "src/lang/validator.js",
+    "before": "            if (node && node.type === \"Call\" && node.name === \"vec4\" && node.args && node.args.length === 4) {\n              value = [];\n              for (const arg of node.args) {\n                if (arg.type === \"Number\") {\n                  value.push(arg.value);\n                } else {\n                  pushDiag(\"S002\", arg, `Argument out of range for '${def.name}' in ${call.name}()`);\n                  value.push(0);\n                }\n              }\n            } else if (node && node.type === \"Color\") {\n              value = node.value.slice();",
+    "after": "            if (node && node.type === \"Call\" && node.name === \"vec4\" && node.args && node.args.length === 4) {\n              value = [];\n              let nonFinite = false;\n              for (const arg of node.args) {\n                if (arg.type === \"Number\") {\n                  if (!Number.isFinite(arg.value)) {\n                    pushDiag(\"S002\", arg, `Argument out of range for '${def.name}' in ${call.name}() (got ${arg.value}, requires a finite number)`);\n                    nonFinite = true;\n                  } else {\n                    value.push(arg.value);\n                  }\n                } else {\n                  pushDiag(\"S002\", arg, `Argument out of range for '${def.name}' in ${call.name}()`);\n                  value.push(0);\n                }\n              }\n              if (nonFinite) {\n                value = def.default ? def.default.slice() : [0, 0, 0, 1];\n              }\n            } else if (node && node.type === \"Color\") {\n              value = node.value.slice();",
+    "count": 1
+  },
+  {
+    "module": "src/lang/validator.js",
+    "before": "            if (node && node.type === \"Call\" && node.name === \"vec3\" && node.args && node.args.length === 3) {\n              value = [];\n              for (const arg of node.args) {\n                if (arg.type === \"Number\") {\n                  value.push(arg.value);\n                } else {\n                  pushDiag(\"S002\", arg, `Argument out of range for '${def.name}' in ${call.name}()`);\n                  value.push(0);\n                }\n              }\n            } else if (node && node.type === \"Color\") {\n              value = node.value.slice(0, 3);",
+    "after": "            if (node && node.type === \"Call\" && node.name === \"vec3\" && node.args && node.args.length === 3) {\n              value = [];\n              let nonFinite = false;\n              for (const arg of node.args) {\n                if (arg.type === \"Number\") {\n                  if (!Number.isFinite(arg.value)) {\n                    pushDiag(\"S002\", arg, `Argument out of range for '${def.name}' in ${call.name}() (got ${arg.value}, requires a finite number)`);\n                    nonFinite = true;\n                  } else {\n                    value.push(arg.value);\n                  }\n                } else {\n                  pushDiag(\"S002\", arg, `Argument out of range for '${def.name}' in ${call.name}()`);\n                  value.push(0);\n                }\n              }\n              if (nonFinite) {\n                value = def.default ? def.default.slice() : [0, 0, 0];\n              }\n            } else if (node && node.type === \"Color\") {\n              value = node.value.slice(0, 3);",
+    "count": 1
+  },
+  {
+    "module": "src/lang/validator.js",
+    "before": "            if (node && (node.type === \"Number\" || node.type === \"Boolean\")) {\n              value = node.type === \"Boolean\" ? node.value ? 1 : 0 : node.value;\n              const clamped = clamp(value, def.min, def.max);\n              if (clamped !== value) {\n                pushDiag(\"S002\", node, `Argument out of range for '${def.name}' in ${call.name}() (got ${value}, clamped to ${clamped})`);\n              }\n              value = clamped;\n              if (node._varRef) {\n                value = { _varRef: node._varRef, value };\n              }\n            } else if (node && node.type === \"Func\") {",
+    "after": "            if (node && (node.type === \"Number\" || node.type === \"Boolean\")) {\n              value = node.type === \"Boolean\" ? node.value ? 1 : 0 : node.value;\n              if (!Number.isFinite(value)) {\n                pushDiag(\"S002\", node, `Argument out of range for '${def.name}' in ${call.name}() (got ${value}, requires a finite number)`);\n                if (def.defaultFrom) {\n                  const ref = spec.args.find((d) => d.name === def.defaultFrom);\n                  const refKey = ref ? ref.name : def.defaultFrom;\n                  value = args[refKey] !== void 0 ? args[refKey] : def.default;\n                } else {\n                  value = def.default;\n                }\n              } else {\n                const clamped = clamp(value, def.min, def.max);\n                if (clamped !== value) {\n                  pushDiag(\"S002\", node, `Argument out of range for '${def.name}' in ${call.name}() (got ${value}, clamped to ${clamped})`);\n                }\n                value = clamped;\n              }\n              if (node._varRef) {\n                value = { _varRef: node._varRef, value };\n              }\n            } else if (node && node.type === \"Func\") {",
+    "count": 1
+  },
+  {
+    "module": "src/lang/lexer.js",
+    "before": "  const isLetter = (c) => c >= \"a\" && c <= \"z\" || c >= \"A\" && c <= \"Z\";",
+    "after": "  const isLetter = (c) => c >= \"a\" && c <= \"z\" || c >= \"A\" && c <= \"Z\";\n  const isIdentTail = (c) => c !== void 0 && (isLetter(c) || c === \"_\");",
+    "count": 1
+  },
+  {
+    "module": "src/lang/lexer.js",
+    "before": "    if ((ch === \"o\" || ch === \"s\") && isDigit(src[i + 1])) {\n      let j = i + 1;\n      while (j < src.length && isDigit(src[j])) j++;\n      const lexeme = src.slice(i, j);\n      const tokenType = ch === \"o\" ? \"OUTPUT_REF\" : \"SOURCE_REF\";\n      const isMemberSegment = tokens[tokens.length - 1]?.type === \"DOT\";\n      if (tokenType === \"OUTPUT_REF\" && !isMemberSegment && !/^o[0-7]$/.test(lexeme)) {\n        fail(\"L004\", `Output surface reference '${lexeme}' is out of range; expected o0-o7 at line ${startLine} col ${startCol}`, i, j);\n      }\n      add(tokenType, lexeme, startLine, startCol, j);\n      col += j - i;\n      i = j;\n      continue;\n    }\n    if (ch === \"v\" && src[i + 1] === \"o\" && src[i + 2] === \"l\" && isDigit(src[i + 3])) {\n      let j = i + 3;\n      while (j < src.length && isDigit(src[j])) j++;\n      const lexeme = src.slice(i, j);\n      add(\"VOL_REF\", lexeme, startLine, startCol, j);\n      col += j - i;\n      i = j;\n      continue;\n    }\n    if (ch === \"g\" && src[i + 1] === \"e\" && src[i + 2] === \"o\" && isDigit(src[i + 3])) {\n      let j = i + 3;\n      while (j < src.length && isDigit(src[j])) j++;\n      const lexeme = src.slice(i, j);\n      add(\"GEO_REF\", lexeme, startLine, startCol, j);\n      col += j - i;\n      i = j;\n      continue;\n    }\n    if (ch === \"x\" && src[i + 1] === \"y\" && src[i + 2] === \"z\" && isDigit(src[i + 3])) {\n      let j = i + 3;\n      while (j < src.length && isDigit(src[j])) j++;\n      const lexeme = src.slice(i, j);\n      add(\"XYZ_REF\", lexeme, startLine, startCol, j);\n      col += j - i;\n      i = j;\n      continue;\n    }\n    if (ch === \"v\" && src[i + 1] === \"e\" && src[i + 2] === \"l\" && isDigit(src[i + 3])) {\n      let j = i + 3;\n      while (j < src.length && isDigit(src[j])) j++;\n      const lexeme = src.slice(i, j);\n      add(\"VEL_REF\", lexeme, startLine, startCol, j);\n      col += j - i;\n      i = j;\n      continue;\n    }\n    if (ch === \"r\" && src[i + 1] === \"g\" && src[i + 2] === \"b\" && src[i + 3] === \"a\" && isDigit(src[i + 4])) {\n      let j = i + 4;\n      while (j < src.length && isDigit(src[j])) j++;\n      const lexeme = src.slice(i, j);\n      add(\"RGBA_REF\", lexeme, startLine, startCol, j);\n      col += j - i;\n      i = j;\n      continue;\n    }\n    if (ch === \"m\" && src[i + 1] === \"e\" && src[i + 2] === \"s\" && src[i + 3] === \"h\" && isDigit(src[i + 4])) {\n      let j = i + 4;\n      while (j < src.length && isDigit(src[j])) j++;\n      const lexeme = src.slice(i, j);\n      add(\"MESH_REF\", lexeme, startLine, startCol, j);\n      col += j - i;\n      i = j;\n      continue;\n    }",
+    "after": "    if ((ch === \"o\" || ch === \"s\") && isDigit(src[i + 1])) {\n      let j = i + 1;\n      while (j < src.length && isDigit(src[j])) j++;\n      if (!isIdentTail(src[j])) {\n        const lexeme = src.slice(i, j);\n        const tokenType = ch === \"o\" ? \"OUTPUT_REF\" : \"SOURCE_REF\";\n        const isMemberSegment = tokens[tokens.length - 1]?.type === \"DOT\";\n        if (tokenType === \"OUTPUT_REF\" && !isMemberSegment && !/^o[0-7]$/.test(lexeme)) {\n          fail(\"L004\", `Output surface reference '${lexeme}' is out of range; expected o0-o7 at line ${startLine} col ${startCol}`, i, j);\n        }\n        add(tokenType, lexeme, startLine, startCol, j);\n        col += j - i;\n        i = j;\n        continue;\n      }\n    }\n    if (ch === \"v\" && src[i + 1] === \"o\" && src[i + 2] === \"l\" && isDigit(src[i + 3])) {\n      let j = i + 3;\n      while (j < src.length && isDigit(src[j])) j++;\n      if (!isIdentTail(src[j])) {\n        const lexeme = src.slice(i, j);\n        add(\"VOL_REF\", lexeme, startLine, startCol, j);\n        col += j - i;\n        i = j;\n        continue;\n      }\n    }\n    if (ch === \"g\" && src[i + 1] === \"e\" && src[i + 2] === \"o\" && isDigit(src[i + 3])) {\n      let j = i + 3;\n      while (j < src.length && isDigit(src[j])) j++;\n      if (!isIdentTail(src[j])) {\n        const lexeme = src.slice(i, j);\n        add(\"GEO_REF\", lexeme, startLine, startCol, j);\n        col += j - i;\n        i = j;\n        continue;\n      }\n    }\n    if (ch === \"x\" && src[i + 1] === \"y\" && src[i + 2] === \"z\" && isDigit(src[i + 3])) {\n      let j = i + 3;\n      while (j < src.length && isDigit(src[j])) j++;\n      if (!isIdentTail(src[j])) {\n        const lexeme = src.slice(i, j);\n        add(\"XYZ_REF\", lexeme, startLine, startCol, j);\n        col += j - i;\n        i = j;\n        continue;\n      }\n    }\n    if (ch === \"v\" && src[i + 1] === \"e\" && src[i + 2] === \"l\" && isDigit(src[i + 3])) {\n      let j = i + 3;\n      while (j < src.length && isDigit(src[j])) j++;\n      if (!isIdentTail(src[j])) {\n        const lexeme = src.slice(i, j);\n        add(\"VEL_REF\", lexeme, startLine, startCol, j);\n        col += j - i;\n        i = j;\n        continue;\n      }\n    }\n    if (ch === \"r\" && src[i + 1] === \"g\" && src[i + 2] === \"b\" && src[i + 3] === \"a\" && isDigit(src[i + 4])) {\n      let j = i + 4;\n      while (j < src.length && isDigit(src[j])) j++;\n      if (!isIdentTail(src[j])) {\n        const lexeme = src.slice(i, j);\n        add(\"RGBA_REF\", lexeme, startLine, startCol, j);\n        col += j - i;\n        i = j;\n        continue;\n      }\n    }\n    if (ch === \"m\" && src[i + 1] === \"e\" && src[i + 2] === \"s\" && src[i + 3] === \"h\" && isDigit(src[i + 4])) {\n      let j = i + 4;\n      while (j < src.length && isDigit(src[j])) j++;\n      if (!isIdentTail(src[j])) {\n        const lexeme = src.slice(i, j);\n        add(\"MESH_REF\", lexeme, startLine, startCol, j);\n        col += j - i;\n        i = j;\n        continue;\n      }\n    }",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backend.js",
+    "before": "// shaders/src/runtime/backend.js\nvar Backend = class {",
+    "after": "// shaders/src/runtime/backend.js\nvar BYTE_LAYOUT_ALIASES = { includeChannelCount: true };\nvar SIGNED_UNIFORM = /^(?:int|i32|ivec[234]|vec[234](?:i|<i32>))$/;\nvar UNSIGNED_UNIFORM = /^(?:uint|u32|uvec[234]|vec[234](?:u|<u32>))$/;\nvar Backend = class {",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backend.js",
+    "before": "      maxStateSize: 2048\n      // Default max particle state texture size\n    };\n  }",
+    "after": "      maxStateSize: 2048\n      // Default max particle state texture size\n    };\n  }\n  _isByteLayout(layout) {\n    return layout?.type === \"byte\" && Array.isArray(layout.layout);\n  }\n  _isUniformArray(value) {\n    return Array.isArray(value) || ArrayBuffer.isView(value) && !(value instanceof DataView);\n  }\n  _byteLayoutSize(entries) {\n    let size = entries.structSize || 0;\n    if (!size) {\n      for (const entry of entries) size = Math.max(size, entry.offset + entry.size);\n    }\n    return Math.max(16, Math.ceil(size / 16) * 16);\n  }\n  _writeByteUniforms(view, uniforms, entries) {\n    for (const entry of entries) {\n      const { name, offset, size, type } = entry;\n      const value = this._resolveUniformAlias(name, uniforms, BYTE_LAYOUT_ALIASES);\n      const vector = this._isUniformArray(value);\n      if (!vector && typeof value !== \"number\" && typeof value !== \"boolean\") continue;\n      const capacity = Math.floor(size / 4);\n      const components = entry.components ?? capacity;\n      const count = Math.min(components, capacity, vector ? value.length : 1);\n      const padColumns = vector && value.length === 9 && capacity === 12 && (type === \"mat3\" || type === \"mat3x3\" || type === \"mat3x3f\" || type === \"mat3x3<f32>\");\n      const signed = SIGNED_UNIFORM.test(type);\n      const unsigned = UNSIGNED_UNIFORM.test(type);\n      for (let i = 0; i < count; i++) {\n        const at = offset + (padColumns ? i + Math.floor(i / 3) : i) * 4;\n        const component = Number(vector ? value[i] : value);\n        if (signed) view.setInt32(at, Math.round(component), true);\n        else if (unsigned) view.setUint32(at, Math.round(component), true);\n        else view.setFloat32(at, component, true);\n      }\n    }\n  }",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgl2.js",
+    "before": "  getPackedUniformLayoutSize(layout) {\n    const layoutArray = this.normalizePackedUniformLayout(layout);",
+    "after": "  getPackedUniformLayoutSize(layout) {\n    if (this._isByteLayout(layout)) return this._byteLayoutSize(layout.layout);\n    const layoutArray = this.normalizePackedUniformLayout(layout);",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgl2.js",
+    "before": "  packUniformsWithLayout(uniforms, layout, minSize = 0) {\n    const layoutArray = this.normalizePackedUniformLayout(layout);\n    let maxSlot = 0;\n    for (const entry of layoutArray) {\n      maxSlot = Math.max(maxSlot, entry.slot);\n    }\n    const bufferSize = Math.max(minSize, (maxSlot + 1) * 16);",
+    "after": "  packUniformsWithLayout(uniforms, layout, minSize = 0) {\n    const byteLayout = this._isByteLayout(layout);\n    const layoutArray = byteLayout ? layout : this.normalizePackedUniformLayout(layout);\n    const bufferSize = Math.max(minSize, this.getPackedUniformLayoutSize(layoutArray));",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgl2.js",
+    "before": "    bytes.fill(0, 0, bufferSize);\n    const componentOffset = { x: 0, y: 4, z: 8, w: 12 };\n    for (const entry of layoutArray) {\n      const value = this._resolveUniformAlias(entry.name, uniforms);\n      if (value === void 0 || value === null) continue;\n      const slotOffset = entry.slot * 16;",
+    "after": "    bytes.fill(0, 0, bufferSize);\n    if (byteLayout) {\n      this._writeByteUniforms(view, uniforms, layout.layout);\n      return bytes.subarray(0, bufferSize);\n    }\n    const componentOffset = { x: 0, y: 4, z: 8, w: 12 };\n    for (const entry of layoutArray) {\n      const value = this._resolveUniformAlias(entry.name, uniforms);\n      if (value === void 0 || value === null) continue;\n      const slotOffset = entry.slot * 16;",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgl2.js",
+    "before": "        const offset = slotOffset + componentOffset[entry.components[0]];\n        if (Array.isArray(value)) {\n          for (let i = 0; i < Math.min(value.length, 2); i++) {",
+    "after": "        const offset = slotOffset + componentOffset[entry.components[0]];\n        if (this._isUniformArray(value)) {\n          for (let i = 0; i < Math.min(value.length, 2); i++) {",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgl2.js",
+    "before": "        const offset = slotOffset + componentOffset[entry.components[0]];\n        if (Array.isArray(value)) {\n          for (let i = 0; i < Math.min(value.length, 3); i++) {",
+    "after": "        const offset = slotOffset + componentOffset[entry.components[0]];\n        if (this._isUniformArray(value)) {\n          for (let i = 0; i < Math.min(value.length, 3); i++) {",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgl2.js",
+    "before": "        if (Array.isArray(value)) {\n          for (let i = 0; i < Math.min(value.length, 4); i++) {\n            view.setFloat32(offset + i * 4, value[i], true);\n          }\n        } else if (typeof value === \"number\") {\n          view.setFloat32(offset, value, true);\n        }\n      }\n    }\n    return bytes.subarray(0, bufferSize);",
+    "after": "        if (this._isUniformArray(value)) {\n          for (let i = 0; i < Math.min(value.length, 4); i++) {\n            view.setFloat32(offset + i * 4, value[i], true);\n          }\n        } else if (typeof value === \"number\") {\n          view.setFloat32(offset, value, true);\n        }\n      }\n    }\n    return bytes.subarray(0, bufferSize);",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgpu.js",
+    "before": "        const startComp = entry.components[0];\n        const offset = slotOffset + componentOffset[startComp];\n        if (Array.isArray(value)) {\n          for (let i = 0; i < Math.min(value.length, 2); i++) {",
+    "after": "        const startComp = entry.components[0];\n        const offset = slotOffset + componentOffset[startComp];\n        if (this._isUniformArray(value)) {\n          for (let i = 0; i < Math.min(value.length, 2); i++) {",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgpu.js",
+    "before": "        const startComp = entry.components[0];\n        const offset = slotOffset + componentOffset[startComp];\n        if (Array.isArray(value)) {\n          for (let i = 0; i < Math.min(value.length, 3); i++) {",
+    "after": "        const startComp = entry.components[0];\n        const offset = slotOffset + componentOffset[startComp];\n        if (this._isUniformArray(value)) {\n          for (let i = 0; i < Math.min(value.length, 3); i++) {",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgpu.js",
+    "before": "        if (Array.isArray(value)) {\n          for (let i = 0; i < Math.min(value.length, 4); i++) {\n            view.setFloat32(offset + i * 4, value[i], true);\n          }\n        } else if (typeof value === \"number\") {\n          view.setFloat32(offset, value, true);\n        }\n      }\n    }\n    return new Uint8Array(buffer);",
+    "after": "        if (this._isUniformArray(value)) {\n          for (let i = 0; i < Math.min(value.length, 4); i++) {\n            view.setFloat32(offset + i * 4, value[i], true);\n          }\n        } else if (typeof value === \"number\") {\n          view.setFloat32(offset, value, true);\n        }\n      }\n    }\n    return new Uint8Array(buffer);",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgpu.js",
+    "before": "  packUniformsWithLayout(uniforms, layout) {\n    if (layout && layout.type === \"byte\" && Array.isArray(layout.layout)) {\n      return this.packUniformsWithByteLayout(uniforms, layout.layout);\n    }",
+    "after": "  packUniformsWithLayout(uniforms, layout) {\n    if (this._isByteLayout(layout)) {\n      return this.packUniformsWithByteLayout(uniforms, layout.layout);\n    }",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgpu.js",
+    "before": "   * @param {Array<{name: string, offset: number, size: number, type: string, components: number}>} layout\n   * @returns {Uint8Array}\n   */\n  packUniformsWithByteLayout(uniforms, layout) {\n    let totalSize = layout.structSize || 0;\n    if (!totalSize) {\n      for (const entry of layout) {\n        totalSize = Math.max(totalSize, entry.offset + entry.size);\n      }\n    }\n    const bufferSize = Math.ceil(totalSize / 16) * 16;\n    const buffer = new ArrayBuffer(Math.max(bufferSize, 16));\n    const view = new DataView(buffer);\n    for (const entry of layout) {\n      const value = this._resolveUniformAlias(entry.name, uniforms, { includeChannelCount: true });\n      if (value === void 0 || value === null) {\n        continue;\n      }\n      const { offset, type, components } = entry;\n      if (components === 1) {\n        if (typeof value === \"boolean\") {\n          if (type === \"int\" || type === \"uint\") {\n            view.setInt32(offset, value ? 1 : 0, true);\n          } else {\n            view.setFloat32(offset, value ? 1 : 0, true);\n          }\n        } else if (typeof value === \"number\") {\n          if (type === \"int\") {\n            view.setInt32(offset, Math.round(value), true);\n          } else if (type === \"uint\") {\n            view.setUint32(offset, Math.round(value), true);\n          } else {\n            view.setFloat32(offset, value, true);\n          }\n        }\n      } else if (Array.isArray(value)) {\n        for (let i = 0; i < Math.min(value.length, components); i++) {\n          const compOffset = offset + i * 4;\n          if (type === \"int\") {\n            view.setInt32(compOffset, Math.round(value[i]), true);\n          } else if (type === \"uint\") {\n            view.setUint32(compOffset, Math.round(value[i]), true);\n          } else {\n            view.setFloat32(compOffset, value[i], true);\n          }\n        }\n      } else if (typeof value === \"number\") {\n        if (type === \"int\") {\n          view.setInt32(offset, Math.round(value), true);\n        } else if (type === \"uint\") {\n          view.setUint32(offset, Math.round(value), true);\n        } else {\n          view.setFloat32(offset, value, true);\n        }\n      }\n    }\n    return new Uint8Array(buffer);\n  }",
+    "after": "   * @param {Array<{name: string, offset: number, size: number, type: string, components?: number}>} layout\n   * @returns {Uint8Array}\n   */\n  packUniformsWithByteLayout(uniforms, layout) {\n    const buffer = new ArrayBuffer(this._byteLayoutSize(layout));\n    this._writeByteUniforms(new DataView(buffer), uniforms, layout);\n    return new Uint8Array(buffer);\n  }",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgpu.js",
+    "before": "  parseWgslStructByteLayout(source) {\n    const structRegex = /struct\\s+(\\w*(?:Params|Uniforms|Config|Settings))\\s*\\{([^}]+)\\}/gi;\n    const structMatch = structRegex.exec(source);\n    if (!structMatch) {\n      return null;\n    }\n    const structBody = structMatch[2];\n    if (/\\barray\\s*</.test(structBody)) {\n      return null;\n    }\n    if (/\\/\\/\\s*\\(\\s*\\w+(?:\\s*,\\s*\\w+)+\\s*\\)/.test(structBody)) {\n      return null;\n    }\n    const structName = structMatch[1];\n    const bindingRegex = new RegExp(`var<uniform>\\\\s+(\\\\w+)\\\\s*:\\\\s*${structName}\\\\s*;`);\n    const bindingMatch = bindingRegex.exec(source);",
+    "after": "  parseWgslStructByteLayout(source) {\n    // Strip WGSL line and nested block comments while keeping 1-to-1 offsets\n    // so commented-out structs, fields, or array<...> mentions cannot skew\n    // layout offsets, while rawBody still preserves component annotations.\n    const cleanSource = this.stripWGSLComments(source);\n    const structRegex = /struct\\s+(\\w*(?:Params|Uniforms|Config|Settings))\\s*\\{([^}]+)\\}/gi;\n    const structMatch = structRegex.exec(cleanSource);\n    if (!structMatch) {\n      return null;\n    }\n    const cleanBody = structMatch[2];\n    const rawBodyStart = structMatch.index + structMatch[0].indexOf(\"{\") + 1;\n    const rawBody = source.slice(rawBodyStart, rawBodyStart + cleanBody.length);\n    if (/\\/\\/\\s*\\(\\s*\\w+(?:\\s*,\\s*\\w+)+\\s*\\)/.test(rawBody)) {\n      return null;\n    }\n    if (/\\barray\\s*</.test(cleanBody)) {\n      return null;\n    }\n    const structName = structMatch[1];\n    const bindingRegex = new RegExp(`var<uniform>\\\\s+(\\\\w+)\\\\s*:\\\\s*${structName}\\\\s*;`);\n    const bindingMatch = bindingRegex.exec(cleanSource);",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgpu.js",
+    "before": "    while ((fieldMatch = fieldRegex.exec(structBody)) !== null) {\n      const fieldName = fieldMatch[1];\n      const fieldType = fieldMatch[2].toLowerCase();",
+    "after": "    while ((fieldMatch = fieldRegex.exec(cleanBody)) !== null) {\n      const fieldName = fieldMatch[1];\n      const fieldType = fieldMatch[2].toLowerCase();",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgpu.js",
+    "before": "    const usageRegex = new RegExp(`${uniformVarName}\\\\.(\\\\w+)`);\n    if (!usageRegex.test(source)) {",
+    "after": "    const usageRegex = new RegExp(`${uniformVarName}\\\\.(\\\\w+)`);\n    if (!usageRegex.test(cleanSource)) {",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgpu.js",
+    "before": "  detectEntryPoints(source) {\n    const result = { vertex: null, fragment: null, compute: null };\n    const vertexMatch = /@vertex\\s*\\n?\\s*fn\\s+(\\w+)/.exec(source);\n    if (vertexMatch) {\n      result.vertex = vertexMatch[1];\n    }\n    const fragmentMatch = /@fragment\\s*\\n?\\s*fn\\s+(\\w+)/.exec(source);\n    if (fragmentMatch) {\n      result.fragment = fragmentMatch[1];\n    }\n    const computeMatch = /@compute[^f]*fn\\s+(\\w+)/.exec(source);\n    if (computeMatch) {\n      result.compute = computeMatch[1];\n    }\n    return result;\n  }",
+    "after": "  _skipBalancedParens(source, openIndex) {\n    if (source[openIndex] !== \"(\") return -1;\n    let depth = 1;\n    for (let i = openIndex + 1; i < source.length; i++) {\n      if (source[i] === \"(\") depth++;\n      else if (source[i] === \")\" && --depth === 0) return i + 1;\n    }\n    return -1;\n  }\n  _scanWgslEntryPoints(strippedSource) {\n    const entries = [];\n    const stageRegex = /@(vertex|fragment|compute)\\b/g;\n    let match;\n    while ((match = stageRegex.exec(strippedSource)) !== null) {\n      const stage = match[1];\n      let pos = stageRegex.lastIndex;\n      while (pos < strippedSource.length) {\n        while (pos < strippedSource.length && /\\s/.test(strippedSource[pos])) pos++;\n        if (strippedSource[pos] !== \"@\") break;\n        pos++;\n        const attrStart = pos;\n        while (pos < strippedSource.length && /\\w/.test(strippedSource[pos])) pos++;\n        if (pos === attrStart) {\n          pos = -1;\n          break;\n        }\n        while (pos < strippedSource.length && /\\s/.test(strippedSource[pos])) pos++;\n        if (strippedSource[pos] === \"(\") {\n          pos = this._skipBalancedParens(strippedSource, pos);\n          if (pos < 0) break;\n        }\n      }\n      if (pos < 0) continue;\n      const fnMatch = /^fn\\s+(\\w+)\\b/.exec(strippedSource.slice(pos));\n      if (!fnMatch) continue;\n      const afterName = pos + fnMatch[0].length;\n      entries.push({ stage, name: fnMatch[1], index: match.index, afterName });\n      stageRegex.lastIndex = afterName;\n    }\n    return entries;\n  }\n  detectEntryPoints(source) {\n    const result = { vertex: null, fragment: null, compute: null };\n    const stripped = this.stripWGSLComments(source);\n    for (const entry of this._scanWgslEntryPoints(stripped)) {\n      if (result[entry.stage] === null) {\n        result[entry.stage] = entry.name;\n      }\n    }\n    return result;\n  }",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgpu.js",
+    "before": "    const entryPointRegex = /@(?:compute|vertex|fragment)[^f]*fn\\s+(\\w+)\\s*\\([^)]*\\)[^{]*\\{/g;\n    let match;\n    while ((match = entryPointRegex.exec(source)) !== null) {\n      const entryPoint = match[1];\n      const startIdx = match.index + match[0].length;\n      let braceCount = 1;",
+    "after": "    for (const entry of this._scanWgslEntryPoints(source)) {\n      const entryPoint = entry.name;\n      let pos = entry.afterName;\n      while (pos < source.length && /\\s/.test(source[pos])) pos++;\n      if (source[pos] !== \"(\") continue;\n      const paramsEnd = this._skipBalancedParens(source, pos);\n      if (paramsEnd < 0) continue;\n      const openBrace = source.indexOf(\"{\", paramsEnd);\n      if (openBrace < 0) continue;\n      const startIdx = openBrace + 1;\n      let braceCount = 1;",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/backends/webgpu.js",
+    "before": "    const entryPoints = [];\n    const entryPointRegex = /@compute[^f]*fn\\s+(\\w+)/g;\n    let match;\n    while ((match = entryPointRegex.exec(source)) !== null) {\n      entryPoints.push(match[1]);\n    }",
+    "after": "    const strippedSource = this.stripWGSLComments(source);\n    const entryPoints = this._scanWgslEntryPoints(strippedSource).filter((entry) => entry.stage === \"compute\").map((entry) => entry.name);",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/preflight.js",
+    "before": "function definitionPasses(definition) {\n  if (!definition || typeof definition !== \"object\") return [];\n  if (Array.isArray(definition.passes)) return definition.passes;\n  return [];\n}",
+    "after": "function definitionPasses(definition) {\n  if (!definition || typeof definition !== \"object\") return [];\n  if (Array.isArray(definition.passes)) return definition.passes;\n  if (definition.passes && typeof definition.passes === \"object\") {\n    return Object.entries(definition.passes).map(([name, pass]) => pass && typeof pass === \"object\" ? { name, ...pass } : pass);\n  }\n  return [];\n}",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/preflight.js",
+    "before": "function definitionTextures(definition) {\n  if (!definition || typeof definition !== \"object\") return null;\n  if (definition.textures instanceof Map) return definition.textures;\n  if (definition.textures && typeof definition.textures === \"object\") {\n    return new Map(Object.entries(definition.textures));\n  }\n  return null;\n}",
+    "after": "function definitionTextures(definition) {\n  if (!definition || typeof definition !== \"object\") return null;\n  const result = /* @__PURE__ */ new Map();\n  for (const source of [definition.textures, definition.textures3d]) {\n    if (source instanceof Map) {\n      for (const [k, v] of source) result.set(k, v);\n    } else if (source && typeof source === \"object\") {\n      for (const [k, v] of Object.entries(source)) result.set(k, v);\n    }\n  }\n  return result.size > 0 ? result : null;\n}",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/preflight.js",
+    "before": "  const budget = caps.maxColorBytesPerSample;\n  const maxDrawBuffers = caps.maxDrawBuffers;\n  const maxTextureSize = caps.maxTextureSize;\n  for (const pass of passes) {",
+    "after": "  const budget = caps.maxColorBytesPerSample;\n  const maxDrawBuffers = caps.maxDrawBuffers;\n  const maxTextureSize = caps.maxTextureSize;\n  const effectiveFormats = /* @__PURE__ */ new Map();\n  if (textures) {\n    for (const [texId, spec] of textures) {\n      if (spec && typeof spec === \"object\") {\n        effectiveFormats.set(texId, spec.format);\n      }\n    }\n  }\n  for (const pass of passes) {",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/preflight.js",
+    "before": "    if (budget && outputCount > 1) {\n      const entries = Object.values(pass.outputs).map((texId) => ({\n        texId,\n        spec: textures ? textures.get(texId) : void 0\n      }));\n      let total = entries.reduce((sum, entry) => sum + mrtFormatBytes(entry.spec && entry.spec.format), 0);\n      if (total > budget) {\n        for (let i = entries.length - 1; i >= 0 && total > budget; i--) {\n          const spec = entries[i].spec;\n          if (!spec) continue;\n          if (spec.format === \"rgba32f\" || spec.format === \"rgba32float\") {\n            formatChanges.push({\n              texture: entries[i].texId,\n              pass: pass.name || pass.id || program,\n              from: spec.format,\n              to: \"rgba16f\",\n              budget\n            });\n            total -= 8;\n          }\n        }\n      }\n    }",
+    "after": "    if (budget && outputCount > 1) {\n      const entries = Object.values(pass.outputs).map((texId) => {\n        const spec = textures ? textures.get(texId) : void 0;\n        const format = effectiveFormats.has(texId) ? effectiveFormats.get(texId) : spec && spec.format;\n        return { texId, spec, format };\n      });\n      let total = entries.reduce((sum, entry) => sum + mrtFormatBytes(entry.format), 0);\n      if (total > budget) {\n        for (let i = entries.length - 1; i >= 0 && total > budget; i--) {\n          const { texId, spec } = entries[i];\n          if (!spec) continue;\n          const currentFormat = effectiveFormats.has(texId) ? effectiveFormats.get(texId) : spec.format;\n          if (currentFormat === \"rgba32f\" || currentFormat === \"rgba32float\") {\n            formatChanges.push({\n              texture: texId,\n              pass: pass.name || pass.id || program,\n              from: currentFormat,\n              to: \"rgba16f\",\n              budget\n            });\n            effectiveFormats.set(texId, \"rgba16f\");\n            total -= 8;\n          }\n        }\n      }\n    }",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/external-input.js",
+    "before": "  setDeviceInventory(devices) {\n    const names = /* @__PURE__ */ new Map();\n    for (const device of devices || []) {",
+    "after": "  setDeviceInventory(devices) {\n    if (devices == null) {\n      this._deviceInventory = null;\n      return;\n    }\n    const names = /* @__PURE__ */ new Map();\n    for (const device of devices) {",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/external-input.js",
+    "before": "      for (const deviceId of capturedIds) {\n        this._audioState.disconnectDevice(deviceId);\n      }\n    }\n    this._captures.clear();",
+    "after": "      for (const deviceId of capturedIds) {\n        this._audioState.disconnectDevice(deviceId);\n      }\n      this._audioState.setDeviceInventory(null);\n    }\n    this._captures.clear();",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/external-input.js",
+    "before": "  set smoothing(value) {\n    this._smoothing = Math.max(0, Math.min(1, value));\n    if (this._analyser) {\n      this._analyser.smoothingTimeConstant = this._smoothing;\n    }\n  }",
+    "after": "  set smoothing(value) {\n    this._smoothing = Math.max(0, Math.min(1, value));\n    if (this._analyser) {\n      this._analyser.smoothingTimeConstant = this._smoothing;\n    }\n    for (const capture of this._captures.values()) {\n      for (const channel of capture.channels || []) {\n        if (channel?.analyser) {\n          channel.analyser.smoothingTimeConstant = this._smoothing;\n        }\n      }\n    }\n  }",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/external-input.js",
+    "before": "  /** Enumerate audio input devices (empty when enumeration is unavailable). */\n  async _enumerateInputDevices() {\n    try {\n      const devices = await navigator.mediaDevices.enumerateDevices?.();\n      const inventory = [];\n      for (const device of devices || []) {\n        if (device.kind !== \"audioinput\") continue;\n        if (typeof device.deviceId !== \"string\" || !device.deviceId || device.deviceId === \"default\" || device.deviceId === \"communications\") continue;\n        inventory.push({ id: device.deviceId, name: typeof device.label === \"string\" ? device.label : \"\" });\n      }\n      return inventory;\n    } catch {\n      return [];\n    }\n  }",
+    "after": "  /** Enumerate audio input devices (null when enumeration is unavailable). */\n  async _enumerateInputDevices() {\n    try {\n      if (typeof navigator?.mediaDevices?.enumerateDevices !== \"function\") return null;\n      const devices = await navigator.mediaDevices.enumerateDevices();\n      if (!Array.isArray(devices)) return null;\n      const inventory = [];\n      for (const device of devices) {\n        if (device.kind !== \"audioinput\") continue;\n        if (typeof device.deviceId !== \"string\" || !device.deviceId || device.deviceId === \"default\" || device.deviceId === \"communications\") continue;\n        inventory.push({ id: device.deviceId, name: typeof device.label === \"string\" ? device.label : \"\" });\n      }\n      return inventory;\n    } catch {\n      return null;\n    }\n  }",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/external-input.js",
+    "before": "    const inventory = await this._enumerateInputDevices();\n    const unmet = [];\n    const wanted = /* @__PURE__ */ new Map();",
+    "after": "    const enumerated = await this._enumerateInputDevices();\n    if (token !== this._syncToken) return [];\n    const inventory = enumerated ? [...enumerated] : [];\n    // Retain the active browser-selected capture when its deviceId was\n    // filtered out of enumeration (e.g. Chrome's 'default' pseudo-device)\n    // and no enumerated device shares its label.\n    if (enumerated !== null && this._deviceId && this._deviceName && this._captures.has(this._deviceId) && !inventory.some((device) => device.id === this._deviceId || device.name === this._deviceName)) {\n      inventory.push({ id: this._deviceId, name: this._deviceName });\n    }\n    if (this._audioState) {\n      this._audioState.setDeviceInventory(enumerated === null ? null : inventory);\n    }\n    const unmet = [];\n    const wanted = /* @__PURE__ */ new Map();",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/external-input.js",
+    "before": "      if (requirement.id) {\n        if (requirement.id === this._deviceId || this._captures.has(requirement.id)) continue;\n        deviceId = requirement.id;\n        deviceName = inventory.find((device) => device.id === requirement.id)?.name || \"\";\n      } else if (this._deviceId && this._deviceName && requirement.name === this._deviceName && this._captures.has(this._deviceId)) {\n        continue;\n      } else {\n        const matches = inventory.filter((device) => device.name === requirement.name);\n        if (matches.length === 1) {\n          deviceId = matches[0].id;\n          deviceName = requirement.name;\n          if (deviceId === this._deviceId || this._captures.has(deviceId)) continue;\n        } else {\n          const captured = [...this._captures.values()].filter((capture) => capture.deviceName === requirement.name);\n          if (matches.length > 1) {\n            unmet.push(`${requirement.name} channel ${requirement.channel} (name matches multiple devices)`);\n          } else if (captured.length === 1) {\n            unmet.push(`${requirement.name} channel ${requirement.channel} (no deviceId available)`);\n          } else {\n            unmet.push(`${requirement.name} channel ${requirement.channel} (not found among input devices)`);\n          }\n          continue;\n        }\n      }",
+    "after": "      if (requirement.id) {\n        if (requirement.id === this._deviceId) continue;\n        deviceId = requirement.id;\n        deviceName = inventory.find((device) => device.id === requirement.id)?.name || this._captures.get(deviceId)?.deviceName || \"\";\n      } else {\n        const matches = inventory.filter((device) => device.name === requirement.name);\n        if (matches.length > 1) {\n          unmet.push(`${requirement.name} channel ${requirement.channel} (name matches multiple devices)`);\n          continue;\n        }\n        if (matches.length === 1) {\n          deviceId = matches[0].id;\n          deviceName = requirement.name;\n          if (deviceId === this._deviceId) continue;\n        } else if (enumerated === null && this._deviceId && this._deviceName && requirement.name === this._deviceName && this._captures.has(this._deviceId)) {\n          continue;\n        } else {\n          const captured = [...this._captures.values()].filter((capture) => capture.deviceName === requirement.name);\n          if (captured.length === 1) {\n            unmet.push(`${requirement.name} channel ${requirement.channel} (no deviceId available)`);\n          } else {\n            unmet.push(`${requirement.name} channel ${requirement.channel} (not found among input devices)`);\n          }\n          continue;\n        }\n      }",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/external-input.js",
+    "before": "    for (const [deviceId, deviceName] of wanted) {\n      if (token !== this._syncToken) return unmet;",
+    "after": "    for (const [deviceId, deviceName] of wanted) {\n      if (this._captures.has(deviceId)) continue;\n      if (token !== this._syncToken) return unmet;",
+    "count": 1
+  },
+  {
+    "module": "src/runtime/external-input.js",
+    "before": "        const matches = inventory.filter((device) => device.name === requirement.name);\n        if (matches.length === 1) {\n          capture = this._captures.get(matches[0].id) ?? null;\n        } else {\n          capture = [...this._captures.values()].find((entry) => entry.deviceName === requirement.name) ?? null;\n        }",
+    "after": "        const matches = inventory.filter((device) => device.name === requirement.name);\n        if (matches.length === 1) {\n          capture = this._captures.get(matches[0].id) ?? null;\n        } else if (matches.length === 0 && enumerated === null && this._deviceId && this._deviceName === requirement.name) {\n          capture = this._captures.get(this._deviceId) ?? null;\n        }",
+    "count": 1
   }
 ]

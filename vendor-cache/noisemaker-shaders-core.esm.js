@@ -435,6 +435,7 @@ function lex(src) {
   }
   const isDigit = (c) => c >= "0" && c <= "9";
   const isLetter = (c) => c >= "a" && c <= "z" || c >= "A" && c <= "Z";
+  const isIdentTail = (c) => c !== void 0 && (isLetter(c) || c === "_");
   const keywords = RESERVED_KEYWORDS;
   while (i < src.length) {
     let ch = src[i];
@@ -485,70 +486,84 @@ function lex(src) {
     if ((ch === "o" || ch === "s") && isDigit(src[i + 1])) {
       let j = i + 1;
       while (j < src.length && isDigit(src[j])) j++;
-      const lexeme = src.slice(i, j);
-      const tokenType = ch === "o" ? "OUTPUT_REF" : "SOURCE_REF";
-      const isMemberSegment = tokens[tokens.length - 1]?.type === "DOT";
-      if (tokenType === "OUTPUT_REF" && !isMemberSegment && !/^o[0-7]$/.test(lexeme)) {
-        fail("L004", `Output surface reference '${lexeme}' is out of range; expected o0-o7 at line ${startLine} col ${startCol}`, i, j);
+      if (!isIdentTail(src[j])) {
+        const lexeme = src.slice(i, j);
+        const tokenType = ch === "o" ? "OUTPUT_REF" : "SOURCE_REF";
+        const isMemberSegment = tokens[tokens.length - 1]?.type === "DOT";
+        if (tokenType === "OUTPUT_REF" && !isMemberSegment && !/^o[0-7]$/.test(lexeme)) {
+          fail("L004", `Output surface reference '${lexeme}' is out of range; expected o0-o7 at line ${startLine} col ${startCol}`, i, j);
+        }
+        add(tokenType, lexeme, startLine, startCol, j);
+        col += j - i;
+        i = j;
+        continue;
       }
-      add(tokenType, lexeme, startLine, startCol, j);
-      col += j - i;
-      i = j;
-      continue;
     }
     if (ch === "v" && src[i + 1] === "o" && src[i + 2] === "l" && isDigit(src[i + 3])) {
       let j = i + 3;
       while (j < src.length && isDigit(src[j])) j++;
-      const lexeme = src.slice(i, j);
-      add("VOL_REF", lexeme, startLine, startCol, j);
-      col += j - i;
-      i = j;
-      continue;
+      if (!isIdentTail(src[j])) {
+        const lexeme = src.slice(i, j);
+        add("VOL_REF", lexeme, startLine, startCol, j);
+        col += j - i;
+        i = j;
+        continue;
+      }
     }
     if (ch === "g" && src[i + 1] === "e" && src[i + 2] === "o" && isDigit(src[i + 3])) {
       let j = i + 3;
       while (j < src.length && isDigit(src[j])) j++;
-      const lexeme = src.slice(i, j);
-      add("GEO_REF", lexeme, startLine, startCol, j);
-      col += j - i;
-      i = j;
-      continue;
+      if (!isIdentTail(src[j])) {
+        const lexeme = src.slice(i, j);
+        add("GEO_REF", lexeme, startLine, startCol, j);
+        col += j - i;
+        i = j;
+        continue;
+      }
     }
     if (ch === "x" && src[i + 1] === "y" && src[i + 2] === "z" && isDigit(src[i + 3])) {
       let j = i + 3;
       while (j < src.length && isDigit(src[j])) j++;
-      const lexeme = src.slice(i, j);
-      add("XYZ_REF", lexeme, startLine, startCol, j);
-      col += j - i;
-      i = j;
-      continue;
+      if (!isIdentTail(src[j])) {
+        const lexeme = src.slice(i, j);
+        add("XYZ_REF", lexeme, startLine, startCol, j);
+        col += j - i;
+        i = j;
+        continue;
+      }
     }
     if (ch === "v" && src[i + 1] === "e" && src[i + 2] === "l" && isDigit(src[i + 3])) {
       let j = i + 3;
       while (j < src.length && isDigit(src[j])) j++;
-      const lexeme = src.slice(i, j);
-      add("VEL_REF", lexeme, startLine, startCol, j);
-      col += j - i;
-      i = j;
-      continue;
+      if (!isIdentTail(src[j])) {
+        const lexeme = src.slice(i, j);
+        add("VEL_REF", lexeme, startLine, startCol, j);
+        col += j - i;
+        i = j;
+        continue;
+      }
     }
     if (ch === "r" && src[i + 1] === "g" && src[i + 2] === "b" && src[i + 3] === "a" && isDigit(src[i + 4])) {
       let j = i + 4;
       while (j < src.length && isDigit(src[j])) j++;
-      const lexeme = src.slice(i, j);
-      add("RGBA_REF", lexeme, startLine, startCol, j);
-      col += j - i;
-      i = j;
-      continue;
+      if (!isIdentTail(src[j])) {
+        const lexeme = src.slice(i, j);
+        add("RGBA_REF", lexeme, startLine, startCol, j);
+        col += j - i;
+        i = j;
+        continue;
+      }
     }
     if (ch === "m" && src[i + 1] === "e" && src[i + 2] === "s" && src[i + 3] === "h" && isDigit(src[i + 4])) {
       let j = i + 4;
       while (j < src.length && isDigit(src[j])) j++;
-      const lexeme = src.slice(i, j);
-      add("MESH_REF", lexeme, startLine, startCol, j);
-      col += j - i;
-      i = j;
-      continue;
+      if (!isIdentTail(src[j])) {
+        const lexeme = src.slice(i, j);
+        add("MESH_REF", lexeme, startLine, startCol, j);
+        col += j - i;
+        i = j;
+        continue;
+      }
     }
     if (ch === "#") {
       let j = i + 1;
@@ -3617,17 +3632,27 @@ function validate(ast) {
           }
           if (node && node.type === "ArrayLiteral") {
             const value = [];
+            let nonFinite = false;
             for (const el of node.elements) {
               if (el.type === "Number") {
-                value.push(el.value);
+                if (!Number.isFinite(el.value)) {
+                  pushDiag("S002", el, `Argument out of range for '${def.name}' in ${call.name}() (got ${el.value}, requires a finite number)`);
+                  nonFinite = true;
+                } else {
+                  value.push(el.value);
+                }
               } else {
                 pushDiag("S002", el, `Array element must be a number for '${def.name}' in ${call.name}()`);
                 value.push(0);
               }
             }
-            args[argKey] = value;
-            argSources = argSources || {};
-            argSources[argKey] = "array";
+            if (nonFinite) {
+              args[argKey] = Array.isArray(def.default) ? def.default.slice() : def.default;
+            } else {
+              args[argKey] = value;
+              argSources = argSources || {};
+              argSources[argKey] = "array";
+            }
             continue;
           }
           if (def.type === "surface") {
@@ -3681,12 +3706,21 @@ function validate(ast) {
               }
             }
             args[argKey] = surf;
-          } else if (node && node.type === "Call" && node.args?.length === (node.name === "vec2" ? 2 : node.name === "vec3" ? 3 : 4) && (def.type === "vec2" && node.name === "vec2" || def.type === "color" && !node.kwargs && (node.name === "vec3" || node.name === "vec4"))) {
-            args[argKey] = node.args.map((arg) => {
-              if (arg.type === "Number") return arg.value;
+          } else if (node && node.type === "Call" && node.args?.length === (node.name === "vec3" ? 3 : 4) && def.type === "color" && !node.kwargs && (node.name === "vec3" || node.name === "vec4")) {
+            let nonFinite = false;
+            const value = node.args.map((arg) => {
+              if (arg.type === "Number") {
+                if (!Number.isFinite(arg.value)) {
+                  pushDiag("S002", arg, `Argument out of range for '${def.name}' in ${call.name}() (got ${arg.value}, requires a finite number)`);
+                  nonFinite = true;
+                  return 0;
+                }
+                return arg.value;
+              }
               pushDiag("S002", arg, `Argument out of range for '${def.name}' in ${call.name}()`);
               return 0;
             });
+            args[argKey] = nonFinite ? Array.isArray(def.default) ? def.default.slice() : def.default : value;
           } else if (def.type === "color") {
             if (node && node.type === "String") {
               pushDiag("S001", node, `String literal not allowed for color parameter '${def.name}'`);
@@ -3703,6 +3737,41 @@ function validate(ast) {
               value = def.default;
             }
             args[argKey] = value;
+          } else if (def.type === "vec2") {
+            if (node && node.type === "String") {
+              pushDiag("S001", node, `String literal not allowed for vec2 parameter '${def.name}'`);
+              args[argKey] = Array.isArray(def.default) ? def.default.slice() : [0, 0];
+              continue;
+            }
+            let value;
+            if (node && node.type === "Call" && node.name === "vec2" && !node.kwargs && node.args && node.args.length === 2) {
+              let hasNonFinite = false;
+              value = [];
+              for (const arg of node.args) {
+                if (arg.type === "Number") {
+                  if (!Number.isFinite(arg.value)) {
+                    pushDiag("S002", arg, `Argument out of range for '${def.name}' in ${call.name}() (got ${arg.value}, requires a finite number)`);
+                    hasNonFinite = true;
+                  } else {
+                    value.push(arg.value);
+                  }
+                } else {
+                  pushDiag("S002", arg, `Argument out of range for '${def.name}' in ${call.name}()`);
+                  value.push(0);
+                }
+              }
+              if (hasNonFinite) {
+                value = Array.isArray(def.default) ? def.default.slice() : [0, 0];
+              }
+            } else {
+              if (node && node.type === "Ident" && !stateValues.has(node.name)) {
+                pushDiag("S003", node);
+              } else if (node && node.type) {
+                pushDiag("S002", node, `Argument out of range for '${def.name}' in ${call.name}()`);
+              }
+              value = Array.isArray(def.default) ? def.default.slice() : [0, 0];
+            }
+            args[argKey] = value;
           } else if (def.type === "vec3") {
             if (node && node.type === "String") {
               pushDiag("S001", node, `String literal not allowed for vec3 parameter '${def.name}'`);
@@ -3712,13 +3781,22 @@ function validate(ast) {
             let value;
             if (node && node.type === "Call" && node.name === "vec3" && node.args && node.args.length === 3) {
               value = [];
+              let nonFinite = false;
               for (const arg of node.args) {
                 if (arg.type === "Number") {
-                  value.push(arg.value);
+                  if (!Number.isFinite(arg.value)) {
+                    pushDiag("S002", arg, `Argument out of range for '${def.name}' in ${call.name}() (got ${arg.value}, requires a finite number)`);
+                    nonFinite = true;
+                  } else {
+                    value.push(arg.value);
+                  }
                 } else {
                   pushDiag("S002", arg, `Argument out of range for '${def.name}' in ${call.name}()`);
                   value.push(0);
                 }
+              }
+              if (nonFinite) {
+                value = def.default ? def.default.slice() : [0, 0, 0];
               }
             } else if (node && node.type === "Color") {
               value = node.value.slice(0, 3);
@@ -3738,13 +3816,22 @@ function validate(ast) {
             let value;
             if (node && node.type === "Call" && node.name === "vec4" && node.args && node.args.length === 4) {
               value = [];
+              let nonFinite = false;
               for (const arg of node.args) {
                 if (arg.type === "Number") {
-                  value.push(arg.value);
+                  if (!Number.isFinite(arg.value)) {
+                    pushDiag("S002", arg, `Argument out of range for '${def.name}' in ${call.name}() (got ${arg.value}, requires a finite number)`);
+                    nonFinite = true;
+                  } else {
+                    value.push(arg.value);
+                  }
                 } else {
                   pushDiag("S002", arg, `Argument out of range for '${def.name}' in ${call.name}()`);
                   value.push(0);
                 }
+              }
+              if (nonFinite) {
+                value = def.default ? def.default.slice() : [0, 0, 0, 1];
               }
             } else if (node && node.type === "Color") {
               value = node.value.slice();
@@ -3943,11 +4030,22 @@ function validate(ast) {
             let value;
             if (node && (node.type === "Number" || node.type === "Boolean")) {
               value = node.type === "Boolean" ? node.value ? 1 : 0 : node.value;
-              const clamped = clamp(value, def.min, def.max);
-              if (clamped !== value) {
-                pushDiag("S002", node, `Argument out of range for '${def.name}' in ${call.name}() (got ${value}, clamped to ${clamped})`);
+              if (!Number.isFinite(value)) {
+                pushDiag("S002", node, `Argument out of range for '${def.name}' in ${call.name}() (got ${value}, requires a finite number)`);
+                if (def.defaultFrom) {
+                  const ref = spec.args.find((d) => d.name === def.defaultFrom);
+                  const refKey = ref ? ref.name : def.defaultFrom;
+                  value = args[refKey] !== void 0 ? args[refKey] : def.default;
+                } else {
+                  value = def.default;
+                }
+              } else {
+                const clamped = clamp(value, def.min, def.max);
+                if (clamped !== value) {
+                  pushDiag("S002", node, `Argument out of range for '${def.name}' in ${call.name}() (got ${value}, clamped to ${clamped})`);
+                }
+                value = clamped;
               }
-              value = clamped;
               if (node._varRef) {
                 value = { _varRef: node._varRef, value };
               }
@@ -6076,7 +6174,7 @@ var PALETTES2 = [
   { amp: [0.68, 0.79, 0.57], freq: [1, 1, 1], offset: [0.56, 0.35, 0.14], phase: [0.73, 0.9, 0.99], mode: 3 }
 ];
 function expandPalette(index) {
-  if (index <= 0 || index > PALETTES2.length) {
+  if (!Number.isInteger(index) || index <= 0 || index > PALETTES2.length) {
     return null;
   }
   const entry = PALETTES2[index - 1];
@@ -7172,6 +7270,9 @@ function allocateResources(passes) {
 }
 
 // shaders/src/runtime/backend.js
+var BYTE_LAYOUT_ALIASES = { includeChannelCount: true };
+var SIGNED_UNIFORM = /^(?:int|i32|ivec[234]|vec[234](?:i|<i32>))$/;
+var UNSIGNED_UNIFORM = /^(?:uint|u32|uvec[234]|vec[234](?:u|<u32>))$/;
 var Backend = class {
   constructor(context) {
     this.context = context;
@@ -7189,6 +7290,40 @@ var Backend = class {
       maxStateSize: 2048
       // Default max particle state texture size
     };
+  }
+  _isByteLayout(layout) {
+    return layout?.type === "byte" && Array.isArray(layout.layout);
+  }
+  _isUniformArray(value) {
+    return Array.isArray(value) || ArrayBuffer.isView(value) && !(value instanceof DataView);
+  }
+  _byteLayoutSize(entries) {
+    let size = entries.structSize || 0;
+    if (!size) {
+      for (const entry of entries) size = Math.max(size, entry.offset + entry.size);
+    }
+    return Math.max(16, Math.ceil(size / 16) * 16);
+  }
+  _writeByteUniforms(view, uniforms, entries) {
+    for (const entry of entries) {
+      const { name, offset, size, type } = entry;
+      const value = this._resolveUniformAlias(name, uniforms, BYTE_LAYOUT_ALIASES);
+      const vector = this._isUniformArray(value);
+      if (!vector && typeof value !== "number" && typeof value !== "boolean") continue;
+      const capacity = Math.floor(size / 4);
+      const components = entry.components ?? capacity;
+      const count = Math.min(components, capacity, vector ? value.length : 1);
+      const padColumns = vector && value.length === 9 && capacity === 12 && (type === "mat3" || type === "mat3x3" || type === "mat3x3f" || type === "mat3x3<f32>");
+      const signed = SIGNED_UNIFORM.test(type);
+      const unsigned = UNSIGNED_UNIFORM.test(type);
+      for (let i = 0; i < count; i++) {
+        const at = offset + (padColumns ? i + Math.floor(i / 3) : i) * 4;
+        const component = Number(vector ? value[i] : value);
+        if (signed) view.setInt32(at, Math.round(component), true);
+        else if (unsigned) view.setUint32(at, Math.round(component), true);
+        else view.setFloat32(at, component, true);
+      }
+    }
   }
   /**
    * Initialize the backend
@@ -9001,6 +9136,7 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
     return blocks;
   }
   getPackedUniformLayoutSize(layout) {
+    if (this._isByteLayout(layout)) return this._byteLayoutSize(layout.layout);
     const layoutArray = this.normalizePackedUniformLayout(layout);
     let maxSlot = 0;
     for (const entry of layoutArray) {
@@ -9415,12 +9551,9 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
     return void 0;
   }
   packUniformsWithLayout(uniforms, layout, minSize = 0) {
-    const layoutArray = this.normalizePackedUniformLayout(layout);
-    let maxSlot = 0;
-    for (const entry of layoutArray) {
-      maxSlot = Math.max(maxSlot, entry.slot);
-    }
-    const bufferSize = Math.max(minSize, (maxSlot + 1) * 16);
+    const byteLayout = this._isByteLayout(layout);
+    const layoutArray = byteLayout ? layout : this.normalizePackedUniformLayout(layout);
+    const bufferSize = Math.max(minSize, this.getPackedUniformLayoutSize(layoutArray));
     if (bufferSize > this._packedUniformBuffer.byteLength) {
       this._packedUniformBuffer = new ArrayBuffer(bufferSize);
       this._packedUniformView = new DataView(this._packedUniformBuffer);
@@ -9429,6 +9562,10 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
     const bytes = this._packedUniformBytes;
     const view = this._packedUniformView;
     bytes.fill(0, 0, bufferSize);
+    if (byteLayout) {
+      this._writeByteUniforms(view, uniforms, layout.layout);
+      return bytes.subarray(0, bufferSize);
+    }
     const componentOffset = { x: 0, y: 4, z: 8, w: 12 };
     for (const entry of layoutArray) {
       const value = this._resolveUniformAlias(entry.name, uniforms);
@@ -9443,7 +9580,7 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
         }
       } else if (entry.components.length === 2) {
         const offset = slotOffset + componentOffset[entry.components[0]];
-        if (Array.isArray(value)) {
+        if (this._isUniformArray(value)) {
           for (let i = 0; i < Math.min(value.length, 2); i++) {
             view.setFloat32(offset + i * 4, value[i], true);
           }
@@ -9452,7 +9589,7 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
         }
       } else if (entry.components.length === 3) {
         const offset = slotOffset + componentOffset[entry.components[0]];
-        if (Array.isArray(value)) {
+        if (this._isUniformArray(value)) {
           for (let i = 0; i < Math.min(value.length, 3); i++) {
             view.setFloat32(offset + i * 4, value[i], true);
           }
@@ -9461,7 +9598,7 @@ var WebGL2Backend = class _WebGL2Backend extends Backend {
         }
       } else if (entry.components.length === 4) {
         const offset = slotOffset;
-        if (Array.isArray(value)) {
+        if (this._isUniformArray(value)) {
           for (let i = 0; i < Math.min(value.length, 4); i++) {
             view.setFloat32(offset + i * 4, value[i], true);
           }
@@ -10999,19 +11136,54 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
    * Detect entry point names from WGSL source.
    * Looks for @vertex fn name and @fragment fn name patterns.
    */
+  _skipBalancedParens(source, openIndex) {
+    if (source[openIndex] !== "(") return -1;
+    let depth = 1;
+    for (let i = openIndex + 1; i < source.length; i++) {
+      if (source[i] === "(") depth++;
+      else if (source[i] === ")" && --depth === 0) return i + 1;
+    }
+    return -1;
+  }
+  _scanWgslEntryPoints(strippedSource) {
+    const entries = [];
+    const stageRegex = /@(vertex|fragment|compute)\b/g;
+    let match;
+    while ((match = stageRegex.exec(strippedSource)) !== null) {
+      const stage = match[1];
+      let pos = stageRegex.lastIndex;
+      while (pos < strippedSource.length) {
+        while (pos < strippedSource.length && /\s/.test(strippedSource[pos])) pos++;
+        if (strippedSource[pos] !== "@") break;
+        pos++;
+        const attrStart = pos;
+        while (pos < strippedSource.length && /\w/.test(strippedSource[pos])) pos++;
+        if (pos === attrStart) {
+          pos = -1;
+          break;
+        }
+        while (pos < strippedSource.length && /\s/.test(strippedSource[pos])) pos++;
+        if (strippedSource[pos] === "(") {
+          pos = this._skipBalancedParens(strippedSource, pos);
+          if (pos < 0) break;
+        }
+      }
+      if (pos < 0) continue;
+      const fnMatch = /^fn\s+(\w+)\b/.exec(strippedSource.slice(pos));
+      if (!fnMatch) continue;
+      const afterName = pos + fnMatch[0].length;
+      entries.push({ stage, name: fnMatch[1], index: match.index, afterName });
+      stageRegex.lastIndex = afterName;
+    }
+    return entries;
+  }
   detectEntryPoints(source) {
     const result = { vertex: null, fragment: null, compute: null };
-    const vertexMatch = /@vertex\s*\n?\s*fn\s+(\w+)/.exec(source);
-    if (vertexMatch) {
-      result.vertex = vertexMatch[1];
-    }
-    const fragmentMatch = /@fragment\s*\n?\s*fn\s+(\w+)/.exec(source);
-    if (fragmentMatch) {
-      result.fragment = fragmentMatch[1];
-    }
-    const computeMatch = /@compute[^f]*fn\s+(\w+)/.exec(source);
-    if (computeMatch) {
-      result.compute = computeMatch[1];
+    const stripped = this.stripWGSLComments(source);
+    for (const entry of this._scanWgslEntryPoints(stripped)) {
+      if (result[entry.stage] === null) {
+        result[entry.stage] = entry.name;
+      }
     }
     return result;
   }
@@ -11117,11 +11289,16 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
       }
       return { used, calls };
     };
-    const entryPointRegex = /@(?:compute|vertex|fragment)[^f]*fn\s+(\w+)\s*\([^)]*\)[^{]*\{/g;
-    let match;
-    while ((match = entryPointRegex.exec(source)) !== null) {
-      const entryPoint = match[1];
-      const startIdx = match.index + match[0].length;
+    for (const entry of this._scanWgslEntryPoints(source)) {
+      const entryPoint = entry.name;
+      let pos = entry.afterName;
+      while (pos < source.length && /\s/.test(source[pos])) pos++;
+      if (source[pos] !== "(") continue;
+      const paramsEnd = this._skipBalancedParens(source, pos);
+      if (paramsEnd < 0) continue;
+      const openBrace = source.indexOf("{", paramsEnd);
+      if (openBrace < 0) continue;
+      const startIdx = openBrace + 1;
       let braceCount = 1;
       let endIdx = startIdx;
       for (let i = startIdx; i < source.length && braceCount > 0; i++) {
@@ -11164,12 +11341,8 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
       });
     }
     const bindings = this.parseShaderBindings(source);
-    const entryPoints = [];
-    const entryPointRegex = /@compute[^f]*fn\s+(\w+)/g;
-    let match;
-    while ((match = entryPointRegex.exec(source)) !== null) {
-      entryPoints.push(match[1]);
-    }
+    const strippedSource = this.stripWGSLComments(source);
+    const entryPoints = this._scanWgslEntryPoints(strippedSource).filter((entry) => entry.stage === "compute").map((entry) => entry.name);
     const entryPointBindings = this.parseEntryPointBindings(source, bindings);
     const pipelines = /* @__PURE__ */ new Map();
     const defaultEntryPoint = spec.computeEntryPoint || entryPoints[0] || "main";
@@ -11498,21 +11671,27 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
    * @returns {Array<{name: string, offset: number, size: number, type: string}>|null}
    */
   parseWgslStructByteLayout(source) {
+    // Strip WGSL line and nested block comments while keeping 1-to-1 offsets
+    // so commented-out structs, fields, or array<...> mentions cannot skew
+    // layout offsets, while rawBody still preserves component annotations.
+    const cleanSource = this.stripWGSLComments(source);
     const structRegex = /struct\s+(\w*(?:Params|Uniforms|Config|Settings))\s*\{([^}]+)\}/gi;
-    const structMatch = structRegex.exec(source);
+    const structMatch = structRegex.exec(cleanSource);
     if (!structMatch) {
       return null;
     }
-    const structBody = structMatch[2];
-    if (/\barray\s*</.test(structBody)) {
+    const cleanBody = structMatch[2];
+    const rawBodyStart = structMatch.index + structMatch[0].indexOf("{") + 1;
+    const rawBody = source.slice(rawBodyStart, rawBodyStart + cleanBody.length);
+    if (/\/\/\s*\(\s*\w+(?:\s*,\s*\w+)+\s*\)/.test(rawBody)) {
       return null;
     }
-    if (/\/\/\s*\(\s*\w+(?:\s*,\s*\w+)+\s*\)/.test(structBody)) {
+    if (/\barray\s*</.test(cleanBody)) {
       return null;
     }
     const structName = structMatch[1];
     const bindingRegex = new RegExp(`var<uniform>\\s+(\\w+)\\s*:\\s*${structName}\\s*;`);
-    const bindingMatch = bindingRegex.exec(source);
+    const bindingMatch = bindingRegex.exec(cleanSource);
     if (!bindingMatch) {
       return null;
     }
@@ -11522,7 +11701,7 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
     let offset = 0;
     let maxAlign = 4;
     let fieldMatch;
-    while ((fieldMatch = fieldRegex.exec(structBody)) !== null) {
+    while ((fieldMatch = fieldRegex.exec(cleanBody)) !== null) {
       const fieldName = fieldMatch[1];
       const fieldType = fieldMatch[2].toLowerCase();
       const { size, align, baseType, components } = this.getWgslTypeInfo(fieldType);
@@ -11543,7 +11722,7 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
     }
     const structSize = Math.ceil(offset / maxAlign) * maxAlign;
     const usageRegex = new RegExp(`${uniformVarName}\\.(\\w+)`);
-    if (!usageRegex.test(source)) {
+    if (!usageRegex.test(cleanSource)) {
       return null;
     }
     if (layout.length > 0) {
@@ -13015,7 +13194,7 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
     return void 0;
   }
   packUniformsWithLayout(uniforms, layout) {
-    if (layout && layout.type === "byte" && Array.isArray(layout.layout)) {
+    if (this._isByteLayout(layout)) {
       return this.packUniformsWithByteLayout(uniforms, layout.layout);
     }
     let layoutArray = layout;
@@ -13050,7 +13229,7 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
       } else if (entry.components.length === 2) {
         const startComp = entry.components[0];
         const offset = slotOffset + componentOffset[startComp];
-        if (Array.isArray(value)) {
+        if (this._isUniformArray(value)) {
           for (let i = 0; i < Math.min(value.length, 2); i++) {
             view.setFloat32(offset + i * 4, value[i], true);
           }
@@ -13060,7 +13239,7 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
       } else if (entry.components.length === 3) {
         const startComp = entry.components[0];
         const offset = slotOffset + componentOffset[startComp];
-        if (Array.isArray(value)) {
+        if (this._isUniformArray(value)) {
           for (let i = 0; i < Math.min(value.length, 3); i++) {
             view.setFloat32(offset + i * 4, value[i], true);
           }
@@ -13069,7 +13248,7 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
         }
       } else if (entry.components.length === 4) {
         const offset = slotOffset;
-        if (Array.isArray(value)) {
+        if (this._isUniformArray(value)) {
           for (let i = 0; i < Math.min(value.length, 4); i++) {
             view.setFloat32(offset + i * 4, value[i], true);
           }
@@ -13085,62 +13264,12 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
    * Each entry specifies exact byte offset and type for the uniform.
    *
    * @param {Object} uniforms - Map of uniform names to values
-   * @param {Array<{name: string, offset: number, size: number, type: string, components: number}>} layout
+   * @param {Array<{name: string, offset: number, size: number, type: string, components?: number}>} layout
    * @returns {Uint8Array}
    */
   packUniformsWithByteLayout(uniforms, layout) {
-    let totalSize = layout.structSize || 0;
-    if (!totalSize) {
-      for (const entry of layout) {
-        totalSize = Math.max(totalSize, entry.offset + entry.size);
-      }
-    }
-    const bufferSize = Math.ceil(totalSize / 16) * 16;
-    const buffer = new ArrayBuffer(Math.max(bufferSize, 16));
-    const view = new DataView(buffer);
-    for (const entry of layout) {
-      const value = this._resolveUniformAlias(entry.name, uniforms, { includeChannelCount: true });
-      if (value === void 0 || value === null) {
-        continue;
-      }
-      const { offset, type, components } = entry;
-      if (components === 1) {
-        if (typeof value === "boolean") {
-          if (type === "int" || type === "uint") {
-            view.setInt32(offset, value ? 1 : 0, true);
-          } else {
-            view.setFloat32(offset, value ? 1 : 0, true);
-          }
-        } else if (typeof value === "number") {
-          if (type === "int") {
-            view.setInt32(offset, Math.round(value), true);
-          } else if (type === "uint") {
-            view.setUint32(offset, Math.round(value), true);
-          } else {
-            view.setFloat32(offset, value, true);
-          }
-        }
-      } else if (Array.isArray(value)) {
-        for (let i = 0; i < Math.min(value.length, components); i++) {
-          const compOffset = offset + i * 4;
-          if (type === "int") {
-            view.setInt32(compOffset, Math.round(value[i]), true);
-          } else if (type === "uint") {
-            view.setUint32(compOffset, Math.round(value[i]), true);
-          } else {
-            view.setFloat32(compOffset, value[i], true);
-          }
-        }
-      } else if (typeof value === "number") {
-        if (type === "int") {
-          view.setInt32(offset, Math.round(value), true);
-        } else if (type === "uint") {
-          view.setUint32(offset, Math.round(value), true);
-        } else {
-          view.setFloat32(offset, value, true);
-        }
-      }
-    }
+    const buffer = new ArrayBuffer(this._byteLayoutSize(layout));
+    this._writeByteUniforms(new DataView(buffer), uniforms, layout);
     return new Uint8Array(buffer);
   }
   beginFrame() {
@@ -13921,15 +14050,22 @@ function isGLSLBucket(bucket) {
 function definitionPasses(definition) {
   if (!definition || typeof definition !== "object") return [];
   if (Array.isArray(definition.passes)) return definition.passes;
+  if (definition.passes && typeof definition.passes === "object") {
+    return Object.entries(definition.passes).map(([name, pass]) => pass && typeof pass === "object" ? { name, ...pass } : pass);
+  }
   return [];
 }
 function definitionTextures(definition) {
   if (!definition || typeof definition !== "object") return null;
-  if (definition.textures instanceof Map) return definition.textures;
-  if (definition.textures && typeof definition.textures === "object") {
-    return new Map(Object.entries(definition.textures));
+  const result = /* @__PURE__ */ new Map();
+  for (const source of [definition.textures, definition.textures3d]) {
+    if (source instanceof Map) {
+      for (const [k, v] of source) result.set(k, v);
+    } else if (source && typeof source === "object") {
+      for (const [k, v] of Object.entries(source)) result.set(k, v);
+    }
   }
-  return null;
+  return result.size > 0 ? result : null;
 }
 function preflightEffect(definition, capabilities, shaders) {
   const caps = capabilities || {};
@@ -13945,6 +14081,14 @@ function preflightEffect(definition, capabilities, shaders) {
   const budget = caps.maxColorBytesPerSample;
   const maxDrawBuffers = caps.maxDrawBuffers;
   const maxTextureSize = caps.maxTextureSize;
+  const effectiveFormats = /* @__PURE__ */ new Map();
+  if (textures) {
+    for (const [texId, spec] of textures) {
+      if (spec && typeof spec === "object") {
+        effectiveFormats.set(texId, spec.format);
+      }
+    }
+  }
   for (const pass of passes) {
     const program = pass && pass.program;
     if (!program) continue;
@@ -13964,23 +14108,26 @@ function preflightEffect(definition, capabilities, shaders) {
       webgpuReasons.push(reason);
     }
     if (budget && outputCount > 1) {
-      const entries = Object.values(pass.outputs).map((texId) => ({
-        texId,
-        spec: textures ? textures.get(texId) : void 0
-      }));
-      let total = entries.reduce((sum, entry) => sum + mrtFormatBytes(entry.spec && entry.spec.format), 0);
+      const entries = Object.values(pass.outputs).map((texId) => {
+        const spec = textures ? textures.get(texId) : void 0;
+        const format = effectiveFormats.has(texId) ? effectiveFormats.get(texId) : spec && spec.format;
+        return { texId, spec, format };
+      });
+      let total = entries.reduce((sum, entry) => sum + mrtFormatBytes(entry.format), 0);
       if (total > budget) {
         for (let i = entries.length - 1; i >= 0 && total > budget; i--) {
-          const spec = entries[i].spec;
+          const { texId, spec } = entries[i];
           if (!spec) continue;
-          if (spec.format === "rgba32f" || spec.format === "rgba32float") {
+          const currentFormat = effectiveFormats.has(texId) ? effectiveFormats.get(texId) : spec.format;
+          if (currentFormat === "rgba32f" || currentFormat === "rgba32float") {
             formatChanges.push({
-              texture: entries[i].texId,
+              texture: texId,
               pass: pass.name || pass.id || program,
-              from: spec.format,
+              from: currentFormat,
               to: "rgba16f",
               budget
             });
+            effectiveFormats.set(texId, "rgba16f");
             total -= 8;
           }
         }
@@ -17237,8 +17384,12 @@ var AudioState = class _AudioState {
   }
   /** Supply complete device discovery independently of the devices being captured. */
   setDeviceInventory(devices) {
+    if (devices == null) {
+      this._deviceInventory = null;
+      return;
+    }
     const names = /* @__PURE__ */ new Map();
-    for (const device of devices || []) {
+    for (const device of devices) {
       if (device.connected === false || typeof device.id !== "string" || !device.id || typeof device.name !== "string" || !device.name) continue;
       const previous = names.get(device.name);
       names.set(device.name, previous === void 0 || previous === device.id ? device.id : null);
@@ -17890,6 +18041,7 @@ var AudioInputManager = class _AudioInputManager {
       for (const deviceId of capturedIds) {
         this._audioState.disconnectDevice(deviceId);
       }
+      this._audioState.setDeviceInventory(null);
     }
     this._captures.clear();
     this._deviceId = null;
@@ -17924,6 +18076,13 @@ var AudioInputManager = class _AudioInputManager {
     this._smoothing = Math.max(0, Math.min(1, value));
     if (this._analyser) {
       this._analyser.smoothingTimeConstant = this._smoothing;
+    }
+    for (const capture of this._captures.values()) {
+      for (const channel of capture.channels || []) {
+        if (channel?.analyser) {
+          channel.analyser.smoothingTimeConstant = this._smoothing;
+        }
+      }
     }
   }
   /**
@@ -18002,19 +18161,21 @@ var AudioInputManager = class _AudioInputManager {
     const label = requirement.name || requirement.id || "default input";
     return `${label} channel ${requirement.channel} (captured device only exposes ${available} channel(s))`;
   }
-  /** Enumerate audio input devices (empty when enumeration is unavailable). */
+  /** Enumerate audio input devices (null when enumeration is unavailable). */
   async _enumerateInputDevices() {
     try {
-      const devices = await navigator.mediaDevices.enumerateDevices?.();
+      if (typeof navigator?.mediaDevices?.enumerateDevices !== "function") return null;
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      if (!Array.isArray(devices)) return null;
       const inventory = [];
-      for (const device of devices || []) {
+      for (const device of devices) {
         if (device.kind !== "audioinput") continue;
         if (typeof device.deviceId !== "string" || !device.deviceId || device.deviceId === "default" || device.deviceId === "communications") continue;
         inventory.push({ id: device.deviceId, name: typeof device.label === "string" ? device.label : "" });
       }
       return inventory;
     } catch {
-      return [];
+      return null;
     }
   }
   /**
@@ -18027,7 +18188,18 @@ var AudioInputManager = class _AudioInputManager {
     const token = ++this._syncToken;
     const requirements = this._renderer?.pipeline?.getAudioInputRequirements?.();
     const selected = requirements?.selected ?? [];
-    const inventory = await this._enumerateInputDevices();
+    const enumerated = await this._enumerateInputDevices();
+    if (token !== this._syncToken) return [];
+    const inventory = enumerated ? [...enumerated] : [];
+    // Retain the active browser-selected capture when its deviceId was
+    // filtered out of enumeration (e.g. Chrome's 'default' pseudo-device)
+    // and no enumerated device shares its label.
+    if (enumerated !== null && this._deviceId && this._deviceName && this._captures.has(this._deviceId) && !inventory.some((device) => device.id === this._deviceId || device.name === this._deviceName)) {
+      inventory.push({ id: this._deviceId, name: this._deviceName });
+    }
+    if (this._audioState) {
+      this._audioState.setDeviceInventory(enumerated === null ? null : inventory);
+    }
     const unmet = [];
     const wanted = /* @__PURE__ */ new Map();
     for (const requirement of selected) {
@@ -18035,22 +18207,24 @@ var AudioInputManager = class _AudioInputManager {
       let deviceId = null;
       let deviceName = "";
       if (requirement.id) {
-        if (requirement.id === this._deviceId || this._captures.has(requirement.id)) continue;
+        if (requirement.id === this._deviceId) continue;
         deviceId = requirement.id;
-        deviceName = inventory.find((device) => device.id === requirement.id)?.name || "";
-      } else if (this._deviceId && this._deviceName && requirement.name === this._deviceName && this._captures.has(this._deviceId)) {
-        continue;
+        deviceName = inventory.find((device) => device.id === requirement.id)?.name || this._captures.get(deviceId)?.deviceName || "";
       } else {
         const matches = inventory.filter((device) => device.name === requirement.name);
+        if (matches.length > 1) {
+          unmet.push(`${requirement.name} channel ${requirement.channel} (name matches multiple devices)`);
+          continue;
+        }
         if (matches.length === 1) {
           deviceId = matches[0].id;
           deviceName = requirement.name;
-          if (deviceId === this._deviceId || this._captures.has(deviceId)) continue;
+          if (deviceId === this._deviceId) continue;
+        } else if (enumerated === null && this._deviceId && this._deviceName && requirement.name === this._deviceName && this._captures.has(this._deviceId)) {
+          continue;
         } else {
           const captured = [...this._captures.values()].filter((capture) => capture.deviceName === requirement.name);
-          if (matches.length > 1) {
-            unmet.push(`${requirement.name} channel ${requirement.channel} (name matches multiple devices)`);
-          } else if (captured.length === 1) {
+          if (captured.length === 1) {
             unmet.push(`${requirement.name} channel ${requirement.channel} (no deviceId available)`);
           } else {
             unmet.push(`${requirement.name} channel ${requirement.channel} (not found among input devices)`);
@@ -18069,6 +18243,7 @@ var AudioInputManager = class _AudioInputManager {
       }
     }
     for (const [deviceId, deviceName] of wanted) {
+      if (this._captures.has(deviceId)) continue;
       if (token !== this._syncToken) return unmet;
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -18099,8 +18274,8 @@ var AudioInputManager = class _AudioInputManager {
         const matches = inventory.filter((device) => device.name === requirement.name);
         if (matches.length === 1) {
           capture = this._captures.get(matches[0].id) ?? null;
-        } else {
-          capture = [...this._captures.values()].find((entry) => entry.deviceName === requirement.name) ?? null;
+        } else if (matches.length === 0 && enumerated === null && this._deviceId && this._deviceName === requirement.name) {
+          capture = this._captures.get(this._deviceId) ?? null;
         }
       }
       const shortfall = capture ? this._channelShortfall(capture, requirement) : null;
