@@ -11,8 +11,11 @@
 # starts the fixture server itself). An empty selection falls back to the
 # whole unit suite, so no test that exercises a changed path is dropped. With
 # NM_CHANGED_FILES unset the whole check runs exactly as before.
-# NM_SHARD_INDEX and NM_SHARD_COUNT split the selected unit tests across
-# bounded invocations; together the shards run every selected test.
+# NM_SHARD_INDEX and NM_SHARD_COUNT split the selection across bounded
+# invocations. Unit test files take whole files by index. Browser specs keep
+# their whole file list and take one Playwright shard, so a single long spec
+# case never blocks one invocation. Together the shards run every selected
+# test. The shard count lives in .nm-test-shards.
 set -eu
 
 if [ -z "${NM_CHANGED_FILES:-}" ]; then
@@ -45,59 +48,94 @@ if [ -s "$selected" ]; then
     had_selection=true
 fi
 
-# Shard the selected list when the test runner sets the shard variables.
-if [ -n "${NM_SHARD_COUNT:-}" ] && [ -n "${NM_SHARD_INDEX:-}" ]; then
+# Split the selection when the test runner sets the shard variables. Unit test
+# files take whole files by index. Browser specs shard by test through
+# Playwright. The catalog sweep is one long test, so each shard renders its own
+# slice of the catalog instead, and the slices together cover every effect.
+# The shard count also comes from .nm-test-shards, so an invocation that is
+# not told which shard it is still runs one bounded catalog slice.
+spec_list=$(grep -E '^test/browser/[^/]+\.spec\.js$' "$selected" || true)
+unit_list=$(grep -v -E '^test/browser/[^/]+\.spec\.js$' "$selected" || true)
+sweep_specs=$(printf '%s\n' "$spec_list" | grep -E '/full-catalog\.spec\.js$' || true)
+spec_list=$(printf '%s\n' "$spec_list" | grep -v -E '/full-catalog\.spec\.js$' || true)
+spec_shard=''
+catalog_start=''
+catalog_end=''
+shard_count=${NM_SHARD_COUNT:-}
+shard_index=${NM_SHARD_INDEX:-0}
+if [ -z "$shard_count" ] && [ -s .nm-test-shards ]; then
+    shard_count=$(sed -n '1p' .nm-test-shards | tr -cd '0-9')
+fi
+if [ -n "$shard_count" ] && [ -n "$shard_index" ]; then
     line=0
     filtered=$(mktemp)
     trap 'rm -f "$changed" "$selected" "$filtered"' EXIT
     while IFS= read -r t; do
-        if [ $(( line % NM_SHARD_COUNT )) -eq "$NM_SHARD_INDEX" ]; then
+        if [ -n "$t" ] && [ $(( line % shard_count )) -eq "$shard_index" ]; then
             printf '%s\n' "$t" >> "$filtered"
         fi
         line=$(( line + 1 ))
-    done < "$selected"
-    mv "$filtered" "$selected"
+    done <<EOF
+$unit_list
+EOF
+    unit_list=$(cat "$filtered")
+    spec_shard="--shard=$(( shard_index + 1 ))/$shard_count"
+fi
+if [ -n "$sweep_specs" ]; then
+    catalog_total=$(sed -n 's/.*"catalogEffects": *\([0-9][0-9]*\).*/\1/p' parity/coverage-matrix.json | head -1)
+    catalog_count=${shard_count:-1}
+    catalog_start=$(( shard_index * ((catalog_total + catalog_count - 1) / catalog_count) ))
+    catalog_end=$(( catalog_start + (catalog_total + catalog_count - 1) / catalog_count ))
+    if [ "$catalog_end" -gt "$catalog_total" ]; then
+        catalog_end=$catalog_total
+    fi
 fi
 
 npm run vendor:verify
-if [ -s "$selected" ]; then
-    # Browser specs need Playwright's runner; unit test files run under the
-    # Node test runner.
-    specs=$(grep -E '^test/browser/[^/]+\.spec\.js$' "$selected" || true)
-    units=$(grep -v -E '^test/browser/[^/]+\.spec\.js$' "$selected" || true)
-    if [ -n "$units" ]; then
-        node --test $units
-    fi
-    if [ -n "$specs" ]; then
-        # HOME can be a noexec tmpfs, where an installed browser fails to
-        # launch with EACCES. Probe candidate directories by executing a copy
-        # of /bin/true there and point Playwright at the first exec-mounted
-        # one; the default resolution stays in force when none qualifies.
-        probe_exec_root() {
-            d=$1
-            [ -d "$d" ] || return 1
-            cp /bin/true "$d/.nm-exec-probe" 2>/dev/null || return 1
-            "$d/.nm-exec-probe" 2>/dev/null || {
-                rm -f "$d/.nm-exec-probe"
-                return 1
-            }
+if [ -n "$unit_list" ]; then
+    node --test $unit_list
+fi
+if [ -n "$spec_list" ] || [ -n "$sweep_specs" ]; then
+    # HOME can be a noexec tmpfs, where an installed browser fails to
+    # launch with EACCES. Probe candidate directories by executing a copy
+    # of /bin/true there and point Playwright at the first exec-mounted
+    # one; the default resolution stays in force when none qualifies.
+    probe_exec_root() {
+        d=$1
+        [ -d "$d" ] || return 1
+        cp /bin/true "$d/.nm-exec-probe" 2>/dev/null || return 1
+        "$d/.nm-exec-probe" 2>/dev/null || {
             rm -f "$d/.nm-exec-probe"
+            return 1
         }
-        for candidate in "${TMPDIR:-/tmp}" /var/tmp; do
-            if probe_exec_root "$candidate"; then
-                PLAYWRIGHT_BROWSERS_PATH="$candidate/ms-playwright"
-                export PLAYWRIGHT_BROWSERS_PATH
-                break
-            fi
-        done
-        # A gate may run on a fresh container: install the browser before the
-        # first spec run; the install skips existing browsers. Run every
-        # project, so a spec's backend-specific legs each execute in the
-        # project whose launch options they need.
-        npx playwright install chromium
-        npx playwright test $specs
+        rm -f "$d/.nm-exec-probe"
+    }
+    for candidate in "${TMPDIR:-/tmp}" /var/tmp; do
+        if probe_exec_root "$candidate"; then
+            PLAYWRIGHT_BROWSERS_PATH="$candidate/ms-playwright"
+            export PLAYWRIGHT_BROWSERS_PATH
+            break
+        fi
+    done
+    # A gate may run on a fresh container: install the browser before the
+    # first spec run; the install skips existing browsers. Run every
+    # project, so a spec's backend-specific legs each execute in the
+    # project whose launch options they need.
+    npx playwright install chromium
+    if [ -n "$spec_list" ]; then
+        if [ -n "$spec_shard" ]; then
+            npx playwright test $spec_shard $spec_list
+        else
+            npx playwright test $spec_list
+        fi
     fi
-elif [ "$had_selection" = false ]; then
+    if [ -n "$sweep_specs" ]; then
+        echo "catalog slice $catalog_start-$catalog_end"
+        NM_CATALOG_BATCH_START="$catalog_start" NM_CATALOG_BATCH_END="$catalog_end" \
+            npx playwright test $sweep_specs
+    fi
+fi
+if [ "$had_selection" = false ]; then
     node --test test/*.test.js
 fi
 npm run build

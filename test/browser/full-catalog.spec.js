@@ -30,6 +30,10 @@ test.describe.serial('Task 9 full catalog sorted sweep', () => {
 
   test('all 210 effects compile and link; executable effects render finite pixels that match the independent reference and copy exactly', async ({ page }, testInfo) => {
     test.setTimeout(1_800_000)
+    // A sharded gate runs one catalog slice per invocation; the union of the
+    // slices covers the whole catalog and every per-effect assertion stays.
+    const batchStart = Number(process.env.NM_CATALOG_BATCH_START ?? 0)
+    const batchEnd = Number(process.env.NM_CATALOG_BATCH_END ?? 210)
     const report = {
       comparedCount: 0,
       compiledCount: 0,
@@ -41,11 +45,11 @@ test.describe.serial('Task 9 full catalog sorted sweep', () => {
       results: [],
     }
     const batchSize = 40
-    for (let start = 0; start < 210; start += batchSize) {
+    for (let start = batchStart; start < batchEnd; start += batchSize) {
       expect(await loadHarness(page)).toBe('object')
       const batch = await page.evaluate(
         ({ end, start }) => window.task9Harness.runFullCatalog({ end, start }),
-        { end: Math.min(210, start + batchSize), start },
+        { end: Math.min(batchEnd, start + batchSize), start },
       )
       report.effectCount = batch.effectCount
       report.effectNames = batch.effectNames
@@ -62,12 +66,28 @@ test.describe.serial('Task 9 full catalog sorted sweep', () => {
     await attachArtifacts(testInfo, report.results)
     expectCleanDiagnostics(report)
 
-    expect(report.effectCount).toBe(coverageMatrix.denominator.catalogEffects)
-    expect(report.compiledCount).toBe(coverageMatrix.denominator.catalogEffects)
-    expect(report.renderedCount).toBe(coverageMatrix.denominator.renderedAndCompared)
-    expect(report.comparedCount).toBe(coverageMatrix.denominator.renderedAndCompared)
+    // Each batch returns the whole sorted catalog, so the catalog checks hold in
+    // every invocation and the result checks cover this shard's catalog slice.
+    const catalogEffects = coverageMatrix.denominator.catalogEffects
+    const sliceEnd = Math.min(batchEnd, catalogEffects)
+    const sliceNames = report.effectNames.slice(batchStart, sliceEnd)
+    const sliceCompileOnly = coverageMatrix.denominator.compileOnly
+      .filter(({ id }) => sliceNames.includes(id))
+    expect(coverageMatrix.denominator.renderedAndCompared)
+      .toBe(catalogEffects - coverageMatrix.denominator.compileOnly.length)
+    expect(sliceNames.length).toBe(sliceEnd - batchStart)
+    expect(report.results.map(({ id }) => id).sort()).toEqual([...sliceNames].sort())
+    expect(report.compiledCount).toBe(sliceEnd - batchStart)
+    expect(report.renderedCount).toBe(sliceEnd - batchStart - sliceCompileOnly.length)
+    expect(report.comparedCount).toBe(sliceEnd - batchStart - sliceCompileOnly.length)
     expect(report.effectNames).toEqual([...report.effectNames].sort())
-    expect(new Set(report.effectNames).size).toBe(coverageMatrix.denominator.catalogEffects)
+    expect(new Set(report.effectNames).size).toBe(catalogEffects)
+    if (batchStart === 0 && sliceEnd === catalogEffects) {
+      // The unsliced run keeps the whole-catalog denominator checks.
+      expect(report.compiledCount).toBe(catalogEffects)
+      expect(report.renderedCount).toBe(coverageMatrix.denominator.renderedAndCompared)
+      expect(report.comparedCount).toBe(coverageMatrix.denominator.renderedAndCompared)
+    }
     for (const result of report.results) {
       expect(result.compiled, `${result.id}: compiled`).toBe(true)
       expect(result.linked, `${result.id}: linked`).toBe(true)
@@ -97,8 +117,6 @@ test.describe.serial('Task 9 full catalog sorted sweep', () => {
     )
     expect(mismatching.map(({ id }) => id)).toEqual([])
     const unrendered = report.results.filter(({ rendered }) => !rendered)
-    expect(unrendered.map(({ id }) => id)).toEqual(
-      coverageMatrix.denominator.compileOnly.map(({ id }) => id),
-    )
+    expect(unrendered.map(({ id }) => id)).toEqual(sliceCompileOnly.map(({ id }) => id))
   })
 })

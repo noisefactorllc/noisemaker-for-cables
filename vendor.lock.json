@@ -1270,9 +1270,9 @@
       "url": "https://shaders.noisedeck.app/1.5.57/effects/synth3d/shape3d.js"
     },
     {
-      "bytes": 1018394,
+      "bytes": 1018602,
       "path": "noisemaker-shaders-core.esm.js",
-      "sha256": "4803c09f32d589605a23a2fd35c713ac5e40168dedc73aa61bf89b6756de4d3d",
+      "sha256": "9940ef9b13b7aa2f1e6a021aece38e0741c02524cd1455e189954771bad90514",
       "url": "https://shaders.noisedeck.app/1.5.57/noisemaker-shaders-core.esm.js"
     }
   ],
@@ -1281,7 +1281,7 @@
     "toolSha256": "8380d69fcf0d5e8529c01cad2121980bdd2e1b79b1be1e1c02e266d7a0e8391a",
     "updates": {
       "path": "tools/lib/stable-core-updates.json",
-      "sha256": "34e95a98976c4e29c55754d1da4b886baa9f761834782aa46dc07055be308af7"
+      "sha256": "cd917a50b3ee5041fb8dcc2bd5c0dc03706190b2cc302dc6a3f9764e6f78a3c5"
     },
     "sources": {
       "base": {

@@ -636,3 +636,76 @@ test('WebGPU texture copies validate format, usage and volume depth', () => {
     console.warn = warn
   }
 })
+
+test('tag and category lookups reject identifiers that are not plain strings', () => {
+  assert.equal(core.getTagDefinition('color').id, 'color')
+  // Inherited prototype keys are not tag definitions.
+  for (const tagId of ['__proto__', 'constructor', 'toString', 5, null, {}, ['color']]) {
+    assert.equal(core.getTagDefinition(tagId), null, `tag ${String(tagId)}`)
+  }
+
+  assert.equal(core.getUniformCategory({ ui: { category: 'noise' } }), 'noise')
+  for (const category of ['', 5, null, {}, ['noise']]) {
+    assert.equal(core.getUniformCategory({ ui: { category } }), 'general', `category ${String(category)}`)
+  }
+  assert.equal(core.getUniformCategory(null), 'general')
+})
+
+function recordingRenderBackend(textures) {
+  const passes = []
+  const pipelines = []
+  const backend = Object.create(core.WebGPUBackend.prototype)
+  backend.textures = new Map(Object.entries(textures))
+  backend.context = null
+  backend.commandEncoder = {
+    beginRenderPass(descriptor) {
+      passes.push(descriptor)
+      return { setPipeline() {}, setBindGroup() {}, setViewport() {}, draw() {}, end() {} }
+    },
+  }
+  backend.resolveRenderPipeline = (program, options) => {
+    pipelines.push(options)
+    return { kind: 'render' }
+  }
+  backend.resolve3DRenderPipeline = (program, options) => {
+    pipelines.push(options)
+    return { kind: '3d' }
+  }
+  backend.createBindGroup = () => ({})
+  backend.getDepthTexture = () => ({ createView: () => ({}) })
+  backend.resolveMeshVertexCount = () => 3
+  return { backend, passes, pipelines }
+}
+
+test('WebGPU render passes normalize the target format and keep depth when not clearing', () => {
+  const { backend, passes, pipelines } = recordingRenderBackend({
+    color: { handle: {}, view: {}, width: 64, height: 32, format: 'rgba8' },
+    already: { handle: {}, view: {}, width: 16, height: 16, format: 'rgba16float' },
+    plain: { handle: {}, view: {}, width: 8, height: 8 },
+  })
+  const program = {}
+  const state = {}
+  backend.executeRenderPass({ id: 'p', outputs: { color: 'color' }, drawMode: 'triangle-list' }, program, state)
+  // The attachment format resolves through the same table as texture creation.
+  assert.equal(pipelines.at(-1).format, 'rgba8unorm')
+  // An already-resolved format passes through unchanged and stays valid.
+  backend.executeRenderPass({ id: 'p', outputs: { color: 'already' }, drawMode: 'triangle-list' }, program, state)
+  assert.equal(pipelines.at(-1).format, 'rgba16float')
+  assert.equal(backend.resolveFormat('rgba16float'), 'rgba16float')
+  // A texture without a format uses the default rather than an unresolved value.
+  backend.executeRenderPass({ id: 'p', outputs: { color: 'plain' }, drawMode: 'triangle-list' }, program, state)
+  assert.equal(pipelines.at(-1).format, 'rgba16float')
+  assert.equal(backend.resolveFormat(undefined), 'rgba8unorm')
+
+  backend.executeRenderPass(
+    { id: 'p', outputs: { color: 'color' }, drawMode: 'triangles', clear: false }, program, state)
+  const keptDepth = passes.at(-1)
+  assert.equal(keptDepth.colorAttachments[0].loadOp, 'load')
+  assert.equal(keptDepth.depthStencilAttachment.depthLoadOp, 'load')
+
+  // A pass without a clear flag clears its depth; clear set to false keeps it.
+  backend.executeRenderPass({ id: 'p', outputs: { color: 'color' }, drawMode: 'triangles' }, program, state)
+  const clearedDepth = passes.at(-1)
+  assert.equal(clearedDepth.colorAttachments[0].loadOp, 'load')
+  assert.equal(clearedDepth.depthStencilAttachment.depthLoadOp, 'clear')
+})

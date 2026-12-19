@@ -975,7 +975,7 @@ function isValidNamespace(namespaceId) {
   return _namespaces.has(namespaceId);
 }
 function getTagDefinition(tagId) {
-  return TAG_DEFINITIONS[tagId] || null;
+  return typeof tagId === "string" && Object.hasOwn(TAG_DEFINITIONS, tagId) ? TAG_DEFINITIONS[tagId] : null;
 }
 function getNamespaceDescription(namespaceId) {
   return _namespaces.get(namespaceId) ?? null;
@@ -6029,7 +6029,8 @@ var Effect = class {
 };
 var DEFAULT_CATEGORY = "general";
 function getUniformCategory(spec) {
-  return spec?.ui?.category || DEFAULT_CATEGORY;
+  const category = spec?.ui?.category;
+  return typeof category === "string" && category ? category : DEFAULT_CATEGORY;
 }
 function groupGlobalsByCategory(globals, options = {}) {
   const { includeHidden = false } = options;
@@ -12085,7 +12086,7 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
       loadOp: pass.clear ? "clear" : "load",
       storeOp: "store"
     };
-    const resolvedFormat = outputTex.gpuFormat || outputTex.format || program.outputFormat;
+    const resolvedFormat = outputTex.gpuFormat || this.resolveFormat(outputTex.format || program.outputFormat || "rgba16float");
     const is3DPass = pass.drawMode === "triangles";
     let pipeline;
     let renderPassDescriptor;
@@ -12096,7 +12097,7 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
         depthStencilAttachment: {
           view: depthTex.createView(),
           depthClearValue: 1,
-          depthLoadOp: "clear",
+          depthLoadOp: pass.clear !== false ? "clear" : "load",
           depthStoreOp: "store"
         }
       };
