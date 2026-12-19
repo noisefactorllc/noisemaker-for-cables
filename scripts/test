@@ -45,7 +45,7 @@ if [ -s "$selected" ]; then
     had_selection=true
 fi
 
-# Shard the selected list when the supervisor sets the shard variables.
+# Shard the selected list when the test runner sets the shard variables.
 if [ -n "${NM_SHARD_COUNT:-}" ] && [ -n "${NM_SHARD_INDEX:-}" ]; then
     line=0
     filtered=$(mktemp)
