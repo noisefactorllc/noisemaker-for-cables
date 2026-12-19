@@ -10878,7 +10878,22 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
       console.warn(`[copyTexture] Missing texture: src=${srcId} (${!!srcTex}), dst=${dstId} (${!!dstTex})`);
       return;
     }
-    if (srcTex.width !== dstTex.width || srcTex.height !== dstTex.height || srcTex.mipLevels > 1 || dstTex.mipLevels > 1) {
+    const srcFormat = srcTex.gpuFormat || this.resolveFormat(srcTex.format || "rgba16float");
+    const dstFormat = dstTex.gpuFormat || this.resolveFormat(dstTex.format || "rgba16float");
+    // Uploaded textures may only carry usage flags on the GPUTexture.
+    const srcUsage = srcTex.usage ?? srcTex.handle?.usage ?? 0;
+    const dstUsage = dstTex.usage ?? dstTex.handle?.usage ?? 0;
+    const hasUsageEnum = typeof GPUTextureUsage !== "undefined";
+    const missingCopySrc = hasUsageEnum && srcUsage !== 0 && (srcUsage & GPUTextureUsage.COPY_SRC) === 0;
+    const missingCopyDst = hasUsageEnum && dstUsage !== 0 && (dstUsage & GPUTextureUsage.COPY_DST) === 0;
+    const incompatible = srcFormat !== dstFormat || missingCopySrc || missingCopyDst;
+    if (srcTex.is3D || dstTex.is3D) {
+      // The resample pass only accepts 2D textures.
+      if (!srcTex.is3D || !dstTex.is3D || incompatible || srcTex.width !== dstTex.width || srcTex.height !== dstTex.height || srcTex.depth !== dstTex.depth || !Number.isInteger(srcTex.depth) || srcTex.depth <= 0) {
+        console.warn(`[copyTexture] Incompatible 3D texture copy: src=${srcId}, dst=${dstId}`);
+        return;
+      }
+    } else if (srcTex.width !== dstTex.width || srcTex.height !== dstTex.height || srcTex.mipLevels > 1 || dstTex.mipLevels > 1 || incompatible) {
       this.copyTextureScaled(srcId, dstId);
       return;
     }
@@ -10886,7 +10901,7 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
     commandEncoder.copyTextureToTexture(
       { texture: srcTex.handle },
       { texture: dstTex.handle },
-      [srcTex.width, srcTex.height, 1]
+      [srcTex.width, srcTex.height, srcTex.is3D ? srcTex.depth : 1]
     );
     this.device.queue.submit([commandEncoder.finish()]);
   }
@@ -12467,6 +12482,42 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
       }
     }
   }
+  _resolveComputeTargetTexture(pass, state) {
+    const candidateIds = [];
+    if (pass.outputs?.color) candidateIds.push(pass.outputs.color);
+    for (const id of Object.values(pass.outputs || {})) {
+      if (id && !candidateIds.includes(id)) candidateIds.push(id);
+    }
+    for (const id of Object.values(pass.storageTextures || {})) {
+      if (id && !candidateIds.includes(id)) candidateIds.push(id);
+    }
+    for (const textureId of candidateIds) {
+      if (textureId === "outputTex") {
+        const renderSurfaceName = state?.graph?.renderSurface;
+        const writeTexId = renderSurfaceName ? state?.writeSurfaces?.[renderSurfaceName] : null;
+        if (writeTexId) {
+          const texture = this.textures.get(writeTexId);
+          if (texture) return texture;
+        }
+      }
+      const directWriteTexId = state?.writeSurfaces?.[textureId];
+      if (directWriteTexId) {
+        const texture = this.textures.get(directWriteTexId);
+        if (texture) return texture;
+      }
+      const surfaceName = this.parseGlobalName(textureId);
+      if (surfaceName) {
+        const writeTexId = state?.writeSurfaces?.[surfaceName];
+        if (writeTexId) {
+          const texture = this.textures.get(writeTexId);
+          if (texture) return texture;
+        }
+      }
+      const texture = this.textures.get(textureId);
+      if (texture) return texture;
+    }
+    return null;
+  }
   resolveWorkgroups(pass, state) {
     if (pass.workgroups) {
       return pass.workgroups;
@@ -12477,13 +12528,13 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
         return [x, y, z];
       }
     }
-    const outputId = pass.outputs?.color || Object.values(pass.outputs || {})[0];
-    const output = outputId ? this.textures.get(outputId) : null;
-    if (output) {
+    // Try to get output dimensions from render outputs or storage textures
+    const output = this._resolveComputeTargetTexture(pass, state);
+    if (output && output.width && output.height) {
       return [
         Math.ceil(output.width / 8),
         Math.ceil(output.height / 8),
-        1
+        output.depth || 1
       ];
     }
     const width = state?.screenWidth;
@@ -13646,16 +13697,17 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
     if (!tex) {
       throw new Error(`Texture ${textureId} not found`);
     }
-    const { handle, width, height, gpuFormat } = tex;
+    const { handle, width, height } = tex;
+    const gpuFormat = this.resolveFormat(tex.gpuFormat || tex.format);
     let bytesPerPixel = 4;
-    if (gpuFormat === "rgba16float") {
-      bytesPerPixel = 8;
-    } else if (gpuFormat === "rgba32float") {
+    if (gpuFormat === "rgba32float") {
       bytesPerPixel = 16;
-    } else if (gpuFormat === "r32float") {
-      bytesPerPixel = 4;
-    } else if (gpuFormat === "r16float") {
+    } else if (gpuFormat === "rgba16float" || gpuFormat === "rg32float") {
+      bytesPerPixel = 8;
+    } else if (gpuFormat === "r16float" || gpuFormat === "rg8unorm") {
       bytesPerPixel = 2;
+    } else if (gpuFormat === "r8unorm") {
+      bytesPerPixel = 1;
     }
     const bytesPerRow = Math.ceil(width * bytesPerPixel / 256) * 256;
     const bufferSize = bytesPerRow * height;
@@ -13716,6 +13768,49 @@ var WebGPUBackend = class _WebGPUBackend extends Backend {
           data[dstPixel + 1] = v;
           data[dstPixel + 2] = v;
           data[dstPixel + 3] = 255;
+        }
+      }
+    } else if (gpuFormat === "rg16float" || gpuFormat === "rg32float") {
+      const isHalf = gpuFormat === "rg16float";
+      const srcData = isHalf ? new Uint16Array(mappedRange) : new Float32Array(mappedRange);
+      const elementsPerRow = bytesPerRow / srcData.BYTES_PER_ELEMENT;
+      for (let row = 0; row < height; row++) {
+        for (let col = 0; col < width; col++) {
+          const srcPixel = row * elementsPerRow + col * 2;
+          const dstPixel = (row * width + col) * 4;
+          for (let c = 0; c < 2; c++) {
+            const raw = srcData[srcPixel + c];
+            const value = isHalf ? float16ToFloat32(raw) : raw;
+            data[dstPixel + c] = Math.max(0, Math.min(255, Math.round(value * 255)));
+          }
+          data[dstPixel + 2] = 0;
+          data[dstPixel + 3] = 255;
+        }
+      }
+    } else if (gpuFormat === "r8unorm" || gpuFormat === "rg8unorm") {
+      const srcData = new Uint8Array(mappedRange);
+      const singleChannel = gpuFormat === "r8unorm";
+      for (let row = 0; row < height; row++) {
+        for (let col = 0; col < width; col++) {
+          const srcPixel = row * bytesPerRow + col * bytesPerPixel;
+          const dstPixel = (row * width + col) * 4;
+          const red = srcData[srcPixel];
+          data[dstPixel] = red;
+          data[dstPixel + 1] = singleChannel ? red : srcData[srcPixel + 1];
+          data[dstPixel + 2] = singleChannel ? red : 0;
+          data[dstPixel + 3] = 255;
+        }
+      }
+    } else if (gpuFormat === "bgra8unorm") {
+      const srcData = new Uint8Array(mappedRange);
+      for (let row = 0; row < height; row++) {
+        for (let col = 0; col < width; col++) {
+          const srcPixel = row * bytesPerRow + col * 4;
+          const dstPixel = (row * width + col) * 4;
+          data[dstPixel] = srcData[srcPixel + 2];
+          data[dstPixel + 1] = srcData[srcPixel + 1];
+          data[dstPixel + 2] = srcData[srcPixel];
+          data[dstPixel + 3] = srcData[srcPixel + 3];
         }
       }
     } else {

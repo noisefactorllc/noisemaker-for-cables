@@ -514,3 +514,125 @@ test('byte uniform layouts pack typed scalar and matrix values on WebGL2', () =>
     assert.equal(view.getFloat32(at, true), basis[i], `basis component ${i}`)
   }
 })
+
+test('WebGPU compute dispatch resolves its target from outputs and storage textures', () => {
+  const gpu = Object.create(core.WebGPUBackend.prototype)
+  gpu.textures = new Map([
+    ['node_0_work', { width: 64, height: 32 }],
+    ['node_0_volume', { width: 16, height: 8, depth: 4 }],
+    ['node_1_out', { width: 8, height: 4 }],
+  ])
+  const state = { screenWidth: 128, screenHeight: 96 }
+  // A pass with no render outputs dispatches from its storage texture target.
+  assert.deepEqual(gpu.resolveWorkgroups({ storageTextures: { outputBuffer: 'node_0_work' } }, state), [8, 4, 1])
+  // A volume target keeps its depth in the dispatch.
+  assert.deepEqual(gpu.resolveWorkgroups({ storageTextures: { outputBuffer: 'node_0_volume' } }, state), [2, 1, 4])
+  // The output surface resolves through the write-surface table before the id.
+  assert.deepEqual(gpu.resolveWorkgroups(
+    { outputs: { color: 'outputTex' } },
+    { ...state, graph: { renderSurface: 'o0' }, writeSurfaces: { o0: 'node_1_out' } },
+  ), [1, 1, 1])
+  // A global surface reference resolves by its surface name.
+  assert.deepEqual(gpu.resolveWorkgroups(
+    { outputs: { color: 'global_o1' } },
+    { ...state, writeSurfaces: { o1: 'node_1_out' } },
+  ), [1, 1, 1])
+  // Without any target the screen size still decides.
+  assert.deepEqual(gpu.resolveWorkgroups({}, state), [16, 12, 1])
+})
+
+function webgpuReadback(format, width, height, fill) {
+  const bytesPerPixel = { rgba8unorm: 4, bgra8unorm: 4, rg8unorm: 2, r8unorm: 1 }[format]
+  const bytesPerRow = Math.ceil(width * bytesPerPixel / 256) * 256
+  const buffer = new ArrayBuffer(bytesPerRow * height)
+  fill(new Uint8Array(buffer), bytesPerRow)
+  globalThis.GPUBufferUsage ||= { COPY_DST: 8, MAP_READ: 1 }
+  globalThis.GPUMapMode ||= { READ: 1 }
+  const backend = Object.create(core.WebGPUBackend.prototype)
+  backend.textures = new Map([['tex', { handle: {}, width, height, format }]])
+  backend.device = {
+    createBuffer: () => ({
+      mapAsync: async () => {},
+      getMappedRange: () => buffer,
+      unmap() {},
+      destroy() {},
+    }),
+    createCommandEncoder: () => ({ copyTextureToBuffer() {}, finish: () => ({}) }),
+  }
+  backend.queue = { submit() {} }
+  return backend.readPixels('tex')
+}
+
+test('WebGPU readback decodes row-padded channel formats', async () => {
+  // Two rows of two pixels: the second row starts at the 256-byte aligned
+  // stride, not immediately after the first row.
+  const rows = await webgpuReadback('rg8unorm', 2, 2, (bytes, stride) => {
+    bytes.set([10, 20, 30, 40], 0)
+    bytes.set([50, 60, 70, 80], stride)
+  })
+  assert.equal(rows.width, 2)
+  assert.equal(rows.height, 2)
+  assert.deepEqual([...rows.data], [10, 20, 0, 255, 30, 40, 0, 255, 50, 60, 0, 255, 70, 80, 0, 255])
+
+  const single = await webgpuReadback('r8unorm', 2, 1, (bytes) => bytes.set([90, 120], 0))
+  assert.deepEqual([...single.data], [90, 90, 90, 255, 120, 120, 120, 255])
+
+  const bgra = await webgpuReadback('bgra8unorm', 2, 1, (bytes) => bytes.set([1, 2, 3, 4, 5, 6, 7, 8], 0))
+  assert.deepEqual([...bgra.data], [3, 2, 1, 4, 7, 6, 5, 8])
+})
+
+test('WebGPU texture copies validate format, usage and volume depth', () => {
+  Object.assign(globalThis.GPUTextureUsage ||= {}, { COPY_SRC: 1, COPY_DST: 2 })
+  const scaled = []
+  const copies = []
+  const warnings = []
+  const warn = console.warn
+  console.warn = (message) => warnings.push(message)
+  try {
+    const backend = Object.create(core.WebGPUBackend.prototype)
+    backend.copyTextureScaled = (src, dst) => scaled.push([src, dst])
+    backend.device = {
+      createCommandEncoder: () => ({
+        copyTextureToTexture: (_src, _dst, size) => copies.push(size),
+        finish: () => ({}),
+      }),
+      queue: { submit() {} },
+    }
+    const texture = (extra) => ({ handle: {}, width: 4, height: 4, format: 'rgba16f', ...extra })
+    backend.textures = new Map([
+      ['src', texture({ usage: 1 })],
+      ['dst', texture({ usage: 2 })],
+      ['mip', texture({ usage: 2, mipLevels: 2 })],
+      ['other', texture({ usage: 2, format: 'rgba32f' })],
+      ['noSrc', texture({ usage: 2 })],
+      ['volSrc', texture({ usage: 1, is3D: true, depth: 3 })],
+      ['volDst', texture({ usage: 2, is3D: true, depth: 3 })],
+      ['volShort', texture({ usage: 2, is3D: true, depth: 2 })],
+    ])
+
+    backend.copyTexture('src', 'dst')
+    assert.deepEqual(copies, [[4, 4, 1]])
+    assert.deepEqual(scaled, [])
+
+    // A mipmapped destination still resamples at matching dimensions.
+    backend.copyTexture('src', 'mip')
+    // A format change cannot use copyTextureToTexture.
+    backend.copyTexture('src', 'other')
+    // A destination without COPY_DST cannot receive a direct copy.
+    backend.copyTexture('noSrc', 'dst')
+    assert.deepEqual(scaled, [['src', 'mip'], ['src', 'other'], ['noSrc', 'dst']])
+
+    // A volume copy keeps its depth.
+    backend.copyTexture('volSrc', 'volDst')
+    assert.deepEqual(copies.at(-1), [4, 4, 3])
+
+    // Volume depth must match and be a positive integer.
+    backend.copyTexture('volSrc', 'volShort')
+    assert.equal(scaled.length, 3)
+    assert.equal(copies.length, 2)
+    assert.equal(warnings.length, 1)
+    assert.match(warnings[0], /Incompatible 3D texture copy/)
+  } finally {
+    console.warn = warn
+  }
+})
