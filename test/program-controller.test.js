@@ -694,6 +694,34 @@ test('configure coalesces DSL and size into one generation and clamps manual/can
   assert.deepEqual(canvas.activeSize, { height: 192, width: 192 })
 })
 
+test('program changes sync time only after a successful frame including a real zero', async () => {
+  const harness = createHarness()
+  await harness.controller.setProgram('first')
+  await harness.controller.setProgram('second')
+  assert.ok(!harness.events.some(event => event.startsWith('gpu:sync-time:')))
+  for (const time of [0, 0.25]) {
+    assert.equal((await harness.controller.render(time)).rendered, true)
+    await harness.controller.setProgram('after ' + time)
+    assert.equal(harness.pipelines.at(-1).syncedTime, time)
+  }
+  await harness.controller.dispose()
+})
+
+test('storage-only passes respect draw buffer and color attachment limits before compilation', async () => {
+  for (const capability of ['maxDrawBuffers', 'maxColorAttachments']) {
+    const dsl = 'storage ' + capability
+    const harness = createHarness({
+      capabilityInspector: () => completeCapabilityReport({ limits: { [capability]: 2 } }),
+      graphOptionsByDsl: new Map([[dsl, { pass: { storageTextures: { a: 'x', b: 'y', c: 'z' } } }]]),
+    })
+    const state = await harness.controller.setProgram(dsl)
+    assert.equal(state.ready, false)
+    assert.equal(state.error.capability, capability)
+    assert.equal(state.error.required, 3)
+    assert.ok(!harness.events.some(event => event.startsWith('gpu:shader-compile:')))
+  }
+})
+
 test('render jobs serialize normalized times, clear stale presentation, and publish after copying', async () => {
   const harness = createHarness()
   await harness.controller.setProgram('render dsl')

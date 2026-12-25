@@ -1126,6 +1126,31 @@ test('output resize retains a failed replacement cleanup for a later successful 
   assert.equal(attempts.get(replacement), 1)
 })
 
+test('output copier reuses checked attachments until a handle changes and retries incomplete attachments', () => {
+  const { calls, gl } = createTrackingGL({ framebufferStatuses: [0x8cd6] })
+  const copier = createOutputCopier({
+    createTexture: ({ width }) => ({ tex: 'destination-' + width }),
+    destroyTexture() {},
+    gl,
+  })
+  const source = { format: 'rgba16f', handle: 'first', height: 9, width: 17 }
+  copier.resize(17, 9)
+  assert.throws(() => copier.copy(source), { code: 'ERR_OUTPUT_DESTINATION_FRAMEBUFFER_INCOMPLETE' })
+  copier.copy(source)
+  copier.copy(source)
+  source.handle = 'second'
+  copier.copy(source)
+  copier.resize(18, 9)
+  copier.copy({ ...source, width: 18, handle: 'resized' })
+  const attachments = calls.filter(([op]) => op === 'framebufferTexture2D')
+  assert.deepEqual(attachments.map(call => call[4]), [
+    'destination-17', 'destination-17', 'first', 'second', 'destination-18', 'resized',
+  ])
+  assert.equal(calls.filter(([op]) => op === 'checkFramebufferStatus').length, attachments.length)
+  assert.equal(calls.filter(([op]) => op === 'blitFramebuffer').length, 4)
+  copier.dispose()
+})
+
 test('output copier blits exact matching RGBA16F texels between private FBOs', () => {
   const { calls, gl } = createTrackingGL()
   const output = { tex: 'cgl-output' }
@@ -1442,6 +1467,40 @@ test('production fallback disposal retries a failed program delete without repea
   assert.equal(calls.filter((call) => call[0] === 'deleteProgram').length, 2)
   assert.equal(outputDestroyCalls.length, 1)
 })
+
+for (const method of ['createShader', 'createProgram', 'getUniformLocation', 'createVertexArray']) {
+  test(`output fallback refuses null ${method} and retries without a partial program`, () => {
+    const { calls, gl } = createFallbackGL()
+    const copier = createOutputCopier({
+      createTexture: () => ({ tex: 'cgl-output' }),
+      destroyTexture() {},
+      gl,
+    })
+    copier.resize(12, 7)
+    const source = { format: 'rgba8', handle: 'source', height: 7, width: 12 }
+    const original = gl[method]
+    gl[method] = () => null
+    assert.throws(() => copier.copy(source), OutputCopyError)
+    assert.ok(!calls.some(([op]) => op === 'drawArrays'))
+    assert.equal(calls.filter(([op]) => op === 'deleteProgram').length,
+      method === 'getUniformLocation' || method === 'createVertexArray' ? 1 : 0)
+    gl[method] = original
+    copier.copy(source)
+    assert.equal(calls.filter(([op]) => op === 'drawArrays').length, 1)
+    copier.dispose()
+  })
+}
+
+for (const method of ['createBuffer', 'createVertexArray']) {
+  test(`fullscreen VAO refuses null ${method} before binding an invalid handle`, () => {
+    const { calls, deletedBuffers, gl } = createTrackingGL()
+    const backend = new CablesWebGL2Backend({ gl }, {})
+    gl[method] = () => null
+    assert.throws(() => backend.createFullscreenVAO(), /fullscreen/i)
+    assert.equal(deletedBuffers.length, method === 'createVertexArray' ? 1 : 0)
+    assert.ok(!calls.some(([op]) => op === 'bindVertexArray'))
+  })
+}
 
 test('production fallback deletes partial program when createVertexArray throws and retries cleanly', () => {
   const { calls, gl } = createFallbackGL()

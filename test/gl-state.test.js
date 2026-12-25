@@ -131,6 +131,18 @@ test('captureGLState and restoreGLState preserve complete shared WebGL2 state', 
   assert.equal(gl.getParameter(gl.ACTIVE_TEXTURE), gl.TEXTURE0 + 1)
 })
 
+test('default framebuffer restores only its first draw buffer even with stale extra slots', () => {
+  const gl = createFakeWebGL2({ maxTextureUnits: 2 })
+  for (const buffer of [gl.BACK, gl.NONE]) {
+    gl.drawBuffers([buffer, gl.COLOR_ATTACHMENT1])
+    const snapshot = captureGLState(gl)
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, 'guest')
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1])
+    restoreGLState(gl, snapshot)
+    assert.deepEqual(gl.inspect().drawBuffers, [buffer])
+  }
+})
+
 test('draw-buffer capture trims trailing NONE slots and restore replays the authored list', () => {
   const gl = createFakeWebGL2({ maxTextureUnits: 2 })
 
@@ -144,6 +156,7 @@ test('draw-buffer capture trims trailing NONE slots and restore replays the auth
   const neutral = captureGLState(gl, {})
   assert.deepEqual(neutral.drawBuffers, [gl.BACK])
 
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, 'host')
   // A single-attachment host framebuffer: the trailing NONE slot is trimmed
   // from the snapshot instead of being replayed as an authored draw buffer.
   gl.drawBuffers([gl.COLOR_ATTACHMENT0])

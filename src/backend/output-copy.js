@@ -52,6 +52,7 @@ function assertSize(width, height) {
 
 function compileShader(gl, type, source) {
   const shader = gl.createShader(type)
+  if (!shader) throw new OutputCopyError('ERR_OUTPUT_COPY_SHADER_CREATE', 'Unable to create output copy shader')
   try {
     gl.shaderSource(shader, source)
     gl.compileShader(shader)
@@ -91,6 +92,9 @@ function createTexelFetchFallback(gl) {
       vertex = compileShader(gl, gl.VERTEX_SHADER, TEXEL_FETCH_VERTEX_SHADER)
       fragment = compileShader(gl, gl.FRAGMENT_SHADER, TEXEL_FETCH_FRAGMENT_SHADER)
       nextProgram = gl.createProgram()
+      if (!nextProgram) {
+        throw new OutputCopyError('ERR_OUTPUT_COPY_PROGRAM_CREATE', 'Unable to create output copy program')
+      }
       gl.attachShader(nextProgram, vertex)
       gl.attachShader(nextProgram, fragment)
       gl.linkProgram(nextProgram)
@@ -102,7 +106,13 @@ function createTexelFetchFallback(gl) {
         )
       }
       const nextLocation = gl.getUniformLocation(nextProgram, 'u_source')
+      if (nextLocation == null) {
+        throw new OutputCopyError('ERR_OUTPUT_COPY_UNIFORM_LOCATION', 'Output copy uniform u_source is unavailable')
+      }
       nextVao = gl.createVertexArray()
+      if (!nextVao) {
+        throw new OutputCopyError('ERR_OUTPUT_COPY_VAO_CREATE', 'Unable to create output copy vertex array')
+      }
       program = nextProgram
       sourceLocation = nextLocation
       vao = nextVao
@@ -203,6 +213,8 @@ export function createOutputCopier({
   let outputHeight = 0
   let readFramebuffer = null
   let drawFramebuffer = null
+  let attachedDestination = null
+  let attachedSource = null
   let fallback = null
   const retiredTextures = new Set()
   let disposalStarted = false
@@ -245,6 +257,8 @@ export function createOutputCopier({
   const attachDestination = () => {
     const fbo = ensureDrawFramebuffer()
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fbo)
+    if (attachedDestination === outputTexture.tex) return
+    attachedDestination = null
     gl.framebufferTexture2D(
       gl.DRAW_FRAMEBUFFER,
       gl.COLOR_ATTACHMENT0,
@@ -260,6 +274,7 @@ export function createOutputCopier({
         { role: 'destination', status },
       )
     }
+    attachedDestination = outputTexture.tex
   }
 
   const prepareReadFramebuffer = (source) => {
@@ -269,6 +284,8 @@ export function createOutputCopier({
       readFramebuffer = created
     }
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, readFramebuffer)
+    if (attachedSource === source.handle) return true
+    attachedSource = null
     gl.framebufferTexture2D(
       gl.READ_FRAMEBUFFER,
       gl.COLOR_ATTACHMENT0,
@@ -276,7 +293,9 @@ export function createOutputCopier({
       source.handle,
       0,
     )
-    return gl.checkFramebufferStatus(gl.READ_FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE
+    if (gl.checkFramebufferStatus(gl.READ_FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return false
+    attachedSource = source.handle
+    return true
   }
 
   const tryBlit = (source) => {
@@ -350,6 +369,8 @@ export function createOutputCopier({
           throw retirementError
         }
       }
+      attachedDestination = null
+      attachedSource = null
       outputTexture = replacement
       outputWidth = width
       outputHeight = height
@@ -427,11 +448,11 @@ export function createOutputCopier({
       }
       if (readFramebuffer) {
         const resource = readFramebuffer
-        attempt(() => gl.deleteFramebuffer(resource), () => { readFramebuffer = null })
+        attempt(() => gl.deleteFramebuffer(resource), () => { readFramebuffer = null; attachedSource = null })
       }
       if (drawFramebuffer) {
         const resource = drawFramebuffer
-        attempt(() => gl.deleteFramebuffer(resource), () => { drawFramebuffer = null })
+        attempt(() => gl.deleteFramebuffer(resource), () => { drawFramebuffer = null; attachedDestination = null })
       }
       for (const resource of [...retiredTextures]) {
         attempt(() => destroyTexture(resource), () => { retiredTextures.delete(resource) })

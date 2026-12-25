@@ -195,7 +195,11 @@ function graphCapabilityRequirements(graph) {
   let maxTextureUnits = 1
   let maxUniformBlockBytes = 0
   let needsFloatBlend = false
-  for (const pass of graph?.passes ?? []) {
+  for (const authored of graph?.passes ?? []) {
+    // WebGL2 renders storage textures as color outputs alongside explicit outputs.
+    const pass = authored?.storageTextures
+      ? { ...authored, outputs: { ...authored.storageTextures, ...authored.outputs } }
+      : authored
     const outputCount = Object.keys(pass?.outputs ?? {}).length
     const declaredDrawBuffers = Number(pass?.drawBuffers)
     maxDrawBuffers = Math.max(
@@ -615,7 +619,7 @@ export function createProgramController({
   let disposalPromise = null
   let gpuTail = Promise.resolve()
   let lastGoodDsl = null
-  let lastNormalizedTime = 0
+  let lastNormalizedTime = null
   let outputCopier = null
   let recoveryRequired = false
   let renderTail = Promise.resolve()
@@ -884,7 +888,7 @@ export function createProgramController({
           pipeline: candidate.pipeline,
           texture: currentInputTexture,
         })
-        const cameraRefusal = commitProgramCameraForCandidate(candidate, lastNormalizedTime)
+        const cameraRefusal = commitProgramCameraForCandidate(candidate, lastNormalizedTime ?? 0)
         if (!cameraRefusal && candidate.pipeline.viewContext && !candidate.pipeline.viewContext.held) {
           candidate.pipeline.viewContext.latch?.(
             candidate.size.width,
@@ -893,7 +897,7 @@ export function createProgramController({
           )
           candidate.pipeline.writeViewGlobals?.()
         }
-        candidate.pipeline.syncTime(lastNormalizedTime)
+        if (lastNormalizedTime !== null) candidate.pipeline.syncTime(lastNormalizedTime)
       },
       () => isCurrentCandidate(candidate),
     )
