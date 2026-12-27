@@ -1,0 +1,111 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+globalThis.HTMLElement ||= class {}
+globalThis.customElements ||= { define() {}, get() {}, whenDefined: () => Promise.resolve() }
+globalThis.window ||= globalThis
+globalThis.document ||= {
+  body: { appendChild() {} },
+  createElement: () => ({ appendChild() {}, getContext: () => null, style: {} }),
+  createElementNS: () => ({ style: {} }),
+  head: { appendChild() {} },
+}
+
+const { compileProgram } = await import('../src/runtime/engine.js')
+
+// The export kit ships these graphs through the same compiler this drives: a
+// labelled emitter keeps its own seed and state-size scope, an unlabelled one
+// derives both from its node id. Assert the compiled numbers, not just names.
+const graph = (emitArgs) => `search synth, points, render
+seed 7
+noise().pointsEmit(${emitArgs}).life().pointsRender().write(o0)
+render(o0)`
+
+const labelled = await compileProgram(graph('_id: "emit"'))
+const unlabelled = await compileProgram(graph(''))
+
+const passesOf = (compiled, effectKey) => compiled.passes.filter((p) => p.effectKey === effectKey)
+const seedsOf = (compiled, effectKey) => passesOf(compiled, effectKey).map((p) => p.uniforms.seed)
+const matrixSeedsOf = (compiled, effectKey) => passesOf(compiled, effectKey).map((p) => p.uniforms.matrixSeed)
+
+test('labelled emitter keeps a distinct seed from the unlabelled graph', () => {
+  assert.equal(labelled.passes.length, unlabelled.passes.length)
+  assert.deepEqual(
+    labelled.passes.map((p) => p.effectKey),
+    unlabelled.passes.map((p) => p.effectKey),
+  )
+  assert.deepEqual(labelled.passes.map((p) => p.id), unlabelled.passes.map((p) => p.id))
+
+  assert.equal(passesOf(labelled, 'render.pointsEmit').length, 2)
+  assert.deepEqual(seedsOf(labelled, 'render.pointsEmit'), [39, 39])
+  assert.deepEqual(seedsOf(unlabelled, 'render.pointsEmit'), [93, 93])
+
+  // Every downstream pass reads the emitter's seed, so the label propagates.
+  assert.deepEqual(seedsOf(labelled, 'points.life'), [39, 39, 39, 39])
+  assert.deepEqual(seedsOf(unlabelled, 'points.life'), [93, 93, 93, 93])
+  assert.deepEqual(seedsOf(labelled, 'render.pointsRender'), [39, 39, 39, 39, 39, 39])
+  assert.deepEqual(seedsOf(unlabelled, 'render.pointsRender'), [93, 93, 93, 93, 93, 93])
+
+  // The upstream generator is untouched by the emitter label.
+  assert.deepEqual(seedsOf(labelled, 'synth.noise'), [8])
+  assert.deepEqual(seedsOf(unlabelled, 'synth.noise'), [8])
+})
+
+test('life and pointsRender carry matrixSeed 210 in both graphs', () => {
+  assert.deepEqual(matrixSeedsOf(labelled, 'points.life'), [210, 210, 210, 210])
+  assert.deepEqual(matrixSeedsOf(unlabelled, 'points.life'), [210, 210, 210, 210])
+  assert.deepEqual(matrixSeedsOf(labelled, 'render.pointsRender'), [210, 210, 210, 210, 210, 210])
+  assert.deepEqual(matrixSeedsOf(unlabelled, 'render.pointsRender'), [210, 210, 210, 210, 210, 210])
+
+  // matrixSeed is inherited from the seed pass, not hardcoded to its default 42.
+  assert.deepEqual(matrixSeedsOf(labelled, 'render.pointsEmit'), [undefined, undefined])
+  assert.equal(matrixSeedsOf(labelled, 'points.life')[0] % 210, 0)
+})
+
+test('labelled emit scopes stateSize to its label instead of the node id', () => {
+  const scopedKeys = (compiled) => compiled.passes
+    .flatMap((p) => Object.keys(p.uniforms))
+    .filter((key) => key.startsWith('stateSize_'))
+
+  assert.deepEqual(
+    [...new Set(scopedKeys(labelled))],
+    ['stateSize_id_emit@render.pointsEmit'],
+  )
+  assert.deepEqual([...new Set(scopedKeys(unlabelled))], ['stateSize_node_1'])
+
+  for (const pass of passesOf(labelled, 'render.pointsEmit')) {
+    assert.equal(pass.uniforms['stateSize_id_emit@render.pointsEmit'], 256)
+    assert.equal(pass.uniforms.stateSize, 256)
+  }
+})
+
+test('seed is the only parameter the emitter label changes', () => {
+  const stash = (compiled) => compiled.passes.map((pass) => {
+    const rest = { ...pass.uniforms }
+    delete rest.seed
+    for (const key of Object.keys(rest)) {
+      if (key.startsWith('stateSize_')) delete rest[key]
+    }
+    return rest
+  })
+
+  assert.deepEqual(stash(labelled), stash(unlabelled))
+
+  // Spot-check the concrete life and pointsRender parameters.
+  const life = passesOf(labelled, 'points.life')[0].uniforms
+  assert.equal(life.typeCount, 6)
+  assert.equal(life.attractionScale, 1)
+  assert.equal(life.repulsionScale, 1)
+  assert.equal(life.minRadius, 0.01)
+  assert.equal(life.maxRadius, 0.08)
+  assert.equal(life.maxSpeed, 0.003)
+  assert.equal(life.friction, 0.1)
+  assert.equal(life.boundaryMode, 0)
+  assert.equal(life.symmetricForces, false)
+
+  const render = passesOf(labelled, 'render.pointsRender')[0].uniforms
+  assert.equal(render.density, 50)
+  assert.equal(render.intensity, 75)
+  assert.equal(render.zoom, 0.8)
+  assert.deepEqual(render.rotation, [17.1887, 0, 0])
+})
