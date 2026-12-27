@@ -61,3 +61,72 @@ test('volume to solid transition compiles the solid without volume inputs and bl
     true,
   )
 })
+
+const VOLUME_INLINE = 'noise3d(volumeSize: x16).solid(color: #00ff00).render3d().write(o0)'
+const SOLID_CONTROL = 'solid(color: #ff0000).render3d().write(o0)'
+
+async function compiled(body) {
+  return compileProgram(['search synth, synth3d, render', body, 'render(o0)'].join('\n'))
+}
+
+const render3dOf = (graph) => {
+  const pass = graph.passes.find((entry) => entry.effectKey === 'render.render3d')
+  assert.ok(pass, 'render3d pass must be emitted')
+  return pass
+}
+
+test('inline solid after a 3D noise discards the volume, so render3d falls back to inputTex3d', async () => {
+  const graph = await compiled(VOLUME_INLINE)
+  const volumePass = graph.passes[0]
+  const solidPass = graph.passes[1]
+  const renderPass = render3dOf(graph)
+
+  assert.deepEqual(
+    graph.passes.map((pass) => pass.effectKey || pass.type),
+    ['synth3d.noise3d', 'synth.solid', 'render.render3d', 'render'],
+  )
+  assert.equal(volumePass.outputs.color, 'node_0_volumeCache')
+  assert.equal(solidPass.outputs.color, 'node_1_out')
+
+  // Live emitted inputs: render3d must read the pinned engine fallback, not the volume texture.
+  assert.deepEqual(renderPass.inputs, { volumeCache: 'inputTex3d' })
+  assert.notEqual(renderPass.inputs.volumeCache, volumePass.outputs.color)
+  assert.equal(renderPass.uniforms.volumeSize, 64)
+  assert.notEqual(renderPass.uniforms.volumeSize, 16)
+
+  // The solid starts a new image: render3d resolves 64, not the volume's scoped 16, and no
+  // inherited volume key reaches a live viewport.
+  assert.equal(volumePass.uniforms.volumeSize_chain_0, 16)
+  assert.equal(volumePass.viewport.width.param, 'volumeSize')
+  assert.equal(renderPass.uniforms.volumeSize, 64)
+  for (const pass of [solidPass, renderPass]) {
+    assert.equal(pass.viewport, undefined, `${pass.id} must not size from the volume`)
+  }
+
+  // Only the solid feeds the output; the volume is reachable from no consumer.
+  const blit = graph.passes.find((pass) => pass.outputs?.color === 'global_o0')
+  assert.equal(blit.inputs.src, 'node_2_out')
+  for (const pass of graph.passes) {
+    if (pass === volumePass) continue
+    assert.equal(
+      Object.values(pass.inputs || {}).includes('node_0_volumeCache'),
+      false,
+      `${pass.effectKey || pass.type} must not read the stale volume`,
+    )
+  }
+
+  // Identical render3d inputs to a program that never had a volume.
+  const control = await compiled(SOLID_CONTROL)
+  assert.deepEqual(renderPass.inputs, render3dOf(control).inputs)
+  assert.equal(render3dOf(control).uniforms.volumeSize, 64)
+})
+
+test('noise3d rendered directly still consumes its volume', async () => {
+  const graph = await compiled('noise3d(volumeSize: x16).render3d().write(o0)')
+  const renderPass = render3dOf(graph)
+  const volumePass = graph.passes[0]
+
+  assert.equal(volumePass.outputs.color, 'node_0_volumeCache')
+  assert.deepEqual(renderPass.inputs, { volumeCache: 'node_0_volumeCache' })
+  assert.equal(renderPass.uniforms.volumeSize, 16)
+})
