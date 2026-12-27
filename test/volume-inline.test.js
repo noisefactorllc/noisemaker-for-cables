@@ -121,6 +121,73 @@ test('inline solid after a 3D noise discards the volume, so render3d falls back 
   assert.equal(render3dOf(control).uniforms.volumeSize, 64)
 })
 
+const SKIPPED_VOLUME = 'seed 7\nnoise().noise3d(volumeSize: x16, _skip: true).write(o0)'
+const SKIPPED_CONTROL = 'seed 7\nnoise().write(o0)'
+
+// A `_skip: true` volume generator emits no pass at all, so it must pass the
+// live source image straight through instead of pinning the engine fallback.
+const pipelineShape = (graph) => graph.passes.map((pass) => ({
+  effectKey: pass.effectKey || pass.type,
+  inputs: Object.fromEntries(Object.entries(pass.inputs || {}).map(([slot, value]) => [
+    slot,
+    String(value).replace(/^node_\d+_/, 'node_N_'),
+  ])),
+  outputs: Object.fromEntries(Object.entries(pass.outputs || {}).map(([slot, value]) => [
+    slot,
+    String(value).replace(/^node_\d+_/, 'node_N_'),
+  ])),
+  uniforms: pass.uniforms,
+  viewport: pass.viewport,
+}))
+
+test('a skipped volume generator leaves the source image live for the output blit', async () => {
+  const graph = await compiled(SKIPPED_VOLUME)
+  const control = await compiled(SKIPPED_CONTROL)
+
+  // The skipped generator contributes no pass of its own.
+  assert.deepEqual(
+    graph.passes.map((pass) => pass.effectKey || pass.type),
+    ['synth.noise', 'render'],
+  )
+  assert.equal(
+    graph.passes.some((pass) => pass.effectKey === 'synth3d.noise3d'),
+    false,
+    'the skipped volume generator must not emit a pass',
+  )
+
+  const source = graph.passes[0]
+  const blit = graph.passes.find((pass) => pass.outputs?.color === 'global_o0')
+  assert.equal(source.effectKey, 'synth.noise')
+  assert.ok(blit, 'the output blit must still be emitted')
+
+  // The original noise seed survives the skipped step and is the blit producer.
+  assert.equal(source.uniforms.seed, 8)
+  assert.notEqual(source.uniforms.seed, 7)
+  assert.equal(blit.inputs.src, source.outputs.fragColor)
+  assert.equal(blit.outputs.color, 'global_o0')
+  assert.equal(graph.renderSurface, 'o0')
+
+  // No volume pass, no volume-sized viewport, no x16 anywhere in the graph.
+  for (const pass of graph.passes) {
+    assert.equal(
+      Object.keys(pass.uniforms || {}).some((key) => /volume|3d/i.test(key)),
+      false,
+      `${pass.id} must not carry a volume uniform`,
+    )
+    assert.equal(pass.viewport, undefined, `${pass.id} must not size from a volume`)
+    assert.equal(
+      Object.values(pass.inputs || {}).some((value) => /volume|3d|inputTex3d/i.test(String(value))),
+      false,
+      `${pass.id} must not read a leaked volume input`,
+    )
+  }
+
+  // Byte-identical pipeline to the program that never mentioned a volume.
+  assert.deepEqual(pipelineShape(graph), pipelineShape(control))
+  assert.deepEqual(control.passes.map((pass) => pass.effectKey || pass.type), ['synth.noise', 'render'])
+  assert.equal(control.passes[0].uniforms.seed, 8)
+})
+
 test('noise3d rendered directly still consumes its volume', async () => {
   const graph = await compiled('noise3d(volumeSize: x16).render3d().write(o0)')
   const renderPass = render3dOf(graph)
