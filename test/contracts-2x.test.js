@@ -777,3 +777,80 @@ test('feedback self texture stays on _id when a blur or write output is inserted
     assert.deepEqual(new Set(stateWrites), new Set(keys), `${label}: each feedback writes only its own state texture`)
   }
 })
+
+test('let-bound labelled feedback keeps one state key per _id label across two let values', async () => {
+  const heroKey = 'id_hero@filter.feedback__selfTex'
+  const otherKey = 'id_other@filter.feedback__selfTex'
+  const head = 'search synth, filter\n'
+  const tail = 'render(o0)'
+  const cases = {
+    plain: `${head}let hero = feedback(_id: "hero")\nlet other = feedback(_id: "other")\nnoise().hero().write(o0)\nnoise().other().write(o1)\n${tail}`,
+    blur: `${head}let hero = feedback(_id: "hero")\nlet other = feedback(_id: "other")\nnoise().blur().write(o2)\nnoise().hero().write(o0)\nnoise().other().write(o1)\n${tail}`,
+  }
+  for (const [label, dsl] of Object.entries(cases)) {
+    const graph = await compileProgram(dsl)
+    assert.deepEqual(Object.keys(graph.elementKeys).sort(), ['hero', 'other'],
+        `${label}: each let-bound label must allocate its own element key`)
+    assert.equal(graph.elementKeys.hero.op, 'filter.feedback', `${label}: hero op`)
+    assert.equal(graph.elementKeys.other.op, 'filter.feedback', `${label}: other op`)
+    assert.equal(graph.elementKeys.hero.state._selfTex, heroKey, `${label}: hero state key`)
+    assert.equal(graph.elementKeys.other.state._selfTex, otherKey, `${label}: other state key`)
+    assert.notEqual(heroKey, otherKey, `${label}: two labels must not collide on one state key`)
+
+    const feedbackSteps = Object.entries(graph.stepStateKeys)
+      .filter(([, step]) => step.op === 'filter.feedback')
+      .map(([, step]) => step.state._selfTex)
+    assert.deepEqual(feedbackSteps, [heroKey, otherKey],
+        `${label}: let-invoked feedback steps keep their own _id keys`)
+    assert.doesNotMatch(feedbackSteps.join(','), /node_\d+/, `${label}: labelled keys must not be positional`)
+  }
+})
+
+test('let-bound labelled pointsEmit keeps distinct state keys and S011 refuses a twice-invoked let', async () => {
+  const oneKey = 'id_one@render.pointsEmit'
+  const twoKey = 'id_two@render.pointsEmit'
+  const graph = await compileProgram(
+    'search synth, points, render\n'
+    + 'let one = pointsEmit(_id: "one")\n'
+    + 'let two = pointsEmit(_id: "two")\n'
+    + 'noise().write(o2)\n'
+    + 'noise().one().life().pointsRender().write(o0)\n'
+    + 'noise().two().life().pointsRender().write(o1)\n'
+    + 'render(o0)',
+  )
+  assert.deepEqual(Object.keys(graph.elementKeys).sort(), ['one', 'two'])
+  const stateKeys = (name) => {
+    const { op, state } = graph.elementKeys[name]
+    assert.equal(op, 'render.pointsEmit', `${name}: element op`)
+    return Object.values(state)
+  }
+  assert.deepEqual(stateKeys('one'), [
+    `global_xyz_${oneKey}`, `stateSize_${oneKey}`, `global_vel_${oneKey}`, `global_rgba_${oneKey}`,
+  ])
+  assert.deepEqual(stateKeys('two'), [
+    `global_xyz_${twoKey}`, `stateSize_${twoKey}`, `global_vel_${twoKey}`, `global_rgba_${twoKey}`,
+  ])
+  const overlap = stateKeys('one').filter((key) => stateKeys('two').includes(key))
+  assert.deepEqual(overlap, [], 'distinct emit labels must not share one state key')
+  const emitSteps = Object.values(graph.stepStateKeys)
+    .filter((step) => step.op === 'render.pointsEmit')
+  assert.deepEqual(emitSteps.map((step) => step.state.global_xyz), [
+    `global_xyz_${oneKey}`, `global_xyz_${twoKey}`,
+  ])
+
+  for (const [label, dsl] of [
+    ['feedback', 'search synth, filter\nlet hero = feedback(_id: "hero")\nnoise().hero().write(o0)\nnoise().hero().write(o1)\nrender(o0)'],
+    ['pointsEmit', 'search synth, points, render\nlet one = pointsEmit(_id: "one")\nnoise().one().life().pointsRender().write(o0)\nnoise().one().life().pointsRender().write(o1)\nrender(o0)'],
+  ]) {
+    await assert.rejects(
+      () => compileProgram(dsl),
+      (error) => {
+        assert.equal(error.code, 'ERR_COMPILATION_FAILED', `${label}: failure code`)
+        const errors = error.diagnostics.filter((d) => d.severity === 'error')
+        assert.deepEqual(errors.map((d) => d.code), ['S011'], `${label}: S011 rejects the reused let _id`)
+        assert.match(errors[0].message, /in a 'let' value used more than once/, `${label}: S011 message`)
+        return true
+      },
+    )
+  }
+})
