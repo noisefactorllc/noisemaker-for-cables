@@ -109,3 +109,85 @@ test('seed is the only parameter the emitter label changes', () => {
   assert.equal(render.zoom, 0.8)
   assert.deepEqual(render.rotation, [17.1887, 0, 0])
 })
+
+// A named emitter declares its three state textures under the label, and every
+// particle stage binds its reads to those exact names. Life and trail scratch
+// textures stay chain-scoped, so the label never leaks into their keys.
+const statePassOf = (compiled, effectKey) => passesOf(compiled, effectKey)
+  .find((pass) => pass.outputs.outXYZ)
+
+const emitterState = (suffix) => ({
+  inputs: {
+    xyzTex: `global_xyz_${suffix}`,
+    velTex: `global_vel_${suffix}`,
+    rgbaTex: `global_rgba_${suffix}`,
+  },
+  outputs: {
+    outXYZ: `global_xyz_${suffix}`,
+    outVel: `global_vel_${suffix}`,
+    outRGBA: `global_rgba_${suffix}`,
+  },
+})
+
+const boundReads = (pass) => ({
+  xyzTex: pass.inputs.xyzTex,
+  velTex: pass.inputs.velTex,
+  rgbaTex: pass.inputs.rgbaTex,
+})
+
+for (const [kind, compiled, suffix] of [
+  ['labelled', labelled, 'id_emit@render.pointsEmit'],
+  ['unlabelled', unlabelled, 'node_1'],
+]) {
+  test(`particle reads bind to the ${kind} emitter state`, () => {
+    const expected = emitterState(suffix)
+
+    // The emitter itself: declared inputs and, above all, its written outputs.
+    const emit = statePassOf(compiled, 'render.pointsEmit')
+    assert.deepEqual(boundReads(emit), expected.inputs)
+    assert.deepEqual(emit.outputs, expected.outputs)
+
+    // Life samples xyz/vel/rgba from those very output names and writes the
+    // updated state back to them.
+    const life = statePassOf(compiled, 'points.life')
+    assert.deepEqual(boundReads(life), {
+      xyzTex: emit.outputs.outXYZ,
+      velTex: emit.outputs.outVel,
+      rgbaTex: emit.outputs.outRGBA,
+    })
+    assert.deepEqual(boundReads(life), expected.inputs)
+    assert.deepEqual({
+      outXYZ: life.outputs.outXYZ,
+      outVel: life.outputs.outVel,
+      outRGBA: life.outputs.outRGBA,
+    }, emit.outputs)
+
+    // pointsRender samples exactly xyz + rgba, from the same emitter outputs.
+    const renderReads = passesOf(compiled, 'render.pointsRender')
+      .filter((pass) => pass.inputs.xyzTex)
+    assert.equal(renderReads.length, 3)
+    for (const pass of renderReads) {
+      assert.equal(pass.inputs.xyzTex, emit.outputs.outXYZ)
+      assert.equal(pass.inputs.rgbaTex, emit.outputs.outRGBA)
+      assert.equal(pass.inputs.velTex, undefined)
+    }
+
+    // Chain-scoped scratch stays local, independent of the emitter label.
+    assert.deepEqual({
+      dataOut: life.outputs.outData,
+      dataIn: life.inputs.dataTex,
+      baseColorIn: life.inputs.baseColorTex,
+      baseColorOut: passesOf(compiled, 'points.life')[1].outputs.fragColor,
+    }, {
+      dataOut: 'global_life_data_chain_0',
+      dataIn: 'global_life_data_chain_0',
+      baseColorIn: 'global_life_base_color_chain_0',
+      baseColorOut: 'global_life_base_color_chain_0',
+    })
+    const trailReads = passesOf(compiled, 'render.pointsRender')
+      .map((pass) => pass.inputs.trailTex)
+      .filter(Boolean)
+    assert.deepEqual(trailReads, Array(trailReads.length).fill('global_points_trail_chain_0'))
+    assert.equal(trailReads.length, 2)
+  })
+}
