@@ -54,7 +54,10 @@ measured at.
   object for `audio()` automation, device/channel selection, and raw samples.
 - **Size** chooses **Canvas** or **Manual** dimensions.
 - **Width** and **Height** apply in Manual mode and are clamped to GPU limits.
-- **Time** is passed unchanged to the Noisemaker pipeline.
+- **Time** is the normalized `0..1` loop position passed to the Noisemaker
+  pipeline. Divide a seconds timer by the desired loop duration and wrap modulo
+  `1` (the shipped example patch divides `Ops.Anim.Timer_v2` by `10` and wraps
+  modulo `1` for a 10-second loop).
 - **Reset** rebuilds the current program and clears feedback or simulation
   state.
 

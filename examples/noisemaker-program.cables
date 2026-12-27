@@ -70,10 +70,78 @@
           "name": "Time",
           "links": [
             {
-              "portIn": "Time",
+              "portIn": "number1",
               "portOut": "Time",
-              "objIn": "noisemaker-program-op",
+              "objIn": "noisemaker-loop-divide",
               "objOut": "noisemaker-timer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "opId": "86fcfd8c-038d-4b91-9820-a08114f6b7eb",
+      "objName": "Ops.Math.Divide",
+      "id": "noisemaker-loop-divide",
+      "attribs": {},
+      "uiAttribs": {
+        "subPatch": 0,
+        "translate": {
+          "x": 220,
+          "y": 320
+        }
+      },
+      "portsIn": [
+        {
+          "name": "number2",
+          "value": 10
+        }
+      ],
+      "portsOut": [
+        {
+          "name": "result",
+          "links": [
+            {
+              "portIn": "number1",
+              "portOut": "result",
+              "objIn": "noisemaker-loop-modulo",
+              "objOut": "noisemaker-loop-divide"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "opId": "ebc13b25-3705-4265-8f06-5f985b6a7bb1",
+      "objName": "Ops.Math.Modulo",
+      "id": "noisemaker-loop-modulo",
+      "attribs": {},
+      "uiAttribs": {
+        "subPatch": 0,
+        "translate": {
+          "x": 360,
+          "y": 320
+        }
+      },
+      "portsIn": [
+        {
+          "name": "number2",
+          "value": 1
+        },
+        {
+          "name": "pingpong",
+          "value": 0
+        }
+      ],
+      "portsOut": [
+        {
+          "name": "result",
+          "links": [
+            {
+              "portIn": "Time",
+              "portOut": "result",
+              "objIn": "noisemaker-program-op",
+              "objOut": "noisemaker-loop-modulo"
             }
           ]
         }

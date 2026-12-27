@@ -1,11 +1,19 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 
 globalThis.HTMLElement ||= class {}
 globalThis.customElements ||= { define() {}, get() {}, whenDefined: () => Promise.resolve() }
 globalThis.window ||= globalThis
+globalThis.document ||= {
+  body: { appendChild() {} },
+  createElement: () => ({ appendChild() {}, getContext: () => null, style: {} }),
+  createElementNS: () => ({ style: {} }),
+  head: { appendChild() {} },
+}
 
 const { createCablesWebGL2BackendClass, TEXTURE_OWNERSHIP } = await import('../src/backend/cables-webgl2-backend.js')
+const { Pipeline, compileProgram } = await import('../src/runtime/engine.js')
 import { createProgramController } from '../src/controller/program-controller.js'
 import {
   SUPPORTED_PORTABLE_FORMAT,
@@ -13,8 +21,10 @@ import {
   assertSupportedPortableDefinition,
   registerEffectInstance,
 } from '../src/runtime/register-effect.js'
-import { parseShadersPragma, compileWithPragma } from '../src/runtime/shaders-pragma.js'
+import * as shadersPragma from '../src/runtime/shaders-pragma.js'
 import { validateManifest } from '../tools/lib/artifact-lock.js'
+
+const { compileWithPragma } = shadersPragma
 
 function createFakeCore() {
   const calls = { effects: [], ops: [], starters: [] }
@@ -220,50 +230,166 @@ test('validateManifest refuses unsupported Portable format version descriptors f
   )
 })
 
-test('parseShadersPragma and compileWithPragma handle all three 1.x pragma precisions', async () => {
+test('compileProgram and compileWithPragma refuse graph.shaders 1 across multiline and single-line forms without a separate line scan', async () => {
+  assert.equal(
+    'parseShadersPragma' in shadersPragma,
+    false,
+    'redundant line-based shaders pragma scanner must be removed',
+  )
+
   const cases = [
     ['search synth\nshaders 1\nnoise().write(o0)\nrender(o0)', '1', 'major'],
     ['search synth\nshaders 1.0\nnoise().write(o0)\nrender(o0)', '1.0', 'minor'],
     ['search synth\nshaders 1.0.353\nnoise().write(o0)\nrender(o0)', '1.0.353', 'patch'],
+    ['search synth shaders 1\nnoise().write(o0)\nrender(o0)', '1', 'major'],
+    ['search synth\nseed 4 shaders 1\nnoise().write(o0)\nrender(o0)', '1', 'major'],
+    ['search synth\nshaders 1.0; noise().write(o0); render(o0)', '1.0', 'minor'],
+    ['search synth\nseed 42\ngamut p3\nshaders 1.0.353;\nnoise().write(o0)\nrender(o0)', '1.0.353', 'patch'],
   ]
+
   for (const [dsl, expectedVersion, expectedPrecision] of cases) {
-    const pragma = parseShadersPragma(dsl)
-    assert.deepEqual(pragma, { line: 2, version: expectedVersion, precision: expectedPrecision })
+    await assert.rejects(
+      () => compileProgram(dsl),
+      (error) => (
+        error?.code === 'ERR_UNSUPPORTED_SHADERS_PRAGMA' &&
+        error?.pragma?.version === expectedVersion &&
+        error?.pragma?.precision === expectedPrecision
+      ),
+      `expected compileProgram to refuse ${JSON.stringify(dsl)}`,
+    )
 
     const calls = []
-    const result = await compileWithPragma(dsl, {
-      compile2x: async () => { calls.push('2x'); return { edition: '2x' } },
-      compileLegacy: async (src, p) => { calls.push(['legacy', p.version]); return { edition: '1x', version: p.version } },
+    const routed = await compileProgram(dsl, {
+      compileLegacy: async (src, pragma) => {
+        calls.push([src, pragma])
+        return { edition: '1x', version: pragma.version }
+      },
     })
-    assert.deepEqual(result, { edition: '1x', version: expectedVersion })
-    assert.deepEqual(calls, [['legacy', expectedVersion]])
+    assert.deepEqual(routed, { edition: '1x', version: expectedVersion })
+    assert.deepEqual(calls, [[dsl, { version: expectedVersion, precision: expectedPrecision }]])
   }
 
-  assert.equal(parseShadersPragma('search synth\nshaders 1.0.353;\nnoise().write(o0)\nrender(o0)')?.version, '1.0.353')
-  assert.deepEqual(
-    parseShadersPragma('search synth\nseed 42\ngamut p3\nshaders 1.0\nnoise().write(o0)\nrender(o0)'),
-    { line: 4, version: '1.0', precision: 'minor' },
-  )
-  assert.equal(parseShadersPragma('shaders 1\nsearch synth\nnoise().write(o0)\nrender(o0)'), null)
-  assert.equal(parseShadersPragma('search synth\nshaders 2\nnoise().write(o0)\nrender(o0)'), null)
-  assert.equal(parseShadersPragma('search synth\nnoise().write(o0)\nshaders 1\nrender(o0)'), null)
-  assert.equal(parseShadersPragma('search synth\nnoise().write(o0)\nrender(o0)'), null)
-  const native = await compileWithPragma('search synth\nnoise().write(o0)\nrender(o0)', {
-    compile2x: async () => ({ edition: '2x' }),
-    compileLegacy: async () => ({ edition: '1x' }),
-  })
-  assert.deepEqual(native, { edition: '2x' })
-
-  for (const [dsl, expectedVersion] of cases) {
-    let called2x = false
+  for (const invalidDsl of [
+    'shaders 1\nsearch synth\nnoise().write(o0)\nrender(o0)',
+    'search synth\nshaders 2\nnoise().write(o0)\nrender(o0)',
+    'search synth\nnoise().write(o0)\nshaders 1\nrender(o0)',
+  ]) {
     await assert.rejects(
-      () => compileWithPragma(dsl, {
-        compile2x: async () => { called2x = true; return { edition: '2x' } },
-      }),
-      (error) => error?.code === 'ERR_UNSUPPORTED_SHADERS_PRAGMA' && error?.pragma?.version === expectedVersion,
+      () => compileProgram(invalidDsl),
+      (error) => error?.code !== 'ERR_UNSUPPORTED_SHADERS_PRAGMA',
+      `expected compiler diagnostic refusal for ${JSON.stringify(invalidDsl)}`,
     )
-    assert.equal(called2x, false, `shaders ${expectedVersion} must not fall through to compile2x`)
   }
+
+  let legacyCalled = false
+  const nativeGraph = await compileProgram('search synth\nnoise().write(o0)\nrender(o0)', {
+    compileLegacy: async () => {
+      legacyCalled = true
+      return { edition: '1x' }
+    },
+  })
+  assert.equal(legacyCalled, false)
+  assert.equal(nativeGraph.shaders, null)
+
+  // Direct compileWithPragma contract checks: graph.shaders drives refusal/routing.
+  await assert.rejects(
+    () => compileWithPragma('search synth shaders 1\nnoise().write(o0)\nrender(o0)', {
+      compile2x: async () => ({ shaders: '1' }),
+    }),
+    (error) => (
+      error?.code === 'ERR_UNSUPPORTED_SHADERS_PRAGMA' &&
+      error?.pragma?.version === '1' &&
+      error?.pragma?.precision === 'major'
+    ),
+  )
+  const passthrough = await compileWithPragma('search synth\nnoise().write(o0)\nrender(o0)', {
+    compile2x: async () => ({ shaders: null, passes: [] }),
+  })
+  assert.deepEqual(passthrough, { shaders: null, passes: [] })
+})
+
+test('shipped example patch feeds normalized 0..1 loop position to Time and docs describe 0..1 loop timing', async () => {
+  const patch = JSON.parse(
+    await readFile(new URL('../examples/noisemaker-program.cables', import.meta.url), 'utf8'),
+  )
+  const opsById = new Map(patch.ops.map((op) => [op.id, op]))
+  const timer = patch.ops.find((op) => op.objName === 'Ops.Anim.Timer_v2')
+  const program = patch.ops.find((op) => op.objName === 'Ops.Extension.Noisemaker.Program')
+  assert.ok(timer, 'example patch must include Ops.Anim.Timer_v2')
+  assert.ok(program, 'example patch must include Ops.Extension.Noisemaker.Program')
+
+  const timerLinks = timer.portsOut?.find((port) => port.name === 'Time')?.links || []
+  assert.equal(
+    timerLinks.some((link) => link.objIn === program.id && link.portIn === 'Time'),
+    false,
+    'Ops.Anim.Timer_v2 seconds output must not wire directly into Program.Time',
+  )
+
+  const portValue = (op, name, fallback) => {
+    const port = op.portsIn?.find((entry) => entry.name === name)
+    return port ? port.value : fallback
+  }
+
+  // Trace the math chain from Timer_v2.Time to Program.Time and evaluate its exact transfer function.
+  const chain = []
+  let current = timer
+  let outPort = 'Time'
+  while (current.id !== program.id) {
+    const link = current.portsOut
+      ?.find((port) => port.name === outPort)
+      ?.links
+      ?.find((entry) => entry.objOut === current.id)
+    assert.ok(link, `missing outgoing link from ${current.objName}.${outPort}`)
+    const next = opsById.get(link.objIn)
+    assert.ok(next, `missing linked op ${link.objIn}`)
+    chain.push({ from: current, link, to: next })
+    current = next
+    outPort = next.id === program.id ? '' : 'result'
+  }
+
+  assert.equal(chain.at(-1).link.portIn, 'Time')
+  const evaluatePatchTime = (seconds) => {
+    let value = seconds * portValue(timer, 'Speed', 1)
+    for (const { to } of chain) {
+      if (to.id === program.id) break
+      if (to.objName === 'Ops.Math.Divide') {
+        assert.equal(to.opId, '86fcfd8c-038d-4b91-9820-a08114f6b7eb')
+        value /= portValue(to, 'number2', 2)
+      } else if (to.objName === 'Ops.Math.Modulo') {
+        assert.equal(to.opId, 'ebc13b25-3705-4265-8f06-5f985b6a7bb1')
+        assert.equal(Boolean(portValue(to, 'pingpong', 0)), false)
+        const divisor = portValue(to, 'number2', 2)
+        value = ((value % divisor) + divisor) % divisor
+      } else {
+        assert.fail(`unexpected op in Time chain: ${to.objName}`)
+      }
+    }
+    return value
+  }
+
+  // Normalized 0..1 loop position wraps cleanly across a 10-second loop.
+  assert.equal(evaluatePatchTime(0), 0)
+  assert.ok(Math.abs(evaluatePatchTime(2.5) - 0.25) < 1e-12)
+  assert.equal(evaluatePatchTime(10), 0)
+  assert.ok(Math.abs(evaluatePatchTime(12.5) - 0.25) < 1e-12)
+
+  // Over 120 frames at 60 fps (2s), the pinned Pipeline SimulationClock advances 120 steps
+  // (1:1 pacing), not ~1,191 steps from raw seconds.
+  const pacedPipeline = new Pipeline(
+    { passes: [], textures: {}, programs: new Map() },
+    { maxTextureUnits: 8, capabilities: {} },
+  )
+  let steps = 0
+  for (let frame = 0; frame < 120; frame += 1) {
+    const loopPos = evaluatePatchTime(frame / 60)
+    assert.ok(loopPos >= 0 && loopPos < 1, `loop position out of [0, 1): ${loopPos}`)
+    steps += pacedPipeline.clock.advance(loopPos).steps.length
+  }
+  assert.equal(steps, 120)
+
+  const installDoc = await readFile(new URL('../docs/installation.md', import.meta.url), 'utf8')
+  assert.doesNotMatch(installDoc, /\*\*Time\*\*\s+is passed unchanged/i)
+  assert.match(installDoc, /\*\*Time\*\*[^\n]*0\.\.1[^\n]*loop/i)
 })
 
 test('CablesWebGL2BackendAdapter.moveTexture preserves texture, FBO, ownership, kind, and presented ID', () => {
