@@ -188,6 +188,45 @@ test('a skipped volume generator leaves the source image live for the output bli
   assert.equal(control.passes[0].uniforms.seed, 8)
 })
 
+const VOLUME_SKIPPED_SOLID = 'noise3d(volumeSize: x16).solid(_skip: true).render3d().write(o0)'
+const VOLUME_DIRECT = 'noise3d(volumeSize: x16).render3d().write(o0)'
+
+// A skipped inline solid emits no pass, so it must not detach the volume: render3d
+// still reads the same 16-voxel noise3d volume as when the solid is absent.
+test('a skipped solid before render3d keeps the bound 16-voxel volume', async () => {
+  const graph = await compiled(VOLUME_SKIPPED_SOLID)
+  const control = await compiled(VOLUME_DIRECT)
+
+  assert.deepEqual(
+    graph.passes.map((pass) => pass.effectKey || pass.type),
+    ['synth3d.noise3d', 'render.render3d', 'render'],
+  )
+  assert.equal(
+    graph.passes.some((pass) => pass.effectKey === 'synth.solid'),
+    false,
+    'the skipped solid must not be executed',
+  )
+
+  const volumePass = graph.passes[0]
+  const renderPass = render3dOf(graph)
+
+  assert.equal(volumePass.outputs.color, 'node_0_volumeCache')
+  assert.deepEqual(renderPass.inputs, { volumeCache: 'node_0_volumeCache' })
+  assert.equal(renderPass.uniforms.volumeSize, 16)
+  assert.equal(renderPass.uniforms.volumeSize_chain_0, 16)
+  assert.notEqual(renderPass.inputs.volumeCache, 'inputTex3d')
+  assert.equal(renderPass.viewport, undefined)
+
+  const blit = graph.passes.find((pass) => pass.outputs?.color === 'global_o0')
+  assert.equal(blit.inputs.src, renderPass.outputs.color)
+  assert.equal(graph.renderSurface, 'o0')
+
+  const controlRender = render3dOf(control)
+  assert.deepEqual(renderPass.inputs, controlRender.inputs)
+  assert.equal(controlRender.uniforms.volumeSize, 16)
+  assert.deepEqual(pipelineShape(graph), pipelineShape(control))
+})
+
 test('noise3d rendered directly still consumes its volume', async () => {
   const graph = await compiled('noise3d(volumeSize: x16).render3d().write(o0)')
   const renderPass = render3dOf(graph)
