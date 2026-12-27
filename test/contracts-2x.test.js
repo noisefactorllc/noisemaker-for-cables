@@ -647,3 +647,31 @@ test('volume then solid graph compiles with the solid as final pass reading no v
   assert.equal(blitPass.outputs.color, 'global_o0')
   assert.equal(graph.renderSurface, 'o0')
 })
+
+test('feedback labelled _id keeps the same state key after moving a program output', async () => {
+  const heroKey = 'id_hero@filter.feedback__selfTex'
+  const graphs = {}
+  for (const [label, dsl] of [
+    ['before', 'search synth, filter\nnoise().write(o1)\nnoise().feedback(_id: "hero").write(o0)\nrender(o0)'],
+    ['after', 'search synth, filter\nnoise().feedback(_id: "hero").write(o0)\nnoise().write(o1)\nrender(o0)'],
+  ]) {
+    const graph = await compileProgram(dsl)
+    assert.equal(graph.elementKeys.hero.op, 'filter.feedback')
+    assert.equal(graph.elementKeys.hero.state._selfTex, heroKey, `${label}: element key must come from _id`)
+    const feedbackStep = Object.values(graph.stepStateKeys)
+      .find((step) => step.op === 'filter.feedback')
+    assert.equal(feedbackStep.state._selfTex, heroKey, `${label}: step state must come from _id`)
+    assert.equal(heroKey.includes('node_'), false)
+    graphs[label] = graph
+  }
+
+  // The physical slot of the feedback pass differs between the two orderings,
+  // so the identical key above cannot be coming from positional indices.
+  const slotOf = (graph) => graph.passes.findIndex((pass) => pass.effectKey === 'filter.feedback')
+  assert.equal(slotOf(graphs.before), 3)
+  assert.equal(slotOf(graphs.after), 1)
+  assert.notEqual(
+    graphs.before.passes[3].outputs.fragColor,
+    graphs.after.passes[1].outputs.fragColor,
+  )
+})
