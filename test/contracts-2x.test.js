@@ -245,6 +245,9 @@ test('compileProgram and compileWithPragma refuse graph.shaders 1 across multili
     ['search synth\nseed 4 shaders 1\nnoise().write(o0)\nrender(o0)', '1', 'major'],
     ['search synth\nshaders 1.0; noise().write(o0); render(o0)', '1.0', 'minor'],
     ['search synth\nseed 42\ngamut p3\nshaders 1.0.353;\nnoise().write(o0)\nrender(o0)', '1.0.353', 'patch'],
+    ['search render\nshaders 1\nmeshLoader().meshRender(rotateX: 1).write(o0)\nrender(o0)', '1', 'major'],
+    ['search render shaders 1\nmeshLoader().meshRender(rotateX: 1).write(o0)\nrender(o0)', '1', 'major'],
+    ['search synth\nshaders 1\nnoise(noiseType: 10).write(o0)\nrender(o0)', '1', 'major'],
   ]
 
   for (const [dsl, expectedVersion, expectedPrecision] of cases) {
@@ -291,7 +294,34 @@ test('compileProgram and compileWithPragma refuse graph.shaders 1 across multili
   assert.equal(legacyCalled, false)
   assert.equal(nativeGraph.shaders, null)
 
-  // Direct compileWithPragma contract checks: graph.shaders drives refusal/routing.
+  // Direct compileWithPragma contract checks: extractShadersPragma runs before compile2x
+  // (preventing 2.x argument errors on 1.x-only programs) and graph.shaders guards post-compile.
+  let compile2xCalled = false
+  await assert.rejects(
+    () => compileWithPragma('search render\nshaders 1\nmeshLoader().meshRender(rotateX: 1).write(o0)\nrender(o0)', {
+      extractShadersPragma: () => '1',
+      compile2x: async () => {
+        compile2xCalled = true
+        throw new Error('compile2x must not run when extractShadersPragma detects 1.x')
+      },
+    }),
+    (error) => (
+      error?.code === 'ERR_UNSUPPORTED_SHADERS_PRAGMA' &&
+      error?.pragma?.version === '1' &&
+      error?.pragma?.precision === 'major'
+    ),
+  )
+  assert.equal(compile2xCalled, false)
+
+  const preRouted = await compileWithPragma('search render\nshaders 1.0\nmeshLoader().meshRender(rotateX: 1).write(o0)\nrender(o0)', {
+    extractShadersPragma: () => '1.0',
+    compile2x: async () => {
+      throw new Error('compile2x must not run when extractShadersPragma routes to compileLegacy')
+    },
+    compileLegacy: async (src, pragma) => ({ edition: '1x', src, pragma }),
+  })
+  assert.deepEqual(preRouted.pragma, { version: '1.0', precision: 'minor' })
+
   await assert.rejects(
     () => compileWithPragma('search synth shaders 1\nnoise().write(o0)\nrender(o0)', {
       compile2x: async () => ({ shaders: '1' }),

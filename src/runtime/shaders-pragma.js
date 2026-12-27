@@ -7,22 +7,32 @@ export function shadersPragmaInfo(version) {
   return { version, precision }
 }
 
-export async function compileWithPragma(dsl, { compile2x, compileLegacy } = {}) {
+function handleLegacyPragma(dsl, pragma, compileLegacy) {
+  if (typeof compileLegacy !== 'function') {
+    const error = new Error(
+      `Program declares 'shaders ${pragma.version}', which requires a 1.x shader edition compiler`,
+    )
+    error.code = 'ERR_UNSUPPORTED_SHADERS_PRAGMA'
+    error.pragma = pragma
+    throw error
+  }
+  return compileLegacy(dsl, pragma)
+}
+
+export async function compileWithPragma(dsl, { compile2x, compileLegacy, extractShadersPragma } = {}) {
   if (typeof compile2x !== 'function') {
     throw new TypeError('compile2x must be a function')
+  }
+  if (typeof extractShadersPragma === 'function') {
+    const prePragma = shadersPragmaInfo(extractShadersPragma(dsl))
+    if (prePragma) {
+      return handleLegacyPragma(dsl, prePragma, compileLegacy)
+    }
   }
   const graph = await compile2x(dsl)
   const pragma = shadersPragmaInfo(graph?.shaders)
   if (pragma) {
-    if (typeof compileLegacy !== 'function') {
-      const error = new Error(
-        `Program declares 'shaders ${pragma.version}', which requires a 1.x shader edition compiler`,
-      )
-      error.code = 'ERR_UNSUPPORTED_SHADERS_PRAGMA'
-      error.pragma = pragma
-      throw error
-    }
-    return compileLegacy(dsl, pragma)
+    return handleLegacyPragma(dsl, pragma, compileLegacy)
   }
   return graph
 }

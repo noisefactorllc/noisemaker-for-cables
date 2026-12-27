@@ -7,6 +7,7 @@ import {
   WebGL2Backend,
   compileGraph,
   createLegacyEdition,
+  extractShadersPragma,
   getEffect,
   mergeIntoEnums,
   registerEffect,
@@ -73,6 +74,7 @@ export async function compileProgram(dsl, options) {
   return compileWithPragma(dsl, {
     compile2x: (source) => compileGraph(source, options),
     compileLegacy,
+    extractShadersPragma,
   })
 }
 
