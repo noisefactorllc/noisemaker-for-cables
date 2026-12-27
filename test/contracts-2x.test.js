@@ -690,3 +690,90 @@ test('feedback labelled _id keeps each label on its own self texture after movin
     graphs.after.passes[1].outputs.fragColor,
   )
 })
+
+test('feedback self texture stays on _id when a blur or write output is inserted before it, while unlabelled feedback shifts by node index', async () => {
+  const heroKey = 'id_hero@filter.feedback__selfTex'
+  const otherKey = 'id_other@filter.feedback__selfTex'
+  const head = 'search synth, filter\n'
+  const tail = 'render(o0)'
+  const cases = {
+    plain: `${head}noise().feedback(_id: "hero").write(o0)\nnoise().feedback(_id: "other").write(o2)\n${tail}`,
+    blur: `${head}noise().blur().write(o1)\nnoise().feedback(_id: "hero").write(o0)\nnoise().feedback(_id: "other").write(o2)\n${tail}`,
+    output: `${head}noise().write(o1)\nnoise().feedback(_id: "hero").write(o0)\nnoise().feedback(_id: "other").write(o2)\n${tail}`,
+  }
+  const compiled = {}
+  for (const [label, dsl] of Object.entries(cases)) {
+    const graph = await compileProgram(dsl)
+    const steps = Object.entries(graph.stepStateKeys)
+      .filter(([, step]) => step.op === 'filter.feedback')
+      .map(([index, step]) => ({ index: Number(index), key: step.state._selfTex }))
+    assert.deepEqual(steps.map((step) => step.key), [heroKey, otherKey],
+        `${label}: each feedback element keeps its own _id self texture key`)
+    assert.equal(graph.elementKeys.hero.state._selfTex, heroKey, `${label}: hero element key`)
+    assert.equal(graph.elementKeys.other.state._selfTex, otherKey, `${label}: other element key`)
+    for (const step of steps) {
+      assert.doesNotMatch(step.key, /^node_\d+_/, `${label}: a labelled key must not be positional`)
+    }
+    compiled[label] = { graph, steps }
+  }
+
+  // The inserted output moves both feedback elements to later node indices, yet
+  // their self texture keys are unchanged and the two labels stay independent.
+  assert.deepEqual(compiled.plain.steps.map((step) => step.index), [1, 4])
+  assert.deepEqual(compiled.blur.steps.map((step) => step.index), [4, 7])
+  assert.deepEqual(compiled.output.steps.map((step) => step.index), [3, 6])
+  const feedbackReads = (graph) => graph.passes
+    .filter((pass) => pass.effectKey === 'filter.feedback')
+    .map((pass) => pass.inputs.selfTex)
+    .filter(Boolean)
+  for (const label of ['plain', 'blur', 'output']) {
+    assert.deepEqual(feedbackReads(compiled[label].graph), [heroKey, otherKey],
+        `${label}: feedback reads resolve through the label, not the pass slot`)
+  }
+  assert.notEqual(heroKey, otherKey, 'two labels must not share one state key')
+
+  // Without a label the same key is positional, so an inserted node shifts it.
+  const unlabelled = {}
+  for (const [label, dsl] of Object.entries({
+    plain: `${head}noise().feedback().write(o0)\n${tail}`,
+    blur: `${head}noise().blur().write(o1)\nnoise().feedback().write(o0)\n${tail}`,
+    output: `${head}noise().write(o1)\nnoise().feedback().write(o0)\n${tail}`,
+  })) {
+    const graph = await compileProgram(dsl)
+    const [index, step] = Object.entries(graph.stepStateKeys)
+      .find(([, entry]) => entry.op === 'filter.feedback')
+    unlabelled[label] = { index: Number(index), key: step.state._selfTex }
+    assert.equal(step.state._selfTex, `node_${index}__selfTex`,
+        `${label}: unlabelled feedback key comes from its node index`)
+    assert.deepEqual(Object.keys(graph.elementKeys || {}), [],
+        `${label}: unlabelled feedback allocates no element keys`)
+  }
+  assert.equal(unlabelled.plain.key, 'node_1__selfTex')
+  assert.equal(unlabelled.blur.key, 'node_4__selfTex')
+  assert.equal(unlabelled.output.key, 'node_3__selfTex')
+  assert.notEqual(unlabelled.plain.key, unlabelled.output.key,
+      'an inserted output must shift an unlabelled feedback key')
+  assert.notEqual(unlabelled.plain.key, unlabelled.blur.key,
+      'an inserted blur must shift an unlabelled feedback key')
+
+  // A labelled and an unlabelled feedback in one graph must not collide, and the
+  // labelled one still survives a reorder on the same key.
+  for (const [label, dsl] of Object.entries({
+    plain: `${head}noise().feedback(_id: "hero").write(o0)\nnoise().feedback().write(o2)\n${tail}`,
+    blur: `${head}noise().blur().write(o1)\nnoise().feedback(_id: "hero").write(o0)\nnoise().feedback().write(o2)\n${tail}`,
+  })) {
+    const graph = await compileProgram(dsl)
+    const keys = Object.entries(graph.stepStateKeys)
+      .filter(([, entry]) => entry.op === 'filter.feedback')
+      .map(([, entry]) => entry.state._selfTex)
+    assert.equal(keys.length, 2, `${label}: both feedback elements compile`)
+    assert.notEqual(keys[0], keys[1], `${label}: a label and a bare feedback must not share a state key`)
+    assert.equal(keys[0], heroKey, `${label}: the labelled feedback keeps its _id key beside a bare one`)
+    assert.match(keys[1], /^node_\d+__selfTex$/, `${label}: the bare feedback stays positional`)
+    const stateWrites = graph.passes
+      .filter((pass) => pass.effectKey === 'filter.feedback')
+      .map((pass) => pass.outputs.fragColor)
+      .filter((value) => typeof value === 'string' && value.endsWith('__selfTex'))
+    assert.deepEqual(new Set(stateWrites), new Set(keys), `${label}: each feedback writes only its own state texture`)
+  }
+})
