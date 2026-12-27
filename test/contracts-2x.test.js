@@ -619,3 +619,31 @@ test('labelled particle emit keeps id_emit@render.pointsEmit owner keys while li
   assert.equal(control.stepStateKeys[1].shared, undefined)
   assert.equal(control.stepStateKeys[2].state.global_life_data, 'global_life_data_chain_0')
 })
+
+test('volume then solid graph compiles with the solid as final pass reading no volume input', async () => {
+  const graph = await compileProgram(
+    'search synth, synth3d\nnoise3d(volumeSize: x16).solid(color: #00ff00).write(o0)\nrender(o0)',
+  )
+  const [volumePass, solidPass, blitPass] = graph.passes
+  assert.equal(volumePass.effectKey, 'synth3d.noise3d')
+  assert.equal(volumePass.uniforms.volumeSize, 16)
+  assert.equal(solidPass.effectKey, 'synth.solid')
+  assert.deepEqual(solidPass.inputs, {})
+  assert.deepEqual(solidPass.uniforms, {
+    volumeSize: 16,
+    scale: 3,
+    seed: 0,
+    speed: 1,
+    octaves: 1,
+    colorMode: 0,
+    ridges: false,
+    volumeSize_chain_0: 16,
+    color: [0, 1, 0, 1],
+    alpha: 1,
+  })
+  assert.deepEqual(solidPass.outputs, { color: 'node_1_out' })
+  assert.equal(volumePass.outputs.color, 'node_0_volumeCache')
+  assert.equal(blitPass.inputs.src, solidPass.outputs.color)
+  assert.equal(blitPass.outputs.color, 'global_o0')
+  assert.equal(graph.renderSurface, 'o0')
+})
