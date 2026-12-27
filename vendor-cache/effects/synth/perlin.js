@@ -1,5 +1,5 @@
 /* synth/perlin */
-var i=class{constructor(e={}){this.state={},this.uniforms={};let n=e&&typeof e=="object"?e:{};n.name&&(this.name=n.name),n.namespace&&(this.namespace=n.namespace),n.func&&(this.func=n.func),n.description&&(this.description=n.description),n.tags&&(this.tags=n.tags),n.globals&&(this.globals=n.globals),n.passes&&(this.passes=n.passes),n.textures&&(this.textures=n.textures),n.textures3d&&(this.textures3d=n.textures3d),n.shaders&&(this.shaders=n.shaders),n.externalTexture&&(this.externalTexture=n.externalTexture),n.externalMesh&&(this.externalMesh=n.externalMesh),n.builtinMeshes&&(this.builtinMeshes=n.builtinMeshes),n.outputTex&&(this.outputTex=n.outputTex),n.outputTex3d&&(this.outputTex3d=n.outputTex3d),n.outputGeo&&(this.outputGeo=n.outputGeo),n.outputXyz&&(this.outputXyz=n.outputXyz),n.outputVel&&(this.outputVel=n.outputVel),n.outputRgba&&(this.outputRgba=n.outputRgba),n.cooperatingGroups&&(this.cooperatingGroups=n.cooperatingGroups),n.uniformLayout&&(this.uniformLayout=n.uniformLayout),n.uniformLayouts&&(this.uniformLayouts=n.uniformLayouts),n.paramAliases&&(this.paramAliases=n.paramAliases),n.openCategories&&(this.openCategories=n.openCategories),n.defaultProgram&&(this.defaultProgram=n.defaultProgram),n.hidden&&(this.hidden=!0),n.deprecatedBy&&(this.deprecatedBy=n.deprecatedBy),n.tiling!==void 0&&(this.tiling=n.tiling),n.tilingReason!==void 0&&(this.tilingReason=n.tilingReason),n.samplingRadius!==void 0&&(this.samplingRadius=n.samplingRadius),n.loopLevel!==void 0&&(this.loopLevel=n.loopLevel),typeof n.starter=="boolean"&&Object.defineProperty(this,"starter",{value:n.starter,writable:!0,configurable:!0,enumerable:!1}),n.onInit&&(this._configOnInit=n.onInit),n.onUpdate&&(this._configOnUpdate=n.onUpdate),n.onDestroy&&(this._configOnDestroy=n.onDestroy),n.asyncInit&&(this._configAsyncInit=n.asyncInit)}onInit(){this._configOnInit&&this._configOnInit.call(this)}onUpdate(e){return this._configOnUpdate?this._configOnUpdate.call(this,e):{}}onDestroy(){this._configOnDestroy&&this._configOnDestroy.call(this)}asyncInit(e){return this._configAsyncInit?this._configAsyncInit.call(this,e):Promise.resolve()}};var t=new i({name:"Perlin",namespace:"synth",func:"perlin",includes:["shared/hash.glsl","shared/hash.wgsl"],description:"Perlin-like noise with optional warping",tags:["noise"],globals:{scale:{type:"float",default:25,min:0,max:100,randMin:15,uniform:"scale",ui:{label:"scale"}},octaves:{type:"int",default:1,min:1,max:6,uniform:"octaves",ui:{label:"octaves"}},colorMode:{type:"int",default:1,uniform:"colorMode",choices:{mono:0,rgb:1},ui:{label:"color mode",control:"dropdown"}},dimensions:{type:"int",default:2,min:2,max:3,uniform:"dimensions",define:"DIMENSIONS",ui:{label:"dimensions"}},ridges:{type:"boolean",default:!1,uniform:"ridges",ui:{label:"ridges"}},warpIterations:{type:"int",default:0,min:0,max:4,uniform:"warpIterations",ui:{label:"warp iterations",category:"warp"}},warpScale:{type:"float",default:50,min:0,max:100,uniform:"warpScale",ui:{label:"warp scale",category:"warp",enabledBy:{param:"warpIterations",neq:0}}},warpIntensity:{type:"float",default:50,min:0,max:100,uniform:"warpIntensity",ui:{label:"warp intensity",category:"warp",enabledBy:{param:"warpIterations",neq:0}}},seed:{type:"int",default:0,min:0,max:100,uniform:"seed",ui:{label:"seed"}},speed:{type:"int",default:1,min:0,max:5,zero:0,randMax:2,uniform:"speed",ui:{label:"speed"}}},passes:[{name:"main",program:"perlin",inputs:{},outputs:{color:"outputTex"}}],tiling:"exact",loopLevel:"exact"});var s={perlin:{glsl:`#version 300 es
+function U(i){return i!==null&&typeof i=="object"&&!Array.isArray(i)}function e(i,t){return U(i)&&Object.hasOwn(i,t)?i[t]:void 0}var s=class{constructor(t={}){this.state={},this.uniforms={};let n=U(t)?t:{},o=e(n,"name"),r=e(n,"namespace"),l=e(n,"func"),c=e(n,"description"),f=e(n,"tags"),u=e(n,"globals"),p=e(n,"passes"),m=e(n,"textures"),d=e(n,"textures3d"),v=e(n,"shaders"),h=e(n,"externalTexture"),g=e(n,"externalMesh"),x=e(n,"builtinMeshes"),_=e(n,"outputTex"),y=e(n,"outputTex3d"),w=e(n,"outputGeo"),D=e(n,"outputXyz"),b=e(n,"outputVel"),A=e(n,"outputRgba"),I=e(n,"cooperatingGroups"),z=e(n,"uniformLayout"),O=e(n,"uniformLayouts"),S=e(n,"paramAliases"),N=e(n,"openCategories"),q=e(n,"defaultProgram"),F=e(n,"hidden"),M=e(n,"deprecatedBy"),P=e(n,"tiling"),E=e(n,"tilingReason"),C=e(n,"samplingRadius"),R=e(n,"loopLevel"),T=e(n,"starter");o&&(this.name=o),r&&(this.namespace=r),l&&(this.func=l),c&&(this.description=c),f&&(this.tags=f),u&&(this.globals=u),p&&(this.passes=p),m&&(this.textures=m),d&&(this.textures3d=d),v&&(this.shaders=v),h&&(this.externalTexture=h),g&&(this.externalMesh=g),x&&(this.builtinMeshes=x),_&&(this.outputTex=_),y&&(this.outputTex3d=y),w&&(this.outputGeo=w),D&&(this.outputXyz=D),b&&(this.outputVel=b),A&&(this.outputRgba=A),I&&(this.cooperatingGroups=I),z&&(this.uniformLayout=z),O&&(this.uniformLayouts=O),S&&(this.paramAliases=S),N&&(this.openCategories=N),q&&(this.defaultProgram=q),F&&(this.hidden=!0),M&&(this.deprecatedBy=M),P!==void 0&&(this.tiling=P),E!==void 0&&(this.tilingReason=E),C!==void 0&&(this.samplingRadius=C),R!==void 0&&(this.loopLevel=R),typeof T=="boolean"&&Object.defineProperty(this,"starter",{value:T,writable:!0,configurable:!0,enumerable:!1}),typeof n.onInit=="function"&&(this._configOnInit=n.onInit),typeof n.onUpdate=="function"&&(this._configOnUpdate=n.onUpdate),typeof n.onDestroy=="function"&&(this._configOnDestroy=n.onDestroy),typeof n.asyncInit=="function"&&(this._configAsyncInit=n.asyncInit)}onInit(){typeof this._configOnInit=="function"&&this._configOnInit.call(this)}onUpdate(t){return typeof this._configOnUpdate=="function"?this._configOnUpdate.call(this,t):{}}onDestroy(){typeof this._configOnDestroy=="function"&&this._configOnDestroy.call(this)}asyncInit(t){return typeof this._configAsyncInit=="function"?this._configAsyncInit.call(this,t):Promise.resolve()}};var a=new s({name:"Perlin",namespace:"synth",func:"perlin",includes:["shared/hash.glsl","shared/hash.wgsl"],description:"Perlin-like noise with optional warping",tags:["noise"],globals:{scale:{type:"float",default:75,min:0,max:100,randMin:15,uniform:"scale",ui:{label:"scale"}},octaves:{type:"int",default:2,min:1,max:6,uniform:"octaves",ui:{label:"octaves"}},colorMode:{type:"int",default:1,uniform:"colorMode",choices:{mono:0,rgb:1},ui:{label:"color mode",control:"dropdown"}},dimensions:{type:"int",default:2,min:2,max:3,uniform:"dimensions",define:"DIMENSIONS",ui:{label:"dimensions"}},ridges:{type:"boolean",default:!1,uniform:"ridges",ui:{label:"ridges"}},warpIterations:{type:"int",default:0,min:0,max:4,uniform:"warpIterations",ui:{label:"warp iterations",category:"warp"}},warpScale:{type:"float",default:50,min:0,max:100,uniform:"warpScale",ui:{label:"warp scale",category:"warp",enabledBy:{param:"warpIterations",neq:0}}},warpIntensity:{type:"float",default:50,min:0,max:100,uniform:"warpIntensity",ui:{label:"warp intensity",category:"warp",enabledBy:{param:"warpIterations",neq:0}}},seed:{type:"int",default:0,min:0,max:100,uniform:"seed",ui:{label:"seed"}},speed:{type:"int",default:1,min:0,max:5,zero:0,randMax:2,uniform:"speed",ui:{label:"speed"}}},passes:[{name:"main",program:"perlin",inputs:{},outputs:{color:"outputTex"}}],tiling:"exact",loopLevel:"exact"});var W={perlin:{glsl:`#version 300 es
 precision highp float;
 precision highp int;
 
@@ -109,6 +109,7 @@ const float Z_PERIOD = 4.0;  // Period length in z-axis lattice units
 
 // Integer lattice hashes: PCG over ivec3 inputs keeps WebGL2
 // and WebGPU bit-identical; the fold keeps negative cells unique.
+#if DIMENSIONS == 2
 uvec3 foldIvec3(ivec3 p) {
     return uvec3(
         p.x >= 0 ? uint(p.x) * 2u : uint(-p.x) * 2u + 1u,
@@ -116,24 +117,23 @@ uvec3 foldIvec3(ivec3 p) {
         p.z >= 0 ? uint(p.z) * 2u : uint(-p.z) * 2u + 1u
     );
 }
-
-float latticeHash(ivec3 p, int seed, int k) {
-    uvec3 f = foldIvec3(p + ivec3(seed));
-    f.z ^= uint(k) * 0x9E3779B9u;
-    return nm_hash_to_unorm(nm_hash_uvec3(f));
+#else
+uvec3 foldIvec3(ivec3 p) {
+    return uvec3(abs(p)) * 2u + (uvec3(p) >> 31u);
 }
 
 // Gradient from hash - returns normalized 3D vector
 vec3 grad3(ivec3 p, int seed) {
-    // Generate independent gradient components - each component is [-1, 1]
+    uvec3 base = foldIvec3(p + ivec3(seed));
     vec3 g = vec3(
-        latticeHash(p, seed, 0) * 2.0 - 1.0,
-        latticeHash(p, seed, 1) * 2.0 - 1.0,
-        latticeHash(p, seed, 2) * 2.0 - 1.0
+        nm_hash_to_unorm(nm_hash_uvec3(base)) * 2.0 - 1.0,
+        nm_hash_to_unorm(nm_hash_uvec3(uvec3(base.x, base.y, base.z ^ 0x9E3779B9u))) * 2.0 - 1.0,
+        nm_hash_to_unorm(nm_hash_uvec3(uvec3(base.x, base.y, base.z ^ 0x3C6EF372u))) * 2.0 - 1.0
     );
 
     return normalize(g);
 }
+#endif
 
 // Quintic interpolation for smooth transitions (no visible seams)
 float quintic(float t) {
@@ -194,7 +194,7 @@ float noise3D(vec3 p) {
     ivec3 cellA = ivec3(int(i.x), int(i.y), int(iz0));
     ivec3 cellB = ivec3(int(i.x), int(i.y), int(iz1));
 
-    // 8 corners of 3D cube with wrapped z
+    // Corners of the periodic 3D lattice cell
     float n000 = dot(grad3(cellA + ivec3(0, 0, 0), seed), f - vec3(0,0,0));
     float n100 = dot(grad3(cellA + ivec3(1, 0, 0), seed), f - vec3(1,0,0));
     float n010 = dot(grad3(cellA + ivec3(0, 1, 0), seed), f - vec3(0,1,0));
@@ -222,7 +222,7 @@ float noise3D(vec3 p) {
 #if DIMENSIONS == 2
 // FBM for 2D periodic noise. Centered octaves with an RMS weight norm keep
 // the summed field's spread constant across octave counts.
-float fbm2D(vec2 st, float timeAngle, float channelOffset, int ridgedMode) {
+float fbm2D(vec2 st, float timeAngle, float channelOffset) {
     const int MAX_OCT = 8;
     float amplitude = 0.5;
     float frequency = 1.0;
@@ -234,12 +234,6 @@ float fbm2D(vec2 st, float timeAngle, float channelOffset, int ridgedMode) {
     for (int i = 0; i < MAX_OCT; i++) {
         if (i >= oct) break;
         vec2 ps = st * frequency;
-        if (ridgedMode == 1) {
-            // ridges folds the sampling domain, not the field
-            // values, so the ridged variant keeps the unridged value
-            // distribution across seeds.
-            ps = floor(ps) + (1.0 - abs(2.0 * fract(ps) - 1.0));
-        }
         float n = noise2D(ps, timeAngle, channelOffset);  // -1..1
         n = clamp(n * 1.5, -1.0, 1.0);
         n = (n + 1.0) * 0.5;
@@ -257,28 +251,20 @@ float fbm2D(vec2 st, float timeAngle, float channelOffset, int ridgedMode) {
 // 2D cross-section moves through 3D noise as time varies
 // Centered octaves with an RMS weight norm keep the summed field's spread
 // constant across octave counts.
-float fbm3D(vec2 st, float timeAngle, float channelOffset, int ridgedMode) {
+float fbm3D(vec2 st, float timeAngle, float channelOffset) {
     const int MAX_OCT = 8;
     float amplitude = 0.5;
     float frequency = 1.0;
     float sum = 0.0;
     float weightNormAcc = 0.0;
-    int oct = octaves;
-    if (oct < 1) oct = 1;
-    
+    int oct = clamp(octaves, 1, MAX_OCT);
+
     // Linear time traversal with periodic z-axis
     // time goes 0->1, map to 0->Z_PERIOD for one complete loop
     float z = timeAngle / TAU * Z_PERIOD + channelOffset;
-    
-    for (int i = 0; i < MAX_OCT; i++) {
-        if (i >= oct) break;
+
+    for (int i = 0; i < oct; i++) {
         vec3 p = vec3(st * frequency, z);
-        if (ridgedMode == 1) {
-            // ridges folds the sampling domain, not the field
-            // values, so the ridged variant keeps the unridged value
-            // distribution across seeds.
-            p.xy = floor(p.xy) + (1.0 - abs(2.0 * fract(p.xy) - 1.0));
-        }
         float n = noise3D(p);  // -1..1
         // Scale up by ~1.5 to spread the gaussian-ish distribution
         // Perlin noise rarely hits +-1, so this expands the usable range
@@ -366,29 +352,38 @@ void main() {
     }
 #endif
 
-    float r, g, b;
-
 #if DIMENSIONS == 2
     // 2D periodic noise (faster)
-    r = fbm2D(st, timeAngle, 0.0, ridges);
-    g = fbm2D(st, timeAngle, 0.333, ridges);
-    b = fbm2D(st, timeAngle, 0.667, ridges);
+    float r = fbm2D(st, timeAngle, 0.0);
+    float g = fbm2D(st, timeAngle, 0.333);
+    float b = fbm2D(st, timeAngle, 0.667);
+    vec3 col = (colorMode == 0) ? vec3(r) : vec3(r, g, b);
 #else
-    // 3D cross-section noise (original)
-    r = fbm3D(st, timeAngle, 0.0, ridges);
-    g = fbm3D(st, timeAngle, 1.33, ridges);
-    b = fbm3D(st, timeAngle, 2.67, ridges);
+    // 3D cross-section noise (original), evaluated in a single channel loop
+    // to avoid inlining three separate fbm3D copies into main().
+    int numChannels = (colorMode == 0) ? 1 : 3;
+    vec3 col = vec3(0.0);
+    for (int c = 0; c < numChannels; c++) {
+        float chOffset = (c == 0) ? 0.0 : ((c == 1) ? 1.33 : 2.67);
+        float val = fbm3D(st, timeAngle, chOffset);
+        if (c == 0) {
+            col.r = val;
+        } else if (c == 1) {
+            col.g = val;
+        } else {
+            col.b = val;
+        }
+    }
+    if (colorMode == 0) {
+        col = vec3(col.r);
+    }
 #endif
     
-    vec3 col;
-    if (colorMode == 0) {
-        // Mono mode
-        col = vec3(r);
-    } else {
-        // RGB mode
-        col = vec3(r, g, b);
+    if (ridges != 0) {
+        // Fold the field's midtones into ridges. Keep the tails and sample positions intact.
+        vec3 q = clamp(2.0 * (col - 0.25), 0.0, 1.0);
+        col += 0.5 * (abs(abs(3.0 * q - 1.0) - 1.0) - q);
     }
-    
     fragColor = vec4(col, 1.0);
 }
 `,wgsl:`// WGSL version \u2013 WebGPU
@@ -508,19 +503,13 @@ fn foldIvec3(p: vec3<i32>) -> vec3<u32> {
     );
 }
 
-fn latticeHash(p: vec3<i32>, seed: i32, k: i32) -> f32 {
-    var f = foldIvec3(p + vec3<i32>(seed));
-    f.z = f.z ^ (u32(k) * 0x9E3779B9u);
-    return nm_hash_to_unorm(nm_hash_uvec3(f));
-}
-
 // Gradient from hash - returns normalized 3D vector
 fn grad3(p: vec3<i32>, seed: i32) -> vec3<f32> {
-    // Generate independent gradient components - each component is [-1, 1]
+    let base = foldIvec3(p + vec3<i32>(seed));
     let g = vec3<f32>(
-        latticeHash(p, seed, 0) * 2.0 - 1.0,
-        latticeHash(p, seed, 1) * 2.0 - 1.0,
-        latticeHash(p, seed, 2) * 2.0 - 1.0
+        nm_hash_to_unorm(nm_hash_uvec3(base)) * 2.0 - 1.0,
+        nm_hash_to_unorm(nm_hash_uvec3(vec3<u32>(base.x, base.y, base.z ^ 0x9E3779B9u))) * 2.0 - 1.0,
+        nm_hash_to_unorm(nm_hash_uvec3(vec3<u32>(base.x, base.y, base.z ^ 0x3C6EF372u))) * 2.0 - 1.0
     );
 
     return normalize(g);
@@ -581,7 +570,7 @@ fn noise3D(p: vec3<f32>) -> f32 {
     let cellA = vec3<i32>(i32(i.x), i32(i.y), i32(iz0));
     let cellB = vec3<i32>(i32(i.x), i32(i.y), i32(iz1));
 
-    // 8 corners of 3D cube with wrapped z
+    // Corners of the periodic 3D lattice cell
     let n000 = dot(grad3(cellA + vec3<i32>(0, 0, 0), params.seed), f - vec3<f32>(0.0, 0.0, 0.0));
     let n100 = dot(grad3(cellA + vec3<i32>(1, 0, 0), params.seed), f - vec3<f32>(1.0, 0.0, 0.0));
     let n010 = dot(grad3(cellA + vec3<i32>(0, 1, 0), params.seed), f - vec3<f32>(0.0, 1.0, 0.0));
@@ -604,10 +593,9 @@ fn noise3D(p: vec3<f32>) -> f32 {
 
 // FBM for 2D periodic noise. Centered octaves with an RMS weight norm keep
 // the summed field's spread constant across octave counts.
-fn fbm2D(st: vec2<f32>, timeAngle: f32, channelOffset: f32, ridgedMode: i32) -> f32 {
+fn fbm2D(st: vec2<f32>, timeAngle: f32, channelOffset: f32) -> f32 {
     let MAX_OCT: i32 = 8;
     var amplitude: f32 = 0.5;
-    var frequency: f32 = 1.0;
     var sum: f32 = 0.0;
     var weightNormAcc: f32 = 0.0;
     var oct = params.octaves;
@@ -615,19 +603,13 @@ fn fbm2D(st: vec2<f32>, timeAngle: f32, channelOffset: f32, ridgedMode: i32) -> 
 
     for (var i: i32 = 0; i < MAX_OCT; i = i + 1) {
         if (i >= oct) { break; }
-        var ps: vec2<f32> = st * frequency;
-        if (ridgedMode == 1) {
-            // ridges folds the sampling domain, not the field
-            // values, so the ridged variant keeps the unridged value
-            // distribution across seeds.
-            ps = floor(ps) + (1.0 - abs(2.0 * fract(ps) - 1.0));
-        }
+        // Scale by the exact octave power of two before lattice sampling.
+        let ps = ldexp(st, vec2<i32>(i));
         var n = noise2D(ps, timeAngle, channelOffset);  // -1..1
         n = clamp(n * 1.5, -1.0, 1.0);
         n = (n + 1.0) * 0.5;
         sum = sum + (n - 0.5) * amplitude;
         weightNormAcc = weightNormAcc + amplitude * amplitude;
-        frequency = frequency * 2.0;
         amplitude = amplitude * 0.5;
     }
     return clamp(0.5 + sum / sqrt(max(weightNormAcc, 1e-12)), 0.0, 1.0);
@@ -637,28 +619,20 @@ fn fbm2D(st: vec2<f32>, timeAngle: f32, channelOffset: f32, ridgedMode: i32) -> 
 // 2D cross-section moves through 3D noise as time varies
 // Centered octaves with an RMS weight norm keep the summed field's spread
 // constant across octave counts.
-fn fbm3D(st: vec2<f32>, timeAngle: f32, channelOffset: f32, ridgedMode: i32) -> f32 {
+fn fbm3D(st: vec2<f32>, timeAngle: f32, channelOffset: f32) -> f32 {
     let MAX_OCT: i32 = 8;
     var amplitude: f32 = 0.5;
     var frequency: f32 = 1.0;
     var sum: f32 = 0.0;
     var weightNormAcc: f32 = 0.0;
-    var oct = params.octaves;
-    if (oct < 1) { oct = 1; }
+    let oct = clamp(params.octaves, 1, MAX_OCT);
 
     // Linear time traversal with periodic z-axis
     // time goes 0->1, map to 0->Z_PERIOD for one complete loop
     let z = timeAngle / TAU * Z_PERIOD + channelOffset;
 
-    for (var i: i32 = 0; i < MAX_OCT; i = i + 1) {
-        if (i >= oct) { break; }
-        var p = vec3<f32>(st * frequency, z);
-        if (ridgedMode == 1) {
-            // ridges folds the sampling domain, not the field
-            // values, so the ridged variant keeps the unridged value
-            // distribution across seeds.
-            p = vec3<f32>(floor(p.xy) + (1.0 - abs(2.0 * fract(p.xy) - 1.0)), p.z);
-        }
+    for (var i: i32 = 0; i < oct; i = i + 1) {
+        let p = vec3<f32>(st * frequency, z);
         var n = noise3D(p);  // -1..1
         // Scale up by ~1.5 to spread the gaussian-ish distribution
         // Perlin noise rarely hits +-1, so this expands the usable range
@@ -738,34 +712,45 @@ fn main(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
         }
     }
 
-    var r: f32;
-    var g: f32;
-    var b: f32;
-
+    var col = vec3<f32>(0.0);
     if (DIMENSIONS == 2) {
         // 2D periodic noise (faster)
-        r = fbm2D(st, timeAngle, 0.0, params.ridges);
-        g = fbm2D(st, timeAngle, 0.333, params.ridges);
-        b = fbm2D(st, timeAngle, 0.667, params.ridges);
+        let r = fbm2D(st, timeAngle, 0.0);
+        let g = fbm2D(st, timeAngle, 0.333);
+        let b = fbm2D(st, timeAngle, 0.667);
+        if (params.colorMode == 0) {
+            col = vec3<f32>(r);
+        } else {
+            col = vec3<f32>(r, g, b);
+        }
     } else {
-        // 3D cross-section noise (original)
-        r = fbm3D(st, timeAngle, 0.0, params.ridges);
-        g = fbm3D(st, timeAngle, 1.33, params.ridges);
-        b = fbm3D(st, timeAngle, 2.67, params.ridges);
+        // 3D cross-section noise (original), evaluated in a single channel loop
+        // to mirror the GLSL shader structure.
+        let numChannels: i32 = select(3, 1, params.colorMode == 0);
+        for (var c: i32 = 0; c < numChannels; c = c + 1) {
+            let chOffset = select(select(2.67, 1.33, c == 1), 0.0, c == 0);
+            let val = fbm3D(st, timeAngle, chOffset);
+            if (c == 0) {
+                col.x = val;
+            } else if (c == 1) {
+                col.y = val;
+            } else {
+                col.z = val;
+            }
+        }
+        if (params.colorMode == 0) {
+            col = vec3<f32>(col.x);
+        }
     }
 
-    var col: vec3<f32>;
-    if (params.colorMode == 0) {
-        // Mono mode
-        col = vec3<f32>(r);
-    } else {
-        // RGB mode
-        col = vec3<f32>(r, g, b);
+    if (params.ridges != 0) {
+        // Fold the field's midtones into ridges. Keep the tails and sample positions intact.
+        let q = clamp(2.0 * (col - 0.25), vec3<f32>(0.0), vec3<f32>(1.0));
+        col += 0.5 * (abs(abs(3.0 * q - 1.0) - 1.0) - q);
     }
-
     return vec4<f32>(col, 1.0);
 }
-`}},r=`# perlin
+`}},B=`# perlin
 
 Perlin-like noise with a periodic Z
 
@@ -777,8 +762,8 @@ Generates classic Perlin gradient noise with optional fractal octaves. Supports 
 
 | Parameter | Type | Default | Range | Description |
 |-----------|------|---------|-------|-------------|
-| scale | float | 25 | 0-100 | - |
-| octaves | int | 1 | 1-6 | - |
+| scale | float | 75 | 0-100 | - |
+| octaves | int | 2 | 1-6 | - |
 | colorMode | int | rgb | mono/rgb | Color mode |
 | dimensions | int | 2 | 2-3 | - |
 | ridges | boolean | false | - | - |
@@ -805,4 +790,4 @@ perlin()
 
 render(o0)
 \`\`\`
-`;if(t&&Object.keys(s).length>0){t.shaders||(t.shaders={});for(let[a,e]of Object.entries(s))t.shaders[a]={...e}}t&&r&&(t.help=r);var u="synth/perlin",d="synth",p="perlin",m=t;export{m as default,u as effectId,p as effectName,r as help,d as namespace};
+`;if(a&&Object.keys(W).length>0){a.shaders||(a.shaders={});for(let[i,t]of Object.entries(W))a.shaders[i]={...t}}a&&B&&(a.help=B);var j="synth/perlin",X="synth",H="perlin",V=a;export{V as default,j as effectId,H as effectName,B as help,X as namespace};

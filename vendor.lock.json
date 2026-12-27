@@ -1109,10 +1109,10 @@
       "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/synth/pattern.js"
     },
     {
-      "bytes": 31019,
+      "bytes": 31024,
       "path": "effects/synth/perlin.js",
-      "sha256": "107cc7cbcd007ca7eeb10428ca1adc00065cf4ef615378a05be130bdd47f29a9",
-      "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/synth/perlin.js"
+      "sha256": "7924abe3a831a5dfa9691041b9b693220732af3340bbf58f257951bf99e6c0fe",
+      "url": "https://shaders.noisedeck.app/2.0.0-pre.47/effects/synth/perlin.js"
     },
     {
       "bytes": 8584,
