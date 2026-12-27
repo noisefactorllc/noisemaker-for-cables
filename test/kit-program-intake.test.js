@@ -67,6 +67,13 @@ test('both inject.pairs targets from kit config hold a real program input', () =
   assert.match(stored, /^search synth/, `${targets[1].label}: stores a real program, not a placeholder`)
 })
 
+// Deck 2.5 emits the downloaded program as search/points/render with the seed
+// as its own statement and one chained line, so both product inputs get that
+// exact shape: the seed statement and the `emit` label are authored, not added
+// by intake.
+const POINTS_DSL = 'search synth, points, render\n\nseed 7\nnoise().pointsEmit(_id: "emit").life().pointsRender().write(o0)\n\nrender(o0)'
+const EMITTER = 'id_emit@render.pointsEmit'
+
 // Intake swaps the incoming program into the stored field, so the text has to
 // come back unchanged from a real serialise/parse cycle before it compiles.
 test('program text with _id and octaves 2.5 survives both targets and rounds to 3', async () => {
@@ -85,5 +92,38 @@ test('program text with _id and octaves 2.5 survives both targets and rounds to 
     assert.match(noise.stateId, /id_hero@synth\.noise/, `${label}: must keep the hero _id label`)
     assert.equal(noise.uniforms.octaves, 3, `${label}: octaves 2.5 must round to 3`)
     assert.ok(Number.isInteger(noise.uniforms.octaves), `${label}: octaves must be an integer`)
+  }
+})
+
+// The seeded emitter program must reach both product inputs intact and compile
+// to the emitter the program names: `seed 7` lowers to seed 8 upstream, the
+// pointsRender reads bind to the labelled emitter's own state textures.
+test('seeded emitter program survives both targets and keeps the real emitter', async () => {
+  for (const { label, path } of targets) {
+    const patch = readPatch(path)
+    dslPort(patch, label).value = POINTS_DSL
+
+    const stored = dslPort(JSON.parse(JSON.stringify(patch)), label).value
+    assert.equal(stored, POINTS_DSL, `${label}: must round-trip the seeded emitter program verbatim`)
+    assert.match(stored, /^search synth, points, render\n\nseed 7\n/m, `${label}: keeps the authored seed statement`)
+    assert.match(stored, /pointsEmit\(_id: "emit"\)/, `${label}: keeps the authored emit label`)
+
+    const graph = await compileProgram(stored)
+    const noise = graph.passes.filter((pass) => pass.effectKey === 'synth.noise')
+    assert.equal(noise.length, 1, `${label}: program must compile one synth.noise pass`)
+    assert.equal(noise[0].uniforms.seed, 8, `${label}: the authored seed 7 must lower to seed 8`)
+    assert.equal(noise[0].uniforms.octaves, 2, `${label}: seeded emitter noise keeps octaves 2`)
+
+    const emit = graph.passes.find((pass) => pass.effectKey === 'render.pointsEmit' && pass.outputs?.outXYZ)
+    assert.ok(emit, `${label}: program must compile a stateful render.pointsEmit pass`)
+    assert.equal(emit.stateId, EMITTER, `${label}: the emitter is the labelled one, not a node id`)
+
+    const reads = graph.passes.filter((pass) => pass.effectKey === 'render.pointsRender' && pass.inputs?.xyzTex)
+    assert.equal(reads.length, 3, `${label}: pointsRender samples the emitter state three times`)
+    for (const pass of reads) {
+      assert.equal(pass.inputs.xyzTex, emit.outputs.outXYZ, `${label}: pointsRender reads the emitter's xyz state`)
+      assert.equal(pass.inputs.rgbaTex, emit.outputs.outRGBA, `${label}: pointsRender reads the emitter's rgba state`)
+      assert.equal(pass.inputs.xyzTex, `global_xyz_${EMITTER}`, `${label}: reads are scoped to the emit label`)
+    }
   }
 })
