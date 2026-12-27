@@ -648,20 +648,35 @@ test('volume then solid graph compiles with the solid as final pass reading no v
   assert.equal(graph.renderSurface, 'o0')
 })
 
-test('feedback labelled _id keeps the same state key after moving a program output', async () => {
-  const heroKey = 'id_hero@filter.feedback__selfTex'
+test('feedback labelled _id keeps each label on its own self texture after moving a program output', async () => {
+  const heroRead = 'id_hero@filter.feedback__selfTex'
+  const otherRead = 'id_other@filter.feedback__selfTex'
+  const expected = [heroRead, otherRead]
   const graphs = {}
   for (const [label, dsl] of [
-    ['before', 'search synth, filter\nnoise().write(o1)\nnoise().feedback(_id: "hero").write(o0)\nrender(o0)'],
-    ['after', 'search synth, filter\nnoise().feedback(_id: "hero").write(o0)\nnoise().write(o1)\nrender(o0)'],
+    ['before', 'search synth, filter\nnoise().write(o2)\nnoise().feedback(_id: "hero").write(o0)\nnoise().feedback(_id: "other").write(o1)\nrender(o0)'],
+    ['after', 'search synth, filter\nnoise().feedback(_id: "hero").write(o0)\nnoise().feedback(_id: "other").write(o1)\nnoise().write(o2)\nrender(o0)'],
   ]) {
     const graph = await compileProgram(dsl)
-    assert.equal(graph.elementKeys.hero.op, 'filter.feedback')
-    assert.equal(graph.elementKeys.hero.state._selfTex, heroKey, `${label}: element key must come from _id`)
-    const feedbackStep = Object.values(graph.stepStateKeys)
-      .find((step) => step.op === 'filter.feedback')
-    assert.equal(feedbackStep.state._selfTex, heroKey, `${label}: step state must come from _id`)
-    assert.equal(heroKey.includes('node_'), false)
+    assert.equal(graph.elementKeys.hero.state._selfTex, heroRead, `${label}: hero element key must come from _id`)
+    assert.equal(graph.elementKeys.other.state._selfTex, otherRead, `${label}: other element key must come from _id`)
+    const feedbackSteps = Object.values(graph.stepStateKeys)
+      .filter((step) => step.op === 'filter.feedback')
+    assert.deepEqual(feedbackSteps.map((step) => step.state._selfTex), expected, `${label}: step state must come from _id`)
+
+    // Each label reads and writes its own self texture, in declaration order.
+    const feedbackPasses = graph.passes.filter((pass) => pass.effectKey === 'filter.feedback')
+    assert.deepEqual(
+      feedbackPasses.filter((pass) => pass.inputs.selfTex).map((pass) => pass.inputs.selfTex),
+      expected,
+      `${label}: feedback reads must use each label's own self texture`,
+    )
+    assert.deepEqual(
+      feedbackPasses.filter((pass) => pass.outputs.fragColor?.endsWith('__selfTex'))
+        .map((pass) => pass.outputs.fragColor),
+      expected,
+      `${label}: feedback state writes must use each label's own self texture`,
+    )
     graphs[label] = graph
   }
 
