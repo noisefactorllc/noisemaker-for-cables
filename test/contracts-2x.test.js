@@ -570,3 +570,52 @@ test('program controller exposes keyOf, stateKeysOf, and moveState from active g
   assert.equal(controller.moveState('step_1_selfTex', 'id_hero@filter.feedback__selfTex'), true)
   assert.deepEqual(moves, [['step_1_selfTex', 'id_hero@filter.feedback__selfTex']])
 })
+
+test('labelled particle emit keeps id_emit@render.pointsEmit owner keys while life state stays separate', async () => {
+  const lab = await compileProgram(
+    'search synth, points, render\nnoise().pointsEmit(_id: "emit").life().pointsRender().write(o0)\nrender(o0)',
+  )
+  const emitKeys = lab.elementKeys?.emit?.state
+  assert.ok(emitKeys, 'labelled pointsEmit must register an element key')
+  const suffix = '@render.pointsEmit'
+  assert.deepEqual(emitKeys, {
+    global_xyz: `global_xyz_id_emit${suffix}`,
+    global_rgba: `global_rgba_id_emit${suffix}`,
+    global_vel: `global_vel_id_emit${suffix}`,
+    stateSize: `stateSize_id_emit${suffix}`,
+  })
+
+  // Owner identity survives as the full "id_emit@render.pointsEmit" key, not just the bare label.
+  const emitStep = lab.stepStateKeys?.[1]
+  assert.equal(emitStep?.op, 'render.pointsEmit')
+  assert.deepEqual(emitStep.state, emitKeys)
+  assert.ok(Object.values(emitStep.state).every((key) => key.includes(`id_emit${suffix}`)))
+
+  // The downstream modifier keeps its own life state instead of inheriting emit's identity.
+  const lifeStep = lab.stepStateKeys?.[2]
+  assert.equal(lifeStep?.op, 'points.life')
+  assert.equal(lifeStep.state.global_life_data, 'global_life_data_chain_0')
+  assert.equal(lifeStep.state.forceMatrix, 'node_2_forceMatrix')
+  assert.equal(lifeStep.state.global_life_base_color, 'global_life_base_color_chain_0')
+  for (const key of Object.values(lifeStep.state)) {
+    assert.equal(key.includes('id_emit'), false, `life state ${key} must stay separate from emit state`)
+  }
+  assert.deepEqual(lifeStep.shared.global_xyz.ownerKey, `id_emit${suffix}`)
+  assert.deepEqual(lifeStep.shared.global_rgba.ownerKey, `id_emit${suffix}`)
+  assert.deepEqual(lifeStep.shared.global_vel.ownerKey, `id_emit${suffix}`)
+  assert.equal(lifeStep.shared.global_xyz.key, emitKeys.global_xyz)
+
+  // Unlabelled control keeps the positional node_1 identity and allocates no element keys.
+  const control = await compileProgram(
+    'search synth, points, render\nnoise().pointsEmit().life().pointsRender().write(o0)\nrender(o0)',
+  )
+  assert.deepEqual(Object.keys(control.elementKeys || {}), [])
+  assert.deepEqual(control.stepStateKeys[1].state, {
+    global_xyz: 'global_xyz_node_1',
+    global_rgba: 'global_rgba_node_1',
+    global_vel: 'global_vel_node_1',
+    stateSize: 'stateSize_node_1',
+  })
+  assert.equal(control.stepStateKeys[1].shared, undefined)
+  assert.equal(control.stepStateKeys[2].state.global_life_data, 'global_life_data_chain_0')
+})
