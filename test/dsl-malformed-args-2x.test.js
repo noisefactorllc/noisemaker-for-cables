@@ -163,6 +163,41 @@ test('a trailing comma inside an inline array is accepted', async () => {
   assert.deepEqual(tokens(await compileProgram(program('noise(scaleX: [1, 2,])'))), reference)
 })
 
+// The two literal spec forms. The parser is asked directly, so acceptance is
+// shown on the argument list itself: a trailing comma must add no positional
+// slot and no keyword, or an empty slot would have slipped through as a value.
+test('noise(scale: 1,) and noise(1,) reach the parser as the same argument list', async () => {
+  const core = await import('../vendor-cache/noisemaker-shaders-core.esm.js?malformed-args-trailing')
+  const call = (body) => core.parse(core.lex(program(body))).plans[0].chain[0]
+  const strip = (node) => JSON.stringify(node, (key, value) => (key === 'loc' || key === 'position' ? undefined : value))
+  for (const [withComma, without] of [
+    ['noise(scale: 1,)', 'noise(scale: 1)'],
+    ['noise(1,)', 'noise(1)'],
+    ['noise(scaleX: 75, scaleY: 50,)', 'noise(scaleX: 75, scaleY: 50)'],
+  ]) {
+    const trailing = call(withComma)
+    const reference = call(without)
+    assert.equal(trailing.args.length, reference.args.length, withComma)
+    assert.deepEqual(Object.keys(trailing.kwargs ?? {}), Object.keys(reference.kwargs ?? {}), withComma)
+    assert.equal(strip(trailing), strip(reference), `${withComma}: the trailing comma changed the call`)
+  }
+  // `scale` is not a noise argument, so `noise(scale: 1)` is refused later, by
+  // the argument check rather than the parser. The trailing comma must not
+  // change that outcome either, in either direction.
+  const outcome = async (body) => {
+    try {
+      return { accepted: true, tokens: tokens(await compileProgram(program(body))) }
+    } catch (caught) {
+      return { accepted: false, code: caught.code, diagnostics: caught.diagnostics }
+    }
+  }
+  const unknownScale = await outcome('noise(scale: 1)')
+  assert.equal(unknownScale.accepted, false)
+  assert.equal(unknownScale.diagnostics[0].message, "Unknown argument 'scale' for noise()")
+  assert.deepEqual(await outcome('noise(scale: 1,)'), unknownScale)
+  assert.deepEqual(await outcome('noise(1,)'), await outcome('noise(1)'))
+})
+
 // --- Termination, determinism, and no silent acceptance --------------------
 
 test('malformed lists fail identically on every run and terminate quickly', { timeout: 20_000 }, async () => {
