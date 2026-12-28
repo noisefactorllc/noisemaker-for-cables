@@ -14,7 +14,7 @@ globalThis.document ||= {
 }
 
 const { compileProgram } = await import('../src/runtime/engine.js')
-const { formatDslError } = await import('../vendor-cache/noisemaker-shaders-core.esm.js')
+const { formatDslError, lex } = await import('../vendor-cache/noisemaker-shaders-core.esm.js')
 
 // The 2.x lexer advances the column once per source character, resets it only
 // on '\n', and treats '\r' and '\t' as ordinary one-column characters. The
@@ -186,4 +186,61 @@ test('a valid CRLF, tab-indented program compiles identically to its LF form', a
   const crlf = await compileProgram(lines.join(CRLF))
   assert.deepEqual(crlf.passes, lf.passes, 'line endings changed the compiled graph')
   assert.ok(lf.passes.length > 0, 'fixture compiled to no passes')
+})
+
+// Pin for the single-line `/*...*/` block comment: it must be a token boundary,
+// not a deletion. A comment stripper that cut the comment text out of the source
+// string would lex `filter/*c*/feedback` as one identifier `filterfeedback` and
+// `p3/*c*/noise` as `p3noise`; the shipped lexer must emit COMMENT between the
+// two separate lexemes instead.
+const shape = (tokens) => tokens.map((token) => `${token.type}:${token.lexeme}`)
+
+test('a single-line block comment separates identifiers instead of gluing them', () => {
+  assert.deepEqual(shape(lex('search synth, filter/*c*/feedback()')), [
+    'SEARCH:search', 'IDENT:synth', 'COMMA:,', 'IDENT:filter',
+    'COMMENT:/*c*/', 'IDENT:feedback', 'LPAREN:(', 'RPAREN:)', 'EOF:',
+  ])
+  assert.deepEqual(shape(lex('gamut p3/*c*/noise()')), [
+    'IDENT:gamut', 'IDENT:p3', 'COMMENT:/*c*/', 'IDENT:noise',
+    'LPAREN:(', 'RPAREN:)', 'EOF:',
+  ])
+  for (const [source, left, right] of [
+    ['a/*c*/b', 'a', 'b'],
+    ['a/***/b', 'a', 'b'],
+    ['fi/*c*/lter', 'fi', 'lter'],
+    ['re/*c*/nder(o0)', 're', 'nder'],
+  ]) {
+    const tokens = lex(source)
+    const comment = tokens.findIndex((token) => token.type === 'COMMENT')
+    assert.notEqual(comment, -1, `${source} lost its comment token`)
+    assert.ok(comment > 0, `${source} has no left neighbour`)
+    assert.equal(tokens[comment - 1].lexeme, left, `${source} left lexeme`)
+    assert.equal(tokens[comment + 1].lexeme, right, `${source} right lexeme`)
+  }
+})
+
+test('block comments are boundaries, not deletions, across a whole statement', () => {
+  const withComments = lex('search/*a*/synth/*b*/,/*c*/filter')
+  const spaced = lex('search synth , filter')
+  assert.deepEqual(
+    shape(withComments.filter((token) => token.type !== 'COMMENT')),
+    shape(spaced),
+  )
+  assert.equal(withComments.filter((token) => token.type === 'COMMENT').length, 3)
+})
+
+test('a comment does not let an adjacent name parse as a directive', async () => {
+  // The lexer keeps the comment as a boundary, so the parser sees two tokens
+  // and refuses each adjacent form with its own code rather than reading a
+  // silently glued name.
+  for (const [source, code] of [
+    ['search/*c*/synth\nrender(o0)', 'P004'],
+    ['search synth\ngamut/*c*/p3\nrender(o0)', 'P012'],
+    ['search synth\nseed/*c*/7\nrender(o0)', 'P011'],
+  ]) {
+    await assert.rejects(compileProgram(source), (error) => {
+      assert.equal(error?.diagnostic?.code, code, `${JSON.stringify(source)}: ${error.message}`)
+      return true
+    }, `${JSON.stringify(source)} was accepted`)
+  }
 })
