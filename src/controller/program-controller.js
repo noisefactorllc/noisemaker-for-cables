@@ -28,10 +28,22 @@ function copySize(size) {
   return size ? { ...size } : null
 }
 
+function isUsableDimension(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 1
+}
+
 function clampDimension(value, maximum) {
   const numeric = Number(value)
   const integer = Number.isFinite(numeric) ? Math.floor(numeric) : 1
-  return Math.min(maximum, Math.max(1, integer))
+  // A sub-pixel device maximum floors to 0, which would hand the atlas
+  // allocators a 0x0 request and throw. Never clamp below one pixel.
+  return Math.min(Math.max(1, maximum), Math.max(1, integer))
+}
+
+function isDegenerateResize(size) {
+  if (!size || typeof size !== 'object') return false
+  const provided = [size.width, size.height].filter((value) => value !== undefined)
+  return provided.length === 2 && provided.every((value) => !isUsableDimension(value))
 }
 
 function normalizeRequestedSize(size, fallback) {
@@ -1058,7 +1070,18 @@ export function createProgramController({
   function configure({ dsl, size } = {}) {
     if (state.lifecycle === 'disposed') return Promise.resolve(snapshot())
     if (dsl !== undefined) assertDsl(dsl)
-    const requestedSize = normalizeRequestedSize(size, state.requestedSize)
+    let requestedSize = normalizeRequestedSize(size, state.requestedSize)
+    // A 0x0/negative/non-finite resize is not a usable size request: keep the
+    // last valid requested size, active texture and error state instead of
+    // rebuilding at 1x1 or letting the atlas allocator throw RangeError.
+    if (state.activeSize && isDegenerateResize(requestedSize)) {
+      const previous = isUsableDimension(state.requestedSize?.width) &&
+        isUsableDimension(state.requestedSize?.height)
+        ? copySize(state.requestedSize)
+        : copySize(state.activeSize)
+      requestedSize = previous ?? requestedSize
+      if (dsl === undefined) return Promise.resolve(snapshot())
+    }
     state.generation += 1
     if (dsl !== undefined) {
       state.desiredDsl = dsl
