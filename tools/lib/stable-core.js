@@ -102,6 +102,17 @@ export function deriveStableCore(release) {
     '  const rawOrigin = typeof legacyShadersOrigin === "string" && legacyShadersOrigin.trim() ? legacyShadersOrigin.trim() : DEFAULT_SHADERS_CDN_ORIGIN;\n' +
     '  if (!rawOrigin) throw new Error("A shaders pragma needs legacyShadersOrigin or legacyShadersProvider: this core has no default shaders origin");\n')
 
+  // A volume/geometry copy (write3d of a read3d surface) takes its atlas size
+  // from the source at copy time. Overwriting the source surface later with a
+  // different volume size must not retroactively re-size the earlier copy, so
+  // the copy keeps the size its blit was compiled against.
+  core = replaceOnce(core,
+    '    const source = exportedTextures.get(id);\n' +
+    '    if (!source || source === id) return textureSpecs[id];\n',
+    '    const source = exportedTextures.get(id);\n' +
+    '    if (!source || source === id) return textureSpecs[id];\n' +
+    '    if (textureSpecs[source]) return textureSpecs[id];\n')
+
   core = replaceOnce(core, ' * Build: 0bd35aa1\n', ' * Build: 0bd35aa1 (stable subset)\n')
   return core
 }

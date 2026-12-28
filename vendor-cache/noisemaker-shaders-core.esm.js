@@ -21753,6 +21753,7 @@ function expand(compilationResult, options = {}) {
     visited.add(id);
     const source = exportedTextures.get(id);
     if (!source || source === id) return textureSpecs[id];
+    if (textureSpecs[source]) return textureSpecs[id];
     const spec = resolveExport(source, visited);
     if (spec) textureSpecs[id] = { ...spec };
     return textureSpecs[id];
