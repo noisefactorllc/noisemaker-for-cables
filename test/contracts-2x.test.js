@@ -854,3 +854,59 @@ test('let-bound labelled pointsEmit keeps distinct state keys and S011 refuses a
     )
   }
 })
+
+// S001 cycle detection belongs to the first closing declaration, not to a call
+// site: `let a = noise` then `let noise = a` closes the cycle, so the compiler
+// must reject the program while resolving those bindings. The diagnostic names
+// the cycle path, carries no location (it is not tied to `noise()`), and the
+// call site adds no unknown-effect diagnostic of its own.
+const cycleDiagnostics = async (dsl) => {
+  try {
+    await compileProgram(dsl)
+  } catch (error) {
+    assert.equal(error.code, 'ERR_COMPILATION_FAILED')
+    return error.diagnostics
+  }
+  assert.fail('the first closing declaration must reject the program')
+}
+
+// A bare-alias rebinding chain through a second name never closes on itself, so
+// the same `let` shape stays legal and compiles to the graph of the direct call.
+const noiseSeeds = (graph) => graph.passes
+  .filter((pass) => pass.effectKey === 'synth.noise')
+  .map((pass) => pass.uniforms.seed)
+
+test('S001 fires at the first closing bare-alias declaration and the call site stays silent', async () => {
+  const head = ['search synth, mixer', 'seed 7', 'let a = noise', 'let noise = a']
+  const withCall = [...head, 'noise().write(o0)', 'render(o0)'].join('\n')
+  const withoutCall = [...head, 'render(o0)'].join('\n')
+
+  for (const [label, dsl] of [['call site', withCall], ['no call site', withoutCall]]) {
+    const diagnostics = await cycleDiagnostics(dsl)
+    const cycles = diagnostics.filter((d) => d.code === 'S001'
+      && d.message === 'Automation cycle detected: noise -> a -> noise')
+    assert.equal(cycles.length, 1, `${label}: one cycle diagnostic, saw ${JSON.stringify(diagnostics)}`)
+    assert.equal(cycles[0].severity, 'error', `${label}: cycle is an error`)
+    assert.equal(cycles[0].identifier, 'noise', `${label}: cycle is attributed to the declared name`)
+    assert.equal(cycles[0].location, undefined, `${label}: the cycle belongs to the declarations, not a call site`)
+    assert.deepEqual(
+      diagnostics.filter((d) => /Unknown effect/.test(d.message)),
+      [],
+      `${label}: the call site must not be what fails, saw ${JSON.stringify(diagnostics)}`,
+    )
+  }
+})
+
+test('a bare-alias rebinding chain that never closes on itself still compiles', async () => {
+  const direct = await compileProgram('search synth, mixer\nseed 30\nnoise().write(o0)\nrender(o0)')
+  const rebinding = await compileProgram(
+    'search synth, mixer\nseed 30\n'
+    + 'let b = noise\n'
+    + 'let c = b\n'
+    + 'let b = c\n'
+    + 'b().write(o0)\n'
+    + 'render(o0)',
+  )
+  assert.deepEqual(noiseSeeds(rebinding), [41], 'the call-site seed reaches the resolved op')
+  assert.deepEqual(rebinding.passes, direct.passes, 'the rebinding chain draws one noise pass like the direct call')
+})
