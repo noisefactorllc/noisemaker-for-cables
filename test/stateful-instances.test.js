@@ -256,6 +256,47 @@ test('single instances retain their existing texture IDs', () => {
   assertSize(pipeline, 'global_rd_state_chain_1', 256)
 })
 
+test('five instances in one chain each get a distinct state texture and zoom size', () => {
+  const { graph, pipeline } = build('reactionDiffusion(zoom: x1).blendMode(blendTex: reactionDiffusion(zoom: x2)).blendMode(blendTex: reactionDiffusion(zoom: x4)).blendMode(blendTex: reactionDiffusion(zoom: x8)).blendMode(blendTex: reactionDiffusion(zoom: x16)).write(o0)')
+  const nodes = instances(graph, 'reactionDiffusion', 'global_rd_state')
+  assert.equal(nodes.length, 5)
+  assert.equal(new Set(nodes.map(node => node.texture)).size, 5, 'every instance needs its own state texture')
+  assert.equal(new Set(nodes.map(node => graph.textures.get(node.texture).width.screenDivide)).size, 5)
+  for (const [index, node] of nodes.entries()) assertSize(pipeline, node.texture, [1024, 512, 256, 128, 64][index])
+})
+
+test('chain-scoped and node-scoped state IDs coexist across two chains', () => {
+  const { graph, pipeline } = build('reactionDiffusion(zoom: x4).blendMode(blendTex: reactionDiffusion(zoom: x16)).write(o0)\nread(o0).reactionDiffusion(zoom: x8).reactionDiffusion(zoom: x2).write(o1)')
+  const nodes = instances(graph, 'reactionDiffusion', 'global_rd_state')
+  assert.deepEqual(
+    nodes.map(node => node.texture),
+    ['global_rd_state_chain_0', 'global_rd_state_chain_0_node_1', 'global_rd_state_chain_1', 'global_rd_state_chain_1_node_6'],
+  )
+  for (const [index, node] of nodes.entries()) assertSize(pipeline, node.texture, [256, 64, 128, 512][index])
+})
+
+test('per-instance zoom updates are order independent and idempotent', () => {
+  for (const order of [[0, 1], [1, 0]]) {
+    const { graph, pipeline } = build(programs.A)
+    const nodes = instances(graph, 'reactionDiffusion', 'global_rd_state')
+    const renderer = Object.create(CanvasRenderer.prototype)
+    renderer._pipeline = pipeline
+    for (const index of order) {
+      renderer.applyStepParameterValues({ [`step_${nodes[index].stepIndex}`]: { zoom: [2, 32][index] } })
+    }
+    assertSize(pipeline, nodes[0].texture, 512)
+    assertSize(pipeline, nodes[1].texture, 32)
+    for (const index of order.reverse()) {
+      renderer.applyStepParameterValues({ [`step_${nodes[index].stepIndex}`]: { zoom: [2, 32][index] } })
+      assertSize(pipeline, nodes[0].texture, 512)
+      assertSize(pipeline, nodes[1].texture, 32)
+    }
+    for (const [index, node] of nodes.entries()) {
+      for (const pass of node.passes) assert.equal(pass.uniforms.zoom, [2, 32][index])
+    }
+  }
+})
+
 // The vendored core also keeps the legacy expansion entry; reference it so the
 // import surface of this contract stays bound to the core's public API.
 test('expander entry remains exported by the vendored core', () => {
