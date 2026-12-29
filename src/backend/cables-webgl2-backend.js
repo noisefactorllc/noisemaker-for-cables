@@ -81,6 +81,18 @@ function throwWithCleanupFailures(primaryError, cleanupErrors, message) {
   throw new AggregateError(cleanupErrors, message, { cause: primaryError })
 }
 
+// GLSL and WGSL both read CR, CRLF and LF as line terminators, so a CR-only
+// source means exactly what its LF spelling means. The locked vendored core
+// scans comments, directives and the prelude for LF only, so a CR-only source
+// reaches it with its first line unseparated: prepending the prelude then leaves
+// the original `#version` and its comment on the prelude's last line. Normalizing
+// the line endings the host hands to the core is equivalent, stays inside this
+// adapter, and leaves the pinned derivation untouched.
+function normalizeShaderLineEndings(source) {
+  if (typeof source !== 'string' || !source.includes('\r')) return source
+  return source.replace(/\r\n?/g, '\n')
+}
+
 function mrtKeyReferencesTextureId(fboId, textureId) {
   if (typeof fboId !== 'string' || !fboId.startsWith('mrt_') || !textureId) return false
   const body = fboId.slice(4)
@@ -307,7 +319,7 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
           `Shader source missing for program '${id}'. You may need to regenerate the shader manifest.`,
         )
       }
-      const source = this.injectDefines(rawSource, spec.defines || {})
+      const source = this.injectDefines(normalizeShaderLineEndings(rawSource), spec.defines || {})
       const usingDefaultVertex = !spec.vertex
       // A custom vertex shader (points/billboard deposit draws) needs the same compile-time
       // defines as the fragment when they share a program's defines (e.g. pointsRender /
@@ -316,7 +328,7 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       // custom vertex source to inject into — the shared DEFAULT_VERTEX_SHADER never references
       // an effect's defines and injectDefines() would otherwise double-prepend a #version line.
       const vertexSource = spec.vertex
-        ? this.injectDefines(spec.vertex, spec.defines || {})
+        ? this.injectDefines(normalizeShaderLineEndings(spec.vertex), spec.defines || {})
         : DEFAULT_VERTEX_SHADER
       let vertexShader = null
       let fragmentShader = null
