@@ -95,6 +95,28 @@ test('program text with _id and octaves 2.5 survives both targets and rounds to 
   }
 })
 
+// A patch authored on Windows carries CRLF line breaks in the DSL field. Intake
+// stores the text byte for byte, so the CRLF program must round-trip unchanged
+// and still compile to the same pass as its LF twin.
+test('CRLF program text round-trips and compiles like its LF twin', async () => {
+  const crlf = PROGRAM_DSL.replace(/\n/g, '\r\n')
+  assert.notEqual(crlf, PROGRAM_DSL)
+
+  for (const { label, path } of targets) {
+    const patch = readPatch(path)
+    dslPort(patch, label).value = crlf
+
+    const stored = dslPort(JSON.parse(JSON.stringify(patch)), label).value
+    assert.equal(stored, crlf, `${label}: must keep the CRLF text verbatim`)
+    assert.match(stored, /\r\nrender\(o0\)$/, `${label}: the final line break survives`)
+
+    const noise = (await compileProgram(stored)).passes.find((pass) => pass.effectKey === 'synth.noise')
+    assert.ok(noise, `${label}: CRLF program must compile a synth.noise pass`)
+    assert.match(noise.stateId, /id_hero@synth\.noise/, `${label}: CRLF keeps the hero _id label`)
+    assert.equal(noise.uniforms.octaves, 3, `${label}: CRLF octaves 2.5 must round to 3`)
+  }
+})
+
 // The seeded emitter program must reach both product inputs intact and compile
 // to the emitter the program names: `seed 7` lowers to seed 8 upstream, the
 // pointsRender reads bind to the labelled emitter's own state textures.

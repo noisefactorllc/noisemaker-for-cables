@@ -65,3 +65,52 @@ test('heightTex switches the height surface independently of inputTex', async ()
   assert.equal(fromO2.inputs.inputTex, omitted.inputs.inputTex)
   assert.notEqual(fromO1.inputs.heightMap, fromO2.inputs.heightMap)
 })
+
+// Two lighting calls on one chain are two passes, and each keeps its own height
+// binding: the second call must not overwrite the first pass's heightMap, and
+// the chained input of the second pass is the first pass's output.
+test('chained lighting calls keep one heightMap per pass', async () => {
+  const graph = await compileProgram(
+    'search synth, filter\n' +
+    'noise(_id: "b").lighting(heightTex: read(o1)).lighting(heightTex: read(o2)).write(o0)\n' +
+    'noise(_id: "h1").write(o1)\n' +
+    'noise(_id: "h2").write(o2)\n' +
+    'render(o0)',
+  )
+
+  const passes = graph.passes.filter((pass) => pass.effectKey === 'filter.lighting')
+  assert.equal(passes.length, 2, 'each lighting call compiles one pass')
+  assert.deepEqual(passes.map((pass) => pass.inputs.heightMap), ['global_o1', 'global_o2'])
+  assert.equal(passes[1].inputs.inputTex, passes[0].outputs.fragColor,
+    'the second pass takes its body from the first pass output')
+})
+
+// A height surface nothing writes is not diagnosed in 2.x: the binding still
+// names the surface, exactly like a dangling read(oN).
+test('an unwritten height surface stays named in the binding', async () => {
+  const pass = lightingPass(await compileProgram(
+    'search synth, filter\nnoise().lighting(heightTex: read(o3)).write(o0)\nrender(o0)',
+  ))
+  assert.equal(pass.inputs.heightMap, 'global_o3')
+  assert.notEqual(pass.inputs.heightMap, pass.inputs.inputTex)
+})
+
+// The deprecated `heightMap` alias still binds the same slot, and the core
+// reports it as S007 through console.warn rather than refusing the program.
+test('the heightMap alias binds heightMap and warns once', async () => {
+  const seen = []
+  const previous = console.warn
+  console.warn = (...args) => seen.push(args.join(' '))
+  let pass
+  try {
+    pass = lightingPass(await compileProgram(
+      'search synth, filter\nnoise().lighting(heightMap: read(o1)).write(o0)\nnoise(_id: "h").write(o1)\nrender(o0)',
+    ))
+  } finally {
+    console.warn = previous
+  }
+
+  assert.equal(pass.inputs.heightMap, 'global_o1')
+  assert.equal(seen.length, 1, `expected one deprecation warning, saw ${JSON.stringify(seen)}`)
+  assert.match(seen[0], /S007: param 'heightMap' is deprecated, use 'heightTex'/)
+})
