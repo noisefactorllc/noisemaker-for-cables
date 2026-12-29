@@ -113,6 +113,21 @@ export function deriveStableCore(release) {
     '    if (!source || source === id) return textureSpecs[id];\n' +
     '    if (textureSpecs[source]) return textureSpecs[id];\n')
 
+  // read(o3) is an output read, read(xyz0)/read(vel0)/read(rgba0) are reads of
+  // named surfaces: both bind the same global_<name> texture, and only read(none)
+  // leaves the chain input unbound.
+  core = replaceOnce(core,
+    '        const tex = step.args?.tex;\n' +
+    '        if (tex && tex.kind === "output") {\n',
+    '        const tex = step.args?.tex;\n' +
+    '        if (tex && tex.name !== "none" && (tex.kind === "output" || tex.kind === "source" || tex.kind === "xyz" || tex.kind === "vel" || tex.kind === "rgba")) {\n')
+
+  // An inline write already blitted into its target, so the plan's trailing
+  // write of that same named surface must not emit a second final_blit.
+  core = replaceOnce(core,
+    '      const alreadyWritten = lastInlineWriteTarget && lastInlineWriteTarget.kind === "output" && lastInlineWriteTarget.name === outName;\n',
+    '      const alreadyWritten = lastInlineWriteTarget && lastInlineWriteTarget.name === outName;\n')
+
   core = replaceOnce(core, ' * Build: 0bd35aa1\n', ' * Build: 0bd35aa1 (stable subset)\n')
   return core
 }

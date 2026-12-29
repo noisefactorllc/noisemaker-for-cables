@@ -20634,7 +20634,7 @@ function expand(compilationResult, options = {}) {
       if (!step || typeof step !== "object") continue;
       if (step.builtin && step.op === "_read") {
         const tex = step.args?.tex;
-        if (tex && tex.kind === "output") {
+        if (tex && tex.name !== "none" && (tex.kind === "output" || tex.kind === "source" || tex.kind === "xyz" || tex.kind === "vel" || tex.kind === "rgba")) {
           currentInput = `global_${tex.name}`;
         }
         const nodeId3 = `node_${step.temp}`;
@@ -21716,7 +21716,7 @@ function expand(compilationResult, options = {}) {
     if (plan.write && currentInput) {
       const outName = typeof plan.write === "object" ? plan.write.name : plan.write;
       lastWrittenSurface = outName;
-      const alreadyWritten = lastInlineWriteTarget && lastInlineWriteTarget.kind === "output" && lastInlineWriteTarget.name === outName;
+      const alreadyWritten = lastInlineWriteTarget && lastInlineWriteTarget.name === outName;
       if (alreadyWritten) {
         continue;
       }
