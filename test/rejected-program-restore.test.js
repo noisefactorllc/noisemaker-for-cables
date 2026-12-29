@@ -115,4 +115,49 @@ test('pinned core Pipeline keeps the accepted programs when a candidate graph is
     ['candidate_node_0_solid', 'candidate_node_1_extra'],
     'Expected the candidate programs to be released',
   )
+
+  // The restored program still renders the accepted graph, and the next
+  // candidate that does compile supersedes it: it must be released once.
+  await pipeline.compilePrograms({
+    passes: [{ id: 'a', program: 'node_0_solid' }],
+    programs: { node_0_solid: { source: 'accepted solid v2' } },
+    textures: new Map(),
+  })
+  assert.equal(
+    released.filter((handle) => handle === acceptedSolid.handle).length,
+    1,
+    'the superseded accepted program was released more than once',
+  )
+  assert.equal(backend._retainedPrograms, null, 'compile retention was not cleared after success')
+})
+
+test('a candidate rejected before it replaces any program releases nothing', async () => {
+  const backend = new MockBackend()
+  const released = []
+  backend.releaseProgram = (program) => released.push(program.handle)
+  const accepted = {
+    passes: [{ id: 'a', program: 'node_0_solid' }],
+    programs: { node_0_solid: { source: 'accepted solid' } },
+    textures: new Map(),
+  }
+  const pipeline = new Pipeline(accepted, backend)
+  await pipeline.compilePrograms()
+  const acceptedSolid = backend.programs.get('node_0_solid')
+
+  backend.compileProgram = async (id, spec) => {
+    if (spec.source === 'invalid') throw { code: 'ERR_SHADER_COMPILE', program: id }
+    backend.programs.set(id, { handle: `candidate_${id}` })
+  }
+  await assert.rejects(
+    pipeline.compilePrograms({
+      passes: [{ id: 'a', program: 'node_0_solid' }],
+      programs: { node_0_solid: { source: 'invalid' } },
+      textures: new Map(),
+    }),
+    (error) => error.code === 'ERR_SHADER_COMPILE',
+  )
+
+  assert.deepEqual(released, [], 'nothing was compiled, so nothing may be released')
+  assert.equal(backend.programs.get('node_0_solid'), acceptedSolid, 'the accepted program was replaced')
+  assert.equal(backend._retainedPrograms, null, 'compile retention was not cleared after a rejection')
 })
