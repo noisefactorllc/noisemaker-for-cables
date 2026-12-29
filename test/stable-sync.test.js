@@ -206,3 +206,76 @@ test('experimental syntax and renderer interfaces remain absent', () => {
     assert.equal(member in core.CanvasRenderer.prototype, false, member)
   }
 })
+
+test('resizing a WebGL2 depth buffer reuses its storage and keeps the caller framebuffer', () => {
+  let bound = { id: 'caller' }
+  const original = bound
+  const calls = []
+  const gl = {
+    FRAMEBUFFER: 1, FRAMEBUFFER_BINDING: 2, RENDERBUFFER: 3,
+    FRAMEBUFFER_COMPLETE: 4, DEPTH_COMPONENT24: 5, DEPTH_ATTACHMENT: 6,
+    getParameter: () => bound,
+    createRenderbuffer: () => { calls.push('create'); return { id: 'depth' } },
+    bindFramebuffer(target, fbo) { calls.push('bindFramebuffer'); bound = fbo },
+    bindRenderbuffer(target, buffer) { calls.push(['bindRenderbuffer', buffer?.id ?? null]) },
+    renderbufferStorage(target, format, width, height) { calls.push(['storage', width, height]) },
+    framebufferRenderbuffer() { calls.push('attach') },
+    checkFramebufferStatus: () => 4,
+    deleteRenderbuffer() { calls.push('delete') },
+  }
+  const backend = Object.create(core.WebGL2Backend.prototype)
+  backend.gl = gl
+  backend.depthBuffers = new Map()
+  const fbo = { id: 'target' }
+  backend.ensureDepthBuffer(fbo, 4, 4)
+  const entry = backend.depthBuffers.get(fbo)
+
+  // A repeated call at the same size must not re-allocate or re-store.
+  backend.ensureDepthBuffer(fbo, 4, 4)
+  assert.equal(backend.depthBuffers.get(fbo), entry, 'An unchanged size must keep the same entry')
+  assert.deepEqual(calls, ['create', ['bindRenderbuffer', 'depth'], ['storage', 4, 4], 'bindFramebuffer',
+    'attach', 'bindFramebuffer', ['bindRenderbuffer', null]], 'A repeated ensure must not touch the GL or the caller framebuffer')
+
+  // A size change re-stores the same renderbuffer instead of leaking a new one.
+  calls.length = 0
+  backend.ensureDepthBuffer(fbo, 8, 8)
+  assert.equal(backend.depthBuffers.get(fbo), entry, 'A resize must reuse the renderbuffer')
+  assert.equal(backend.depthBuffers.get(fbo).width, 8)
+  assert.equal(backend.depthBuffers.get(fbo).height, 8)
+  assert.deepEqual(calls, [['bindRenderbuffer', 'depth'], ['storage', 8, 8], ['bindRenderbuffer', null]],
+    'A resize must only re-store the existing renderbuffer')
+  assert.equal(bound, original, 'A resize must leave the caller framebuffer bound')
+})
+
+test('a change to either dimension alone re-stores the WebGL2 depth buffer', () => {
+  const storages = []
+  const gl = {
+    FRAMEBUFFER: 1, FRAMEBUFFER_BINDING: 2, RENDERBUFFER: 3, FRAMEBUFFER_COMPLETE: 4,
+    DEPTH_COMPONENT24: 5, DEPTH_ATTACHMENT: 6,
+    getParameter: () => null, createRenderbuffer: () => ({ id: 'depth' }),
+    bindFramebuffer() {}, bindRenderbuffer() {},
+    renderbufferStorage(target, format, width, height) { storages.push([width, height]) },
+    framebufferRenderbuffer() {}, checkFramebufferStatus: () => 4, deleteRenderbuffer() {},
+  }
+  const backend = Object.create(core.WebGL2Backend.prototype)
+  backend.gl = gl
+  backend.depthBuffers = new Map()
+  const fbo = { id: 'target' }
+  backend.ensureDepthBuffer(fbo, 4, 2)
+  const entry = backend.depthBuffers.get(fbo)
+  assert.deepEqual(storages, [[4, 2]])
+  assert.deepEqual([entry.width, entry.height], [4, 2])
+
+  // Width alone changes: the guard is a disjunction, so this must re-store.
+  backend.ensureDepthBuffer(fbo, 8, 2)
+  assert.deepEqual(storages, [[4, 2], [8, 2]], 'A width-only change must re-store depth storage')
+  assert.equal(backend.depthBuffers.get(fbo), entry, 'A width-only change must reuse the renderbuffer')
+  assert.deepEqual([entry.width, entry.height], [8, 2], 'A width-only change must record the new size')
+
+  // Height alone changes: likewise.
+  backend.ensureDepthBuffer(fbo, 8, 9)
+  assert.deepEqual(storages, [[4, 2], [8, 2], [8, 9]], 'A height-only change must re-store depth storage')
+  assert.equal(backend.depthBuffers.get(fbo), entry, 'A height-only change must reuse the renderbuffer')
+  assert.deepEqual([entry.width, entry.height], [8, 9], 'A height-only change must record the new size')
+  assert.equal(backend.depthBuffers.size, 1, 'Resizing must never add a second map entry')
+})

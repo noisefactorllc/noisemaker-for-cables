@@ -183,3 +183,73 @@ test('pinned core Pipeline reports a sink isolated errors to its optional onErro
   assert.equal(resizedTexture.width, 640)
   assert.equal(resizedTexture.height, 480)
 })
+
+test('a sink remover is idempotent and drops the sink counters on first call', async () => {
+  const backend = new MockBackend()
+  const pipeline = new Pipeline({ passes: [], textures: new Map(), renderSurface: 'o0' }, backend)
+  await pipeline.init(64, 64)
+
+  const closed = []
+  let failing = false
+  const sink = {
+    configure() { if (failing) throw new Error('configure failed') },
+    submit() { return true },
+    close() { closed.push('close') },
+  }
+  const remove = pipeline.addSink(sink)
+  failing = true
+  pipeline.resize(128, 128)
+  assert.deepEqual(pipeline.sinkManager.stats.get(sink), { accepted: 0, dropped: 0, failed: 1 })
+
+  // Adding to an already-configured manager configures at once; a throw there
+  // escapes addSink as-is and must not leave a half-registered sink behind.
+  const late = {
+    configure() { throw new Error('late configure failed') },
+    submit() { return true },
+    close() {},
+  }
+  assert.throws(() => pipeline.addSink(late), /late configure failed/)
+  assert.equal(pipeline.sinkManager.stats.has(late), false, 'A rejected sink must keep no counters')
+  assert.deepEqual(pipeline.sinkManager.stats.get(sink), { accepted: 0, dropped: 0, failed: 1 })
+
+  remove()
+  remove()
+  assert.deepEqual(closed, ['close'], 'Removal must close the sink exactly once')
+  assert.equal(pipeline.sinkManager.stats.has(sink), false, 'A removed sink must not keep counters')
+  assert.equal(pipeline.sinkManager.stats.size, 0, 'No counters may outlive their sink')
+
+  // The frame keeps rendering after the failing sink is gone.
+  pipeline.render(0, 0)
+})
+
+test('only a literal true defers the frame and a non-Error throw is still counted', async () => {
+  const backend = new MockBackend()
+  const pipeline = new Pipeline({ passes: [], textures: new Map(), renderSurface: 'o0' }, backend)
+  await pipeline.init(64, 64)
+
+  const reported = []
+  const truthyDefer = {
+    configure() {},
+    deferRender() { return 1 },
+    submit() { return true },
+    close() {},
+    onError(error) { reported.push(error) },
+  }
+  const throwNull = {
+    configure() {},
+    deferRender() { throw null },
+    submit() { return true },
+    close() {},
+    onError(error) { reported.push(error) },
+  }
+  pipeline.addSink(truthyDefer)
+  pipeline.addSink(throwNull)
+
+  assert.equal(pipeline.shouldDeferRender(), false, 'A non-boolean return must not defer the frame')
+  pipeline.render(0, 0)
+
+  assert.equal(reported.length, 1, 'A throw of null must still reach onError once')
+  assert.equal(reported[0], null, 'The reported value must be the thrown value, not a wrapper')
+  assert.deepEqual(pipeline.sinkManager.stats.get(truthyDefer), { accepted: 1, dropped: 0, failed: 0 })
+  assert.deepEqual(pipeline.sinkManager.stats.get(throwNull), { accepted: 1, dropped: 0, failed: 1 })
+})
