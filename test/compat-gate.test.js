@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync,
+} from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -134,4 +136,21 @@ test('pre-delivery rejection: duplicate ids are rejected', () => {
 
 test('the gate CLI accepts the committed declaration', () => {
   execFileSync(process.execPath, [join(root, 'tools/compat-gate.mjs')], { cwd: root })
+})
+
+test('the gate CLI still runs when launched through a symlink', () => {
+  // npm/pnpm bin shims and bind-mounted checkouts invoke the file by a link
+  // path. Comparing argv[1] to the module path without resolving the link
+  // skipped main(), so the gate exited 0 having validated nothing.
+  const fixture = mkdtempSync(join(tmpdir(), 'cables-gate-link-'))
+  try {
+    const link = join(fixture, 'compat-gate')
+    symlinkSync(join(root, 'tools/compat-gate.mjs'), link)
+    const stdout = execFileSync(process.execPath, [link], { cwd: root, encoding: 'utf8' })
+    assert.match(stdout, /declaration matches the qualified scope/)
+    const printed = execFileSync(process.execPath, [link, '--print'], { cwd: root, encoding: 'utf8' })
+    assert.deepEqual(JSON.parse(printed), { mode: 'list', effects: loadQualifiedScope().qualified })
+  } finally {
+    rmSync(fixture, { recursive: true, force: true })
+  }
 })

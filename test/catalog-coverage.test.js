@@ -28,6 +28,8 @@ test('every locked effect has an explicit valid Polymorphic catalog program', as
   assert.equal(effectIds.length, lock.effectCount)
   const compiled = []
   const failures = []
+  let highestSurfaceArity = 0
+  const arity = new Map()
 
   for (const effectId of effectIds) {
     try {
@@ -51,6 +53,23 @@ test('every locked effect has an explicit valid Polymorphic catalog program', as
         )
         assert.ok(connection, `${effectId} fixture must connect ${name} to o0-o7`)
       }
+      arity.set(effectId, surfaceInputs.length)
+      highestSurfaceArity = Math.max(highestSurfaceArity, surfaceInputs.length)
+      // A read of a surface slot that nothing wrote compiles cleanly (the pass
+      // just samples `global_oN`), so only this check catches a fixture that
+      // points a surface input at an unwritten slot.
+      const written = new Set(
+        [...fixture.matchAll(/\.write\s*\(\s*(o[0-7])\s*\)/g)].map((match) => match[1]),
+      )
+      for (const [, slot] of fixture.matchAll(/\bread\s*\(\s*(o[0-7])\s*\)/g)) {
+        assert.ok(written.has(slot), `${effectId} fixture reads unwritten surface ${slot}`)
+      }
+      const presentation = fixture.match(/\brender\s*\(\s*(o[0-7])\s*\)/)?.[1]
+      assert.ok(
+        presentation && written.has(presentation),
+        `${effectId} fixture renders an unwritten surface`,
+      )
+
       const graph = await compileProgram(fixture)
       const expectedKey = `${definition.namespace}.${definition.func}`
       const targetPasses = graph.passes.filter((pass) => pass.effectKey === expectedKey)
@@ -85,4 +104,23 @@ test('every locked effect has an explicit valid Polymorphic catalog program', as
 
   assert.deepEqual(compiled, effectIds, failures.join('\n\n'))
   assert.equal(compiled.length, lock.effectCount, 'every catalog program compiled')
+  // parity/catalog-inputs.js refuses to synthesize a surface fixture above
+  // seven inputs and throws instead, so the highest-arity catalog effects must
+  // stay covered by explicit programs. Pin the observed ceiling so adding an
+  // eighth surface input to one of them fails here, not only in the browser sweep.
+  const ceiling = [...arity].filter(([, count]) => count === highestSurfaceArity).map(([id]) => id)
+  assert.equal(highestSurfaceArity, 9, `surface fixture arity ceiling moved: ${ceiling}`)
+  assert.deepEqual(ceiling, ['mixer/mashup'], 'high-arity effects need a fixture review')
+  // The generator throws above seven, so an eighth surface input on any other
+  // effect would make createCatalogProgram throw and surface as a compile
+  // failure; this asserts the boundary itself rather than only its side effect.
+  assert.throws(
+    () => createCatalogProgram({
+      effectId: 'synth/arity8',
+      definition: { namespace: 'synth', func: 'arity8', globals: Object.fromEntries(
+        Array.from({ length: 8 }, (_, index) => [`s${index}`, { type: 'surface' }]),
+      ) },
+    }),
+    /explicit high-arity surface fixture/,
+  )
 })

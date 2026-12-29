@@ -18,7 +18,7 @@
 //
 // Exit 0: declaration matches the qualified scope exactly. Exit 1: rejection.
 
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -121,6 +121,18 @@ function main() {
   return 0
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// A launcher that reaches this file through a symlink (npm/pnpm bin shim,
+// bind-mounted checkout) hands Node the link path, so the naive comparison
+// silently skipped main(): the gate exited 0 having validated nothing.
+function isMainModule() {
+  if (!process.argv[1]) return false
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+  } catch {
+    return process.argv[1] === fileURLToPath(import.meta.url)
+  }
+}
+
+if (isMainModule()) {
   process.exit(main())
 }
