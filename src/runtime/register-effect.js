@@ -314,17 +314,38 @@ function isStarter(instance) {
   )
 }
 
+// Enum buckets are plain objects for JSON parity, so writes go through
+// defineProperty: assigning `__proto__` through the setter would reach
+// Object.prototype, and reading it would return the inherited prototype
+// instead of the bucket this module created.
+function ownValue(target, key, value) {
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  })
+  return value
+}
+
+function ownBucket(parent, key) {
+  if (Object.hasOwn(parent, key) && parent[key] && typeof parent[key] === 'object') {
+    return parent[key]
+  }
+  return ownValue(parent, key, {})
+}
+
 function addChoiceEnums(core, allChoices, namespace, func, parameter, choices) {
-  const choiceEnums = (allChoices[namespace] ||= {})
-  const effectEnums = (choiceEnums[func] ||= {})
-  const parameterEnums = (effectEnums[parameter] ||= {})
+  const choiceEnums = ownBucket(allChoices, namespace)
+  const effectEnums = ownBucket(choiceEnums, func)
+  const parameterEnums = ownBucket(effectEnums, parameter)
 
   for (const [name, value] of Object.entries(choices)) {
     if (name.endsWith(':')) continue
-    parameterEnums[name] = { type: 'Number', value }
+    ownValue(parameterEnums, name, { type: 'Number', value })
     const sanitized = core.sanitizeEnumName ? core.sanitizeEnumName(name) : name
     if (sanitized && sanitized !== name) {
-      parameterEnums[sanitized] = { type: 'Number', value }
+      ownValue(parameterEnums, sanitized, { type: 'Number', value })
     }
   }
 }
