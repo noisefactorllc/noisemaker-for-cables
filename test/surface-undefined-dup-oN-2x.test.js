@@ -40,20 +40,26 @@ const diagnosticsOf = (graph) => (graph.diagnostics ?? []).map((d) => ({ code: d
 
 // --- read(x) of a surface no chain writes ----------------------------------
 // read(xyz0) names a surface-shaped target that nothing in the program writes.
-// 2.x does not diagnose it and does not add a writer for it: the compiled graph
-// is exactly the one the writing chain produced.
+// 2.x does not diagnose it and does not add a writer for it, but the read
+// still becomes a chain input, so the read's own write(o0) blits from a
+// dangling global_xyz0 exactly as read(o3) does: one extra pass, unchanged
+// writer for the surface.
 
-test('read(xyz0) with no writer is accepted by the 2.x compiler and adds no pass', async () => {
+test('read(xyz0) with no writer is accepted by the 2.x compiler and adds no writer', async () => {
   const source = 'search synth, render\nnoise(seed: 1).write(o0)\nread(xyz0).write(o0)\nrender(o0)'
   const { reference, fork } = await compileBoth(source)
 
   assert.deepEqual(diagnosticsOf(reference), [])
   assert.deepEqual(shape(fork), shape(reference))
-  assert.equal(fork.passes.length, 2)
+  // synth, the writing chain's blit, then the read's blit from global_xyz0.
+  assert.equal(fork.passes.length, 3)
   assert.deepEqual(
     fork.passes.map((pass) => pass.outputs),
-    [{ fragColor: 'node_0_out' }, { color: 'global_o0' }],
+    [{ fragColor: 'node_0_out' }, { color: 'global_o0' }, { color: 'global_o0' }],
   )
+  // Nothing writes the surface the read names, so the extra blit dangles.
+  const reads = fork.passes.filter((pass) => pass.program === 'blit').map((pass) => pass.inputs.src)
+  assert.deepEqual(reads, ['node_0_out', 'global_xyz0'])
 })
 
 // The same holds for an output surface: o3 is a legal surface reference that no
@@ -75,17 +81,17 @@ test('read(o3) with no writer is accepted and leaves the read unbacked', async (
 
 // --- undefined vs defined read --------------------------------------------
 // The value of the two cases above is the contrast, so pin it: a read of a
-// surface that *is* written feeds the blit from that surface, a read of an
-// unwritten surface still blits a dangling src, and a read of a name that is
-// not a surface at all contributes no pass. Without this, "adds no pass" could
-// pass merely because reads never add passes.
+// surface that *is* written feeds the blit from that surface, and a read of a
+// surface-shaped name nothing writes still emits one blit, from a dangling
+// global_<name>. A name that is not a surface form at all never reaches the
+// graph: the validator refuses it with S001/S005, so there is nothing to blit.
 
 test('undefined reads differ from a defined read only in what backs the blit', async () => {
   const defined = 'search synth\nnoise(seed: 1).write(o0)\nread(o0).write(o1)\nrender(o1)'
   const undefinedSurface = 'search synth\nread(o3).write(o0)\nrender(o0)'
-  const nonSurface = 'search synth\nread(xyz0).write(o0)\nrender(o0)'
+  const nonSurface = 'search synth\nread(toString).write(o0)\nrender(o0)'
 
-  for (const source of [defined, undefinedSurface, nonSurface]) {
+  for (const source of [defined, undefinedSurface]) {
     const { reference, fork } = await compileBoth(source)
     assert.deepEqual(diagnosticsOf(reference), [])
     assert.deepEqual(shape(fork), shape(reference))
@@ -97,9 +103,17 @@ test('undefined reads differ from a defined read only in what backs the blit', a
     [null, 'node_0_out', 'global_o0'],
   )
 
-  // Same pass count as the plain write, but the blit reads the surface.
-  assert.equal((await compileProgram(undefinedSurface)).passes.length, 1)
-  assert.equal((await compileProgram(nonSurface)).passes.length, 0)
+  // Same pass count as a defined named read, but the blit's src dangles.
+  const undefinedFork = await compileProgram(undefinedSurface)
+  assert.equal(undefinedFork.passes.length, 1)
+  assert.equal(undefinedFork.passes[0].inputs.src, 'global_o3')
+
+  // A non-surface name is a validator error, not an empty graph.
+  await assert.rejects(compileProgram(nonSurface), (error) => {
+    assert.equal(error.code, 'ERR_COMPILATION_FAILED')
+    assert.deepEqual(error.diagnostics.map((d) => d.code), ['S001', 'S005'])
+    return true
+  })
 })
 
 // The lexer still bounds the surface range, so the nearest real rejection is

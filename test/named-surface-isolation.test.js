@@ -156,21 +156,22 @@ test('an unread write(vel3) does not change the o0 output producer', async () =>
   assert.notEqual(output.source, unusedOut)
 })
 
-// The compiler emits one explicit _write blit per named write, then a
-// final_blit for the same target. The guard that drops the duplicate only
-// fires when the inline write was to an *output* surface
-// (lastInlineWriteTarget.kind === 'output'), so named passes are emitted twice
-// with an identical source and target. Recorded here, not asserted away: the
-// duplicate copy is idempotent, which is why isolation still holds.
-test('named writes emit a duplicate final_blit, output writes do not', async () => {
+// A chain's inline write is already blitted by its own _write step, so the
+// plan's trailing write of that same surface must not emit a second
+// final_blit. The 2.x stable core applies that guard by name, not only to
+// output targets (tools/lib/stable-core.js), so named and output writes each
+// produce exactly one blit.
+test('named writes and output writes each emit one blit, never a duplicate final_blit', async () => {
   const graph = await compile(
     'search synth\nnoise(seed: 71).write(o0)\nnoise(seed: 72).write(vel0)\nrender(o0)',
   )
   assert.deepEqual(blitsTo(graph, 'o0').map((b) => b.id), ['node_1_write_blit'])
-  assert.deepEqual(blitsTo(graph, 'vel0').map((b) => b.id), ['node_3_write_blit', 'final_blit_vel0'])
-  const named = blitsTo(graph, 'vel0')
-  assert.equal(named[0].source, named[1].source, 'the duplicate copies the same producer')
-  assert.equal(named[0].target, named[1].target, 'and writes the same surface')
+  assert.deepEqual(blitsTo(graph, 'vel0').map((b) => b.id), ['node_3_write_blit'])
+  const [named] = blitsTo(graph, 'vel0')
+  assert.equal(named.source, colorPassOuts(graph)[1], 'the blit copies the named chain producer')
+  assert.equal(named.target, 'global_vel0')
+  assert.ok(!graph.passes.some((pass) => String(pass.id).startsWith('final_blit_')),
+    'no final_blit duplicates an inline write')
 })
 
 test('every surface the compiler accepts is in a namespace, none is tex', () => {
