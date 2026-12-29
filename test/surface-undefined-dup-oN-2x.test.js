@@ -199,3 +199,103 @@ test('a chain writing o0 then o1 emits one blit per surface', async () => {
   )
   assert.equal(fork.renderSurface, 'o1')
 })
+
+// --- 3d surfaces: same contract as oN -------------------------------------
+// read3d() of a volume/geometry pair no chain writes is accepted, exactly like
+// read(o3): the read stays in the graph with nothing backing it, and no
+// undefined-surface diagnostic appears.
+
+test('read3d of an unwritten volume pair is accepted and stays unbacked', async () => {
+  const source = 'search synth, synth3d, render\nread3d(vol3, geo3).render3d().write(o0)\nrender(o0)'
+  const { reference, fork } = await compileBoth(source)
+
+  assert.deepEqual(diagnosticsOf(reference), [])
+  assert.deepEqual(shape(fork), shape(reference))
+  assert.equal(fork.passes.length, 2)
+  assert.equal(fork.passes[0].inputs.volumeCache, 'global_vol3')
+  assert.deepEqual(fork.passes.map((pass) => pass.outputs), [
+    { color: 'node_1_out', geoOut: 'node_1_screenGeoBuffer' },
+    { color: 'global_o0' },
+  ])
+})
+
+// Contrast: the same read3d() against a pair that *is* written picks up the
+// written surfaces, so the unbacked case above is a missing writer not a
+// dropped reference.
+test('read3d of a written volume pair reads the written surfaces', async () => {
+  const source = 'search synth, synth3d, render\nnoise3d(volumeSize: x16).write3d(vol3, geo3)\nread3d(vol3, geo3).render3d().write(o0)\nrender(o0)'
+  const { reference, fork } = await compileBoth(source)
+
+  assert.deepEqual(diagnosticsOf(reference), [])
+  assert.deepEqual(shape(fork), shape(reference))
+  const readers = fork.passes.filter((pass) => pass.inputs?.volumeCache)
+  assert.deepEqual(readers.map((pass) => pass.inputs.volumeCache), ['global_vol3'])
+  assert.deepEqual(
+    fork.passes.filter((pass) => pass.id.endsWith('_write3d_vol_blit')).map((pass) => pass.outputs.color),
+    ['global_vol3'],
+  )
+})
+
+// --- duplicate 3d surface writes ------------------------------------------
+// write3d() to the same volume twice is the 3d form of two chains writing o0:
+// both blits survive and the later one wins, with no duplicate-write code.
+
+test('two write3d calls to vol0 both blit and the later one wins', async () => {
+  const source = 'search synth, synth3d, render\nnoise3d(volumeSize: x16).write3d(vol0, geo0)\nnoise3d(volumeSize: x16).write3d(vol0, geo1)\nrender(o1)'
+  const { reference, fork } = await compileBoth(source)
+
+  assert.deepEqual(diagnosticsOf(reference), [])
+  assert.deepEqual(shape(fork), shape(reference))
+  const volBlits = fork.passes.filter((pass) => pass.id.endsWith('_write3d_vol_blit'))
+  assert.deepEqual(volBlits.map((pass) => pass.outputs.color), ['global_vol0', 'global_vol0'])
+  // Distinct geometry targets prove neither write3d was folded away.
+  assert.deepEqual(
+    fork.passes.filter((pass) => pass.id.endsWith('_write3d_geo_blit')).map((pass) => pass.outputs.color),
+    ['global_geo0', 'global_geo1'],
+  )
+})
+
+// Repeating write3d(vol0, geo0) inside one chain keeps both pairs of blits.
+test('write3d twice inside one chain keeps every blit', async () => {
+  const source = 'search synth, synth3d, render\nnoise3d(volumeSize: x16).write3d(vol0, geo0).write3d(vol0, geo0)\nrender(o1)'
+  const { reference, fork } = await compileBoth(source)
+
+  assert.deepEqual(diagnosticsOf(reference), [])
+  assert.deepEqual(shape(fork), shape(reference))
+  assert.deepEqual(
+    fork.passes
+      .filter((pass) => pass.id.endsWith('_write3d_vol_blit') || pass.id.endsWith('_write3d_geo_blit'))
+      .map((pass) => pass.outputs.color),
+    ['global_vol0', 'global_geo0', 'global_vol0', 'global_geo0'],
+  )
+})
+
+// --- duplicate oN writes, remaining shapes ---------------------------------
+// o0 written around an o1 write is three writes, not a duplicate pair: every
+// blit is kept in program order and o0 keeps its later write.
+test('o0 written either side of o1 keeps all three blits in order', async () => {
+  const source = 'search synth\nnoise(seed: 1).write(o0).write(o1).write(o0)\nrender(o0)'
+  const { reference, fork } = await compileBoth(source)
+
+  assert.deepEqual(diagnosticsOf(reference), [])
+  assert.deepEqual(shape(fork), shape(reference))
+  assert.deepEqual(
+    fork.passes.filter((pass) => pass.id.endsWith('_write_blit')).map((pass) => pass.outputs.color),
+    ['global_o0', 'global_o1', 'global_o0'],
+  )
+  assert.equal(fork.renderSurface, 'o0')
+})
+
+// A read between two writers of o0 binds to the surface, so the middle chain
+// reads what the earlier chain wrote rather than the later one.
+test('a read between two o0 writers binds to the surface', async () => {
+  const source = 'search synth\nnoise(seed: 1).write(o0)\nread(o0).write(o1)\nnoise(seed: 2).write(o0)\nrender(o1)'
+  const { reference, fork } = await compileBoth(source)
+
+  assert.deepEqual(diagnosticsOf(reference), [])
+  assert.deepEqual(shape(fork), shape(reference))
+  const blits = fork.passes.filter((pass) => pass.id.endsWith('_write_blit'))
+  assert.deepEqual(blits.map((pass) => pass.outputs.color), ['global_o0', 'global_o1', 'global_o0'])
+  assert.equal(blits[1].inputs.src, 'global_o0')
+  assert.notEqual(blits[2].inputs.src, 'global_o0', 'the last write must not read its own target')
+})

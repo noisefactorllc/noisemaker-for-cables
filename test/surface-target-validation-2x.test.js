@@ -160,3 +160,70 @@ test('legacy pragma programs reach compileLegacy despite prototype-key targets',
   assert.deepEqual(graph, { edition: '1x', passes: [] })
   assert.deepEqual(legacySources, [program])
 })
+
+// Two bad slots in one call are two independent findings, each labelled with
+// the slot it came from, so a fix cannot be hidden by reporting only the first.
+test('one call with both slots invalid reports one S001 per slot', async () => {
+  const error = await rejectionOf('noise3d(volumeSize: x16).write3d(vol9, geo9).write(o1)')
+  assert.ok(error, 'write3d(vol9, geo9) must be rejected')
+  assert.equal(error.code, 'ERR_COMPILATION_FAILED')
+  assert.deepEqual(error.diagnostics.map((entry) => entry.code), ['S001', 'S001'])
+  assert.match(textOf(error), /'vol9' .*volume slot/)
+  assert.match(textOf(error), /'geo9' .*geometry slot/)
+})
+
+// The same bad name in the same slot twice is one finding, not two: the guard
+// reports the defect once and points at the first occurrence.
+test('a repeated bad slot is reported once', async () => {
+  const error = await rejectionOf(
+    `${WRITE_VOL}\nread3d(vol0, gearbox).render3d().write(o1)\nread3d(vol1, gearbox).render3d().write(o2)`,
+  )
+  assert.ok(error, 'a repeated bad geometry slot must be rejected')
+  assert.equal(error.diagnostics.length, 1)
+  assert.equal(error.diagnostics[0].code, 'S001')
+  assert.match(error.diagnostics[0].message, /'gearbox' .*geometry slot/)
+  // The diagnostic must land on the first offending line, not the second.
+  assert.equal(error.diagnostics[0].line, 3)
+})
+
+// `none` is the one non-surface name both slots accept; the reference compiler
+// treats it as "no surface", so the guard must not reject it.
+test('none is accepted in either 3d slot', async () => {
+  for (const body of [
+    'noise3d(volumeSize: x16).write3d(none, geo0).write(o1)',
+    'noise3d(volumeSize: x16).write3d(vol0, none).write(o1)',
+    'noise3d(volumeSize: x16).write3d(none, none).write(o1)',
+  ]) {
+    const error = await rejectionOf(body)
+    assert.equal(error, null, `${body} must compile`)
+  }
+  const compiled = await compile(`${WRITE_VOL}\nread3d(none, geo0).render3d().write(o1)`)
+  assert.ok(surfaceNames(compiled).includes('global_o1'))
+})
+
+// o0-o7 are real surfaces, so they stay legal in a 3d slot and write3d still
+// publishes the o-surface it names.
+test('output surface references stay legal in 3d slots', async () => {
+  for (const body of [
+    'noise3d(volumeSize: x16).write3d(o5, geo0).write(o1)',
+    'noise3d(volumeSize: x16).write3d(vol0, o5).write(o1)',
+    `${WRITE_VOL}\nread3d(vol0, geo7).render3d().write(o1)`,
+  ]) {
+    assert.equal(await rejectionOf(body), null, `${body} must compile`)
+  }
+  const compiled = await compile('noise3d(volumeSize: x16).write3d(vol0, o5).write(o1)')
+  const names = surfaceNames(compiled)
+  assert.ok(names.includes('global_vol0'))
+  assert.ok(names.includes('global_o5'), 'the geometry slot publishes the o-surface it names')
+})
+
+// A slot continued on the next line must report that line, not the call's start.
+test('a bad slot on a continuation line reports its own line', async () => {
+  const body = 'noise3d(volumeSize: x16)\n  .write3d(vol0,\n           gearbox)\n  .write(o1)'
+  const error = await rejectionOf(body)
+  assert.ok(error, 'a bad geometry slot on a continuation line must be rejected')
+  assert.equal(error.diagnostics[0].code, 'S001')
+  assert.match(error.diagnostics[0].message, /geometry slot/)
+  assert.equal(error.diagnostics[0].line, 3)
+  assert.ok(Number.isInteger(error.diagnostics[0].column) && error.diagnostics[0].column > 0)
+})
