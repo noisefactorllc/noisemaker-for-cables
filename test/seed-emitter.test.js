@@ -62,6 +62,47 @@ test('life and pointsRender carry matrixSeed 210 in both graphs', () => {
   assert.equal(matrixSeedsOf(labelled, 'points.life')[0] % 210, 0)
 })
 
+// A boundary seed of 0 is an authored value, not an absent one: the emitter and
+// everything downstream must draw 100, not fall back to the labelled default 39.
+test('an explicit emitter seed of 0 survives instead of falling back to the default', async () => {
+  const zero = await compileProgram(graph('_id: "emit", _seed: 0'))
+  const one = await compileProgram(graph('_id: "emit", _seed: 1'))
+
+  assert.deepEqual(seedsOf(zero, 'render.pointsEmit'), [100, 100])
+  assert.deepEqual(seedsOf(zero, 'points.life'), [100, 100, 100, 100])
+  assert.deepEqual(seedsOf(one, 'render.pointsEmit'), [68, 68])
+
+  // Non-vacuity: the same labelled graph without a seed draws 39.
+  assert.notEqual(seedsOf(zero, 'render.pointsEmit')[0], seedsOf(labelled, 'render.pointsEmit')[0])
+  assert.deepEqual(seedsOf(labelled, 'points.life'), [39, 39, 39, 39])
+
+  // matrixSeed inherits the directive seed, so an authored 0 also stops it
+  // from defaulting to 42.
+  const zeroMatrix = await compileProgram(
+    'search synth, points, render\nseed 7\nnoise().pointsEmit(_id: "emit").life(matrixSeed: 0).pointsRender().write(o0)\nrender(o0)',
+  )
+  assert.deepEqual(matrixSeedsOf(zeroMatrix, 'points.life'), [0, 0, 0, 0])
+  assert.deepEqual(matrixSeedsOf(labelled, 'points.life'), [210, 210, 210, 210])
+})
+
+// matrixSeed is a discrete count, so a fractional argument rounds before the
+// range check: rounding decides the value, clamping only applies afterwards.
+test('matrixSeed rounds before clamping to its 0..1000 range', async () => {
+  const at = async (value) => matrixSeedsOf(await compileProgram(
+    `search synth, points, render\nseed 7\nnoise().pointsEmit(_id: "emit").life(matrixSeed: ${value}).pointsRender().write(o0)\nrender(o0)`,
+  ), 'points.life')[0]
+
+  assert.equal(await at(0.5), 1)
+  assert.equal(await at(0.4), 0)
+  assert.equal(await at(-0.4), 0)
+  assert.equal(await at(999.4), 999)
+  assert.equal(await at(1000.6), 1000)
+  assert.equal(await at(1500), 1000)
+
+  // Non-vacuity: the fractional neighbours straddling .5 stay distinct.
+  assert.notEqual(await at(0.5), await at(0.4))
+})
+
 test('labelled emit scopes stateSize to its label instead of the node id', () => {
   const scopedKeys = (compiled) => compiled.passes
     .flatMap((p) => Object.keys(p.uniforms))
