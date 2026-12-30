@@ -13,6 +13,28 @@ const RADIUS_PX_KEYS = new Set(['px', 'renderScale'])
 const RADIUS_PARAM_KEYS = new Set(['param', 'scale', 'add', 'min', 'max', 'abs', 'renderScale'])
 const RADIUS_COMBINE_KEYS = ['max', 'sum', 'prod']
 
+// Diagnostics quote offending values, but a definition can carry values JSON
+// cannot serialize (BigInt, circular references) or cannot represent (symbols).
+// Reporting must stay an Error about the field, never a TypeError from the
+// formatter.
+function formatDiagnosticValue(value) {
+  // JSON.stringify turns non-finite numbers into `null`, which would report a
+  // value the definition never carried.
+  if (typeof value === 'number' && !Number.isFinite(value)) return String(value)
+  if (typeof value === 'bigint') return `${value}n`
+  try {
+    const serialized = JSON.stringify(value)
+    if (typeof serialized === 'string') return serialized
+  } catch {
+    // Not serializable; fall back to a stable textual form.
+  }
+  try {
+    return String(value)
+  } catch {
+    return Object.prototype.toString.call(value)
+  }
+}
+
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
@@ -115,7 +137,7 @@ function validateTilingAndLoop(definition, effectId) {
     if (tilingReason !== undefined) errors.push('tilingReason requires tiling: "none"')
     if (samplingRadius !== undefined) errors.push('samplingRadius requires a tiling declaration')
   } else if (typeof tiling !== 'string' || !TILING_MODES.has(tiling)) {
-    errors.push(`invalid tiling ${JSON.stringify(tiling)} (expected 'exact', 'overlap', or 'none')`)
+    errors.push(`invalid tiling ${formatDiagnosticValue(tiling)} (expected 'exact', 'overlap', or 'none')`)
   } else if (tiling === 'exact') {
     if (tilingReason !== undefined) errors.push('tilingReason is only allowed when tiling is "none"')
     if (samplingRadius !== undefined && (typeof samplingRadius !== 'number' || !Number.isFinite(samplingRadius) || samplingRadius !== 0)) {
@@ -137,7 +159,7 @@ function validateTilingAndLoop(definition, effectId) {
     }
   }
   if (loopLevel !== undefined && (typeof loopLevel !== 'string' || !LOOP_LEVELS.has(loopLevel))) {
-    errors.push(`invalid loopLevel ${JSON.stringify(loopLevel)} (expected 'noise' or 'exact')`)
+    errors.push(`invalid loopLevel ${formatDiagnosticValue(loopLevel)} (expected 'noise' or 'exact')`)
   }
   if (errors.length > 0) {
     throw new Error(`${effectId}: ${errors.join('; ')}`)
@@ -153,11 +175,11 @@ export function assertSupportedPortableDefinition(definition, effectId = '<effec
     return definition
   }
   if (definition.format !== SUPPORTED_PORTABLE_FORMAT) {
-    throw new Error(`${effectId}: unsupported portable format ${JSON.stringify(definition.format)}`)
+    throw new Error(`${effectId}: unsupported portable format ${formatDiagnosticValue(definition.format)}`)
   }
   if (!Number.isInteger(definition.version) || !SUPPORTED_PORTABLE_VERSIONS.includes(definition.version)) {
     throw new Error(
-      `${effectId}: unsupported portable format version ${JSON.stringify(definition.version)} ` +
+      `${effectId}: unsupported portable format version ${formatDiagnosticValue(definition.version)} ` +
       `(supported: ${SUPPORTED_PORTABLE_VERSIONS.join(', ')})`,
     )
   }
