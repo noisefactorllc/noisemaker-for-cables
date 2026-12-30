@@ -177,3 +177,158 @@ test('exponent notation is reported as a parse error, not miscompiled', async ()
   // The plain decimal spelling of the same values compiles.
   assert.equal((await uniformsOf(media('rotation: -0.001'), 'synth.media')).rotation, -0.001)
 })
+
+// Shared helpers for the boundary cases below. `media()`/`solid()` put the
+// argument on line 3, so a diagnostic is checked against that exact line: the
+// character under the reported column has to be the one the case names.
+const ARG_LINE = 3
+const lineOf = (source) => source.split('\n')[ARG_LINE - 1]
+
+const refusalOf = async (source) => {
+  try {
+    await compileProgram(source)
+  } catch (error) {
+    assert.ok(error instanceof SyntaxError, `expected SyntaxError, got ${error?.name}`)
+    assert.ok(error.diagnostic, `${JSON.stringify(source)}: refusal carried no structured diagnostic`)
+    return error.diagnostic
+  }
+  assert.fail(`expected a refusal for ${JSON.stringify(source)}, the program compiled`)
+}
+
+const charUnderReport = (source, diagnostic) => lineOf(source)[diagnostic.location.column - 1]
+
+test('a run of unary signs of any length folds by count, never by recursion limit', async () => {
+  // Parity of the sign count decides the result; a lexer that folded only a
+  // fixed prefix, or a parser that recursed per sign, would show up here.
+  for (const count of [2, 3, 4, 5, 100, 101]) {
+    const arg = `${'-'.repeat(count)}1`
+    assert.equal((await uniformsOf(media(`rotation: ${arg}`), 'synth.media')).rotation, count % 2 === 1 ? -1 : 1, arg)
+  }
+  assert.equal((await uniformsOf(media(`rotation: ${'-+'.repeat(50)}-1`), 'synth.media')).rotation, -1)
+})
+
+test('a signed malformed operand is refused where the operand starts', async () => {
+  // `-` over a literal that is not a Number: the sign must not swallow the
+  // token as a negative value, and the refusal must name "Expected number".
+  for (const [arg, offending] of [
+    ['-true', 't'],
+    ['-#f00', '#'],
+    ['-"a"', '"'],
+  ]) {
+    const diagnostic = await refusalOf(media(`rotation: ${arg}`))
+    assert.equal(diagnostic.code, 'P001', arg)
+    assert.equal(diagnostic.message, 'Expected number', arg)
+    assert.equal(charUnderReport(media(`rotation: ${arg}`), diagnostic), offending, `${arg}: column`)
+  }
+  // An OutputRef carries no lexer span, so the same refusal has no location.
+  // Pinned deliberately: the error is still a parser diagnostic, not a throw
+  // from codegen or the slot validator.
+  const outputRef = await refusalOf(media('rotation: -o0'))
+  assert.equal(outputRef.code, 'P001')
+  assert.equal(outputRef.message, 'Expected number')
+  assert.equal(outputRef.location, null)
+})
+
+test('a signed argument followed by more input is refused at the extra token', async () => {
+  for (const [arg, extra] of [
+    ['1 1', '1'],
+    ['-1 1', '1'],
+    ['-0.5 0.5', '0'],
+    ['-((1))extra', 'e'],
+  ]) {
+    const source = media(`rotation: ${arg}`)
+    const diagnostic = await refusalOf(source)
+    assert.equal(diagnostic.code, 'P002', `${arg}: ${diagnostic.message}`)
+    assert.equal(diagnostic.message, `Expect ')' at line ${ARG_LINE} col ${diagnostic.location.column}`, arg)
+    assert.equal(charUnderReport(source, diagnostic), extra, `${arg}: column`)
+  }
+})
+
+test('a sign with no operand is refused at the closing paren, not silently dropped', async () => {
+  for (const [arg, offending] of [
+    ['-', ')'],
+    ['--', ')'],
+    ['-( )', ')'],
+    ['-/*x*/', '/'],
+  ]) {
+    const source = media(`rotation: ${arg}`)
+    const diagnostic = await refusalOf(source)
+    assert.equal(diagnostic.code, 'P001', `${arg}: ${diagnostic.code}`)
+    assert.match(diagnostic.message, /^Unexpected token (RPAREN|COMMENT) at line 3 col \d+$/, arg)
+    assert.equal(charUnderReport(source, diagnostic), offending, `${arg}: column`)
+  }
+})
+
+test('a signed nested call inside a vector is refused, its signed sibling untouched', async () => {
+  const source = media('imageSize: vec2(-min(1,2), -0.5)')
+  const diagnostic = await refusalOf(source)
+  assert.equal(diagnostic.code, 'P001')
+  assert.equal(diagnostic.message, 'Expected number')
+  assert.equal(charUnderReport(source, diagnostic), 'm', 'the column sits on the call to negate')
+
+  // Unary plus consumes no operand, so the same slot is a no-op that lands the
+  // default, and the signed sibling is unaffected.
+  const { graph, warnings } = await compileCapturingWarnings(media('imageSize: vec2(+min(1,2), -0.5)'))
+  const pass = graph.passes.find((candidate) => candidate.effectKey === 'synth.media')
+  assert.deepEqual(pass.uniforms.imageSize, [0, -0.5])
+  assert.equal(warnings.filter((line) => /S002/.test(line)).length, 1, 'only the defaulted component warns')
+})
+
+test('a short or comma-broken vector list defaults the slot once, with one warning', async () => {
+  for (const arg of ['vec2(-1)', 'vec2(-1,)', 'vec3(-1 -0.5, 0.25)']) {
+    const effectKey = arg.startsWith('vec2') ? 'synth.media' : 'synth.solid'
+    const field = arg.startsWith('vec2') ? 'imageSize' : 'color'
+    const source = arg.startsWith('vec2') ? media(`imageSize: ${arg}`) : solid(`color: ${arg}`)
+    const { graph, warnings } = await compileCapturingWarnings(source)
+    const pass = graph.passes.find((candidate) => candidate.effectKey === effectKey)
+    assert.deepEqual(pass.uniforms[field], arg.startsWith('vec2') ? [1024, 1024] : [0.5, 0.5, 0.5], arg)
+    assert.equal(warnings.filter((line) => /S002/.test(line)).length, 1, `${arg}: exactly one slot warning`)
+  }
+  // A trailing comma after a complete list stays accepted, sign and all.
+  assert.deepEqual(
+    (await uniformsOf(solid('color: vec4(-1, -0.5, 0.25, -2,)'), 'synth.solid')).color,
+    [-1, -0.5, 0.25, -2],
+  )
+})
+
+test('a signed non-finite vector component warns per element and never lands as NaN', async () => {
+  const mediaCase = await compileCapturingWarnings(media('imageSize: vec2(2, -1/0)'))
+  const mediaPass = mediaCase.graph.passes.find((candidate) => candidate.effectKey === 'synth.media')
+  assert.deepEqual(mediaPass.uniforms.imageSize, [1024, 1024], 'the whole slot falls back')
+  const finite = mediaCase.warnings.filter((line) => /S002/.test(line))
+  assert.equal(finite.length, 1, mediaCase.warnings.join(' | '))
+  assert.match(finite[0], /got -Infinity, requires a finite number/, 'the sign survives into the diagnostic')
+
+  const solidCase = await compileCapturingWarnings(solid('color: vec4(-1/0, -0/0, --1/0, 1/0)'))
+  const solidPass = solidCase.graph.passes.find((candidate) => candidate.effectKey === 'synth.solid')
+  assert.deepEqual(solidPass.uniforms.color, [0.5, 0.5, 0.5])
+  assert.equal(solidCase.warnings.filter((line) => /S002/.test(line)).length, 4, 'one warning per bad component')
+  assert.ok(solidPass.uniforms.color.every(Number.isFinite), 'no NaN or Infinity reaches the uniform')
+})
+
+test('negative zero survives parenthesised negation inside a vector, element by element', async () => {
+  // Object.is per component: a vector path that rebuilt the array through
+  // arithmetic would turn the first -0 into +0 while leaving the rest.
+  const color = (await uniformsOf(solid('color: vec3(-0.0, -(-0.0), --0.0)'), 'synth.solid')).color
+  assert.deepEqual(color.map((value) => Object.is(value, -0)), [true, false, false])
+  const wide = (await uniformsOf(solid('color: vec4(-0.0, -(-0.0), 1, 1)'), 'synth.solid')).color
+  assert.deepEqual(wide.map((value) => Object.is(value, -0)), [true, false, false, false])
+  const vector = (await uniformsOf(media('imageSize: vec2(-0.0, --0.0)'), 'synth.media')).imageSize
+  assert.deepEqual(vector.map((value) => Object.is(value, -0)), [true, false])
+})
+
+test('deep nesting evaluates, and unbalanced nesting is a parse error, not a crash', async () => {
+  const depth = 100
+  const nested = `rotation: ${'('.repeat(depth)}-1${')'.repeat(depth)}`
+  assert.equal((await uniformsOf(media(nested), 'synth.media')).rotation, -1)
+
+  const unbalanced = `rotation: ${'('.repeat(depth * 2)}-1${')'.repeat(depth * 2 - 1)}`
+  const source = media(unbalanced)
+  const diagnostic = await refusalOf(source)
+  assert.equal(diagnostic.code, 'P002', diagnostic.message)
+  assert.ok(
+    diagnostic.location.column > source.indexOf('-1'),
+    `expected the report past the unterminated argument, got column ${diagnostic.location.column}`,
+  )
+  assert.equal(charUnderReport(source, diagnostic), '.', 'the report sits on the call that follows')
+})
