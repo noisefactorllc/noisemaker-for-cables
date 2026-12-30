@@ -188,3 +188,154 @@ test('engine surfaces the same diagnostics as the parser for every duplicate cas
     })
   }
 })
+
+// --- Duplicate gamut / migration / shaders ---------------------------------
+
+test('duplicate gamut, migration and shaders are refused with their own codes', () => {
+  const cases = [
+    ['search synth;gamut p3;gamut p3', 'P012', 'gamut', 1, 23],
+    ['search synth\n  gamut p3\n  gamut p3', 'P012', 'gamut', 3, 3],
+    ['search synth;migration 2;migration 3', 'P013', 'migration', 1, 26],
+    ['search synth\n  migration 2\n  migration 3', 'P013', 'migration', 3, 3],
+    ['search synth;shaders 1.0;shaders 1.0', 'P014', 'shaders', 1, 26],
+    ['search synth\nshaders 1.0\n  shaders 1.0.1', 'P014', 'shaders', 3, 3],
+  ]
+  for (const [source, code, keyword, line, column] of cases) {
+    for (const entryPoint of entryPoints) {
+      const error = rejection(source, entryPoint)
+      assert.equal(error.diagnostic.code, code)
+      assert.equal(error.message, `Only one ${keyword} directive is allowed per program at line ${line} col ${column}`)
+      assert.deepEqual(error.diagnostic.location, { line, column })
+      assert.equal(source.slice(error.diagnostic.span.start, error.diagnostic.span.end), keyword)
+    }
+  }
+})
+
+test('the single gamut, migration and shaders directive keeps its value', () => {
+  const program = compile('search synth\ngamut p3\nmigration 3\nshaders 1.0.353\nnoise().write(o0)\nrender(o0)')
+  assert.equal(program.gamut, 'p3')
+  assert.equal(program.migration, 3)
+  assert.equal(program.shaders, '1.0.353')
+})
+
+// The duplicate check runs on the repeated keyword, before the repeated
+// directive's own value is validated: an out-of-range seed or a value-less
+// gamut/migration/shaders behind a duplicate is reported as the duplicate,
+// not as a range or syntax error.
+test('duplicate detection outranks the second directive value validation', () => {
+  const cases = [
+    ['search synth\nseed 1\nseed 99999999999', 'P011', 'Only one seed directive is allowed per program at line 3 col 1'],
+    ['search synth\ngamut p3\ngamut', 'P012', 'Only one gamut directive is allowed per program at line 3 col 1'],
+    ['search synth\nmigration 2\nmigration', 'P013', 'Only one migration directive is allowed per program at line 3 col 1'],
+    ['search synth\nshaders 1.0\nshaders', 'P014', 'Only one shaders directive is allowed per program at line 3 col 1'],
+  ]
+  for (const [source, code, message] of cases) {
+    for (const entryPoint of entryPoints) {
+      const error = rejection(source, entryPoint)
+      assert.equal(error.diagnostic.code, code)
+      assert.equal(error.message, message)
+    }
+  }
+})
+
+test('a third duplicate still reports the first repetition', () => {
+  for (const entryPoint of entryPoints) {
+    const error = rejection('search synth\nseed 1\nseed 2\nseed 3', entryPoint)
+    assert.equal(error.diagnostic.code, 'P011')
+    assert.deepEqual(error.diagnostic.location, { line: 3, column: 1 })
+  }
+})
+
+// Directive keywords inside comments and string literals are not directives,
+// so a program that mentions them again still compiles with one of each.
+test('directive keywords in comments and strings are not duplicate directives', () => {
+  const cases = [
+    'search synth\n/* search filter\ngamut p3\n*/\nnoise().write(o0)\nrender(o0)',
+    'search synth\n// seed 9 shaders 1.0\nseed 1\nnoise().write(o0)\nrender(o0)',
+    'search synth\nnoise("seed 1").write(o0)\nrender(o0)',
+  ]
+  for (const source of cases) {
+    for (const entryPoint of entryPoints) {
+      assert.doesNotThrow(() => entryPoint(source))
+    }
+  }
+  assert.equal(compile(cases[1]).seed, 1)
+})
+
+test('duplicate detection ignores indentation, blank lines and separators', () => {
+  const cases = [
+    ['search synth;\n;;\nseed 1\n\n\nseed 2', 6, 1],
+    ['search synth\n\tseed 1\n\tseed 2', 3, 2],
+    ['search synth\n    seed 1\n\tseed 2', 3, 2],
+    ['search synth\nseed 1\n/* a\nb */\nseed 2', 5, 1],
+    ['search synth\n' + '\n'.repeat(200) + 'seed 1\n' + '\n'.repeat(50) + 'seed 2', 253, 1],
+  ]
+  for (const [source, line, column] of cases) {
+    for (const entryPoint of entryPoints) {
+      const error = rejection(source, entryPoint)
+      assert.equal(error.diagnostic.code, 'P011')
+      assert.deepEqual(error.diagnostic.location, { line, column })
+    }
+  }
+})
+
+// CRLF must reproduce the LF diagnostics exactly. Byte spans legitimately
+// shift with any inserted byte, so the projection keeps code, message and
+// line/column: divergence can then only come from line-break handling. A lone
+// CR is not a line break in this lexer, so a CR-only duplicate collapses onto
+// the columns of the same source written flat on one line.
+test('duplicate diagnostics are invariant across LF and CRLF', () => {
+  const projection = (entryPoint, source) => {
+    try {
+      entryPoint(source)
+      return { accepted: true }
+    } catch (error) {
+      const { code, message, location } = error.diagnostic
+      return { accepted: false, code, message, location }
+    }
+  }
+  const sources = [
+    'search synth\nsearch filter',
+    'search synth\nseed 7\nseed 9',
+    'search synth\ngamut p3\ngamut p3',
+    'search synth\n\tgamut p3\n\tgamut p3',
+    'search synth\nmigration 2\nmigration 3',
+    'search synth\nshaders 1.0\nshaders 1.0',
+    'search synth\ngamut p3\nmigration 2\nseed 5\nshaders 1.0',
+  ]
+  for (const source of sources) {
+    const crlf = source.replaceAll('\n', '\r\n')
+    for (const entryPoint of entryPoints) {
+      assert.deepEqual(projection(entryPoint, crlf), projection(entryPoint, source))
+    }
+  }
+  for (const entryPoint of entryPoints) {
+    assert.deepEqual(
+      projection(entryPoint, 'search synth\rseed 7\rseed 9'),
+      projection(entryPoint, 'search synth seed 7 seed 9'),
+    )
+    assert.deepEqual(
+      projection(entryPoint, 'search synth\rsearch filter'),
+      projection(entryPoint, 'search synth search filter'),
+    )
+  }
+})
+
+test('engine refuses duplicate gamut, migration and shaders with parser parity', async () => {
+  const cases = [
+    ['search synth\ngamut p3\ngamut p3', 'P012', 3, 1],
+    ['search synth\n  gamut p3\n  gamut p3', 'P012', 3, 3],
+    ['search synth\nmigration 2\nmigration 3', 'P013', 3, 1],
+    ['search synth\nshaders 1.0\nshaders 1.0', 'P014', 3, 1],
+  ]
+  for (const [source, code, line, column] of cases) {
+    const parsed = rejection(source, (src) => compile(src)).diagnostic
+    await assert.rejects(compileProgram(source), (error) => {
+      assert.equal(error.name, 'SyntaxError')
+      assert.equal(error.diagnostic.code, code)
+      assert.deepEqual(error.diagnostic.location, { line, column })
+      assert.deepEqual(error.diagnostic, parsed)
+      return true
+    })
+  }
+})
