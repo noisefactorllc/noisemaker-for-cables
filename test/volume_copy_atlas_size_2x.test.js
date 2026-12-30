@@ -115,3 +115,166 @@ test('distinct named volume/geometry buffers remain isolated', () => {
   assert.ok(reader)
   assert.equal(reader.uniforms.volumeSize, 16)
 })
+
+const blits = (compiled) =>
+  compiled.passes.filter((pass) => /^global_(vol|geo)\d$/.test(pass.outputs?.color || ''))
+
+// The same copy rule must hold in the shrinking direction: a copy of a large
+// source keeps the large atlas even though the source later becomes small.
+const SHRINKING_SOURCE = [
+  'noise3d(_id: "a", volumeSize: x128).write3d(vol0, geo0)',
+  'read3d(vol0, geo0).write3d(vol1, geo1)',
+  'noise3d(_id: "b", volumeSize: x16).write3d(vol0, geo0)',
+  'read3d(vol1, geo1).render3d().write(o1)',
+]
+
+const shrunk = await compile(SHRINKING_SOURCE)
+
+test('a copy of a larger source keeps the larger atlas when the source shrinks', () => {
+  const source = spec(shrunk, 'vol0')
+  const copy = spec(shrunk, 'vol1')
+
+  assert.equal(source.width.param, 'volumeSize_id_b@synth3d.noise3d')
+  assert.equal(copy.width.param, 'volumeSize_id_a@synth3d.noise3d')
+  assert.equal(copy.height.param, 'volumeSize_id_a@synth3d.noise3d')
+
+  const reader = render3dFor(shrunk, 'vol1')
+  assert.ok(reader)
+  assert.equal(reader.uniforms.volumeSize, 128)
+  assert.equal(reader.uniforms['volumeSize_id_a@synth3d.noise3d'], 128)
+})
+
+// A copy of a copy must not collapse back onto the newest source atlas.
+const COPY_CHAIN = [
+  'noise3d(_id: "a", volumeSize: x16).write3d(vol0, geo0)',
+  'read3d(vol0, geo0).write3d(vol1, geo1)',
+  'read3d(vol1, geo1).write3d(vol2, geo2)',
+  'noise3d(_id: "b", volumeSize: x32).write3d(vol0, geo0)',
+  'read3d(vol2, geo2).render3d().write(o1)',
+]
+
+const chained = await compile(COPY_CHAIN)
+
+test('a chain of copies keeps the original atlas at every hop', () => {
+  const source = spec(chained, 'vol0')
+  const hop1 = spec(chained, 'vol1')
+  const hop2 = spec(chained, 'vol2')
+
+  assert.equal(source.width.param, 'volumeSize_id_b@synth3d.noise3d')
+  for (const hop of [hop1, hop2]) {
+    assert.equal(hop.width.param, 'volumeSize_id_a@synth3d.noise3d')
+    assert.equal(hop.height.param, 'volumeSize_id_a@synth3d.noise3d')
+  }
+  assert.equal(spec(chained, 'geo2').width.param, 'volumeSize_id_a@synth3d.noise3d')
+
+  // Each hop is blitted from the previous surface, so the chain is real.
+  const bySurface = Object.fromEntries(blits(chained).map((pass) => [pass.outputs.color, pass.inputs.src]))
+  assert.equal(bySurface.global_vol1, 'global_vol0')
+  assert.equal(bySurface.global_vol2, 'global_vol1')
+  assert.equal(bySurface.global_geo2, 'global_geo1')
+
+  const reader = render3dFor(chained, 'vol2')
+  assert.ok(reader)
+  assert.equal(reader.uniforms.volumeSize, 16)
+})
+
+// Volume and geometry are sized from their own slot: a copy that reads a small
+// volume and a large geometry must take each atlas from the matching slot
+// instead of forcing both to a single size.
+const CROSS_SIZED = [
+  'noise3d(_id: "a", volumeSize: x16).write3d(vol0, geo0)',
+  'noise3d(_id: "b", volumeSize: x32).write3d(vol1, geo1)',
+  'read3d(vol0, geo1).write3d(vol2, geo2)',
+  'read3d(vol2, geo2).render3d().write(o1)',
+]
+
+const crossSized = await compile(CROSS_SIZED)
+
+test('a copy sizes each slot from its own source surface', () => {
+  const volumeCopy = spec(crossSized, 'vol2')
+  const geometryCopy = spec(crossSized, 'geo2')
+
+  assert.equal(volumeCopy.width.param, 'volumeSize_id_a@synth3d.noise3d')
+  assert.equal(volumeCopy.height.param, 'volumeSize_id_a@synth3d.noise3d')
+  assert.equal(geometryCopy.width.param, 'volumeSize_id_b@synth3d.noise3d')
+  assert.equal(geometryCopy.height.param, 'volumeSize_id_b@synth3d.noise3d')
+  assert.notEqual(volumeCopy.width.param, geometryCopy.width.param)
+
+  const bySurface = Object.fromEntries(blits(crossSized).map((pass) => [pass.outputs.color, pass.inputs.src]))
+  assert.equal(bySurface.global_vol2, 'global_vol0')
+  assert.equal(bySurface.global_geo2, 'global_geo1')
+
+  const reader = render3dFor(crossSized, 'vol2')
+  assert.ok(reader)
+  assert.equal(reader.uniforms.volumeSize, 16)
+})
+
+test('atlas sizes outside the supported range are rejected before a copy runs', async () => {
+  for (const volumeSize of ['x0', 'x1', 'x8', 'x256']) {
+    await assert.rejects(
+      () => compile([`noise3d(_id: "a", volumeSize: ${volumeSize}).write3d(vol0, geo0)`]),
+      (error) => {
+        assert.equal(error.code, 'ERR_COMPILATION_FAILED', `${volumeSize} must fail compilation`)
+        assert.equal(Array.isArray(error.diagnostics), true)
+        assert.equal(error.diagnostics[0].code, 'S003')
+        assert.equal(error.diagnostics[0].severity, 'error')
+        return true
+      },
+    )
+  }
+
+  // The smallest and largest supported sizes must still be accepted.
+  for (const [volumeSize, expected] of [['x16', 16], ['x128', 128]]) {
+    const compiled = await compile([`noise3d(_id: "a", volumeSize: ${volumeSize}).write3d(vol0, geo0)`])
+    assert.equal(spec(compiled, 'vol0').width.param, 'volumeSize_id_a@synth3d.noise3d')
+    const reader = compiled.passes.find((pass) => pass.effectKey === 'synth3d.noise3d')
+    assert.equal(reader.uniforms.volumeSize, expected)
+  }
+})
+
+test('a copy from the none geometry slot publishes no geometry atlas', async () => {
+  const compiled = await compile([
+    'noise3d(_id: "a", volumeSize: x32).write3d(vol0, geo0)',
+    'read3d(vol0, none).write3d(vol1, none)',
+  ])
+
+  assert.equal(compiled.textures.has('global_geo1'), false)
+  assert.equal(spec(compiled, 'vol1').width.param, 'volumeSize_id_a@synth3d.noise3d')
+
+  const published = blits(compiled).map((pass) => pass.outputs.color).sort()
+  assert.deepEqual(published, ['global_geo0', 'global_vol0', 'global_vol1'])
+})
+
+test('copying a surface onto itself does not emit a self-referential blit', async () => {
+  const compiled = await compile([
+    'noise3d(_id: "a", volumeSize: x16).write3d(vol0, geo0)',
+    'read3d(vol0, geo0).write3d(vol0, geo0)',
+  ])
+
+  const published = blits(compiled)
+  assert.equal(published.length, 2)
+  for (const pass of published) {
+    assert.notEqual(pass.inputs.src, pass.outputs.color, `${pass.outputs.color} must not blit from itself`)
+  }
+  assert.equal(spec(compiled, 'vol0').width.param, 'volumeSize_id_a@synth3d.noise3d')
+})
+
+// A source surface that is never written has no atlas to inherit. The copy must
+// not borrow an atlas from an unrelated generator; it falls back to the
+// compiler's chain default and no texture is allocated for the missing source.
+test('an unwritten source surface lends no atlas to the copy', async () => {
+  const compiled = await compile([
+    'noise3d(_id: "a", volumeSize: x16).write3d(vol0, geo0)',
+    'read3d(vol3, geo3).write3d(vol1, geo1)',
+    'read3d(vol1, geo1).render3d().write(o1)',
+  ])
+
+  assert.equal(compiled.textures.has('global_vol3'), false)
+  assert.equal(compiled.textures.has('global_geo3'), false)
+
+  const reader = render3dFor(compiled, 'vol1')
+  assert.ok(reader)
+  assert.equal(reader.uniforms.volumeSize_chain_1, 64)
+  assert.equal(reader.uniforms.volumeSize, 64)
+  assert.equal('volumeSize_id_a@synth3d.noise3d' in reader.uniforms, false)
+})
