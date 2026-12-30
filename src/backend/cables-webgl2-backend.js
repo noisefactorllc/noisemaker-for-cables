@@ -562,9 +562,20 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
         this._pendingTextureCleanup.add(id)
         throw error
       }
+      // The base destroyTexture deletes the MRT framebuffers it tracked, so
+      // mirror its bookkeeping here: a tracked set whose framebuffer is gone
+      // would otherwise shadow the key heuristic for a later reuse of the id.
+      this._pruneInvalidatedMRTTracking()
       this._pendingTextureCleanup.delete(id)
       this.textureOwnership.delete(id)
       this.textureKinds.delete(id)
+    }
+
+    _pruneInvalidatedMRTTracking() {
+      if (!this._mrtAttachments || this._mrtAttachments.size === 0) return
+      for (const fboId of [...this._mrtAttachments.keys()]) {
+        if (!this.fbos.has(fboId)) this._mrtAttachments.delete(fboId)
+      }
     }
 
     moveTexture(oldId, newId) {
@@ -585,6 +596,11 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
             return true
           })()
       if (moved === false) return false
+      // The base moveTexture deletes the MRT framebuffers of the old id through
+      // _invalidateMRTFBOs and drops their exact metadata, so prune the adapter's
+      // tracked handle sets too. A survivor would shadow createMRTFBO's recording
+      // of the rebuilt FBO and let the '_'-segment heuristic delete it.
+      this._pruneInvalidatedMRTTracking()
       if (this.textureOwnership.has(oldId)) {
         const ownership = this.textureOwnership.get(oldId)
         this.textureOwnership.delete(oldId)
@@ -605,10 +621,25 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       return true
     }
 
-    createMRTFBO(id, textures) {
-      const fbo = super.createMRTFBO(id, textures)
-      if (fbo && Array.isArray(textures)) {
-        this._mrtAttachments.set(id, new Set(textures))
+    createMRTFBO(id, textures, attachmentIds = null) {
+      // Forward the exact attachment IDs to the base class. Dropping them
+      // leaves `mrtAttachesTexture` with only its '_'-delimited key heuristic,
+      // so a pass named `img_step_1` collides with an unrelated texture id
+      // `step_1` and the base class deletes the wrong MRT framebuffer.
+      const fbo = super.createMRTFBO(id, textures, attachmentIds)
+      if (fbo) {
+        // Re-entry returns the cached framebuffer without touching its
+        // attachments, so memorize only when absent: an empty re-entry list
+        // must not replace the recorded handle set. Prefer the exact IDs,
+        // resolving them to handles, so the tracked set matches what the base
+        // metadata says is attached rather than the raw handle array.
+        const tracked = Array.isArray(attachmentIds) && attachmentIds.length > 0
+          ? attachmentIds.map((texId) => this.textures.get(texId)?.handle)
+          : Array.isArray(textures) ? textures : null
+        if (!this._mrtAttachments.has(id) && tracked && tracked.length > 0 &&
+            tracked.every((handle) => handle !== undefined)) {
+          this._mrtAttachments.set(id, new Set(tracked))
+        }
       }
       return fbo
     }

@@ -1674,6 +1674,134 @@ test('CablesWebGL2Backend _removeNonOwningRecord matches exact MRT attachment id
   assert.ok(mrtReleaseIdx >= 0 && mrtReleaseIdx < mrtDeleteIdx, 'releaseDepthBuffer must precede deleteFramebuffer for MRT FBO')
 })
 
+test('CablesWebGL2Backend moveTexture prunes the tracked MRT handles of the invalidated FBO', () => {
+  const { deletedFramebuffers, gl } = createTrackingGL()
+  gl.drawBuffers = () => {}
+  const backend = new CablesWebGL2Backend({ gl }, {})
+
+  // A non-owned texture can be moved: the base moveTexture deletes the MRT FBO
+  // through _invalidateMRTFBOs and drops its exact metadata, but it never
+  // touches the adapter's tracked handle set. A surviving entry would make
+  // createMRTFBO skip recording the rebuilt FBO, so mrtAttachesTexture would
+  // fall back to the '_'-segment heuristic and delete it for a lookalike id.
+  const outputs = ['img_step_1', 'img_step_10']
+  const handles = outputs.map(
+    (id) => backend.registerExternalTexture(id, { handle: `${id}-handle`, height: 8, width: 8 }),
+  )
+  const mrtId = `mrt_pass0_${outputs.join('_')}`
+  const mrtFbo = backend.createMRTFBO(mrtId, handles, outputs)
+  assert.ok(mrtFbo)
+  assert.equal(backend._mrtAttachments.has(mrtId), true, 'the adapter must track the created MRT FBO')
+
+  assert.equal(backend.moveTexture('img_step_1', 'img_step_1_moved'), true)
+  assert.equal(backend.fbos.has(mrtId), false, 'the base moveTexture must invalidate the MRT FBO')
+  assert.equal(deletedFramebuffers.includes(mrtFbo), true)
+  assert.equal(backend._mrtAttachments.has(mrtId), false, 'the adapter must prune the invalidated tracked set')
+
+  // The id comes back with a fresh handle, so the same MRT key is rebuilt.
+  // A surviving tracked set would make createMRTFBO skip recording and the
+  // adapter would keep comparing against the handle of the invalidated FBO.
+  const rebuiltHandles = [
+    backend.registerExternalTexture('img_step_1', { handle: 'img_step_1-rebound', height: 8, width: 8 }),
+    handles[1],
+  ]
+  const rebuilt = backend.createMRTFBO(mrtId, rebuiltHandles, outputs)
+  assert.ok(rebuilt)
+  assert.notEqual(rebuilt, mrtFbo, 'the rebuilt MRT key must get a new framebuffer')
+  assert.deepEqual(
+    [...backend._mrtAttachments.get(mrtId)].sort(),
+    [...rebuiltHandles].sort(),
+    'the rebuilt MRT FBO must record its handles instead of inheriting a stale set',
+  )
+
+  // With fresh tracking, a lookalike id must not invalidate the rebuilt FBO.
+  backend.registerExternalTexture('step_1', { handle: 'step_1-handle', height: 8, width: 8 })
+  backend.destroyTexture('step_1')
+  assert.equal(backend.fbos.has(mrtId), true, 'a lookalike id must not delete the rebuilt MRT FBO')
+
+  backend.destroyTexture('img_step_1')
+  assert.equal(backend.fbos.has(mrtId), false, 'a genuine attachment must still delete the rebuilt MRT FBO')
+  assert.equal(backend._mrtAttachments.has(mrtId), false)
+})
+
+test('CablesWebGL2Backend createMRTFBO forwards exact attachment ids so a segment-colliding id keeps the MRT FBO', () => {
+  const { deletedFramebuffers, gl } = createTrackingGL()
+  gl.drawBuffers = () => {}
+  const backend = new CablesWebGL2Backend({ gl }, {})
+
+  const outputs = ['img_step_1', 'img_step_10']
+  const handles = outputs.map(
+    (id) => backend.createTexture(id, { format: 'rgba16f', height: 8, width: 8 }),
+  )
+  const mrtId = `mrt_pass0_${outputs.join('_')}`
+  const mrtFbo = backend.createMRTFBO(mrtId, handles, outputs)
+  assert.ok(mrtFbo)
+
+  // The '_'-segment heuristic alone would match `step_1` inside
+  // `mrt_pass0_img_step_1_img_step_10`, so exact ids must be recorded.
+  assert.deepEqual(
+    [...backend.mrtAttachments.get(mrtId)],
+    outputs,
+    'base metadata must record the exact attachment ids, not the key segments',
+  )
+  assert.equal(backend.mrtAttachesTexture(mrtId, 'step_1'), false, 'sub-sequence id must not match a tracked MRT FBO')
+  assert.equal(backend.mrtAttachesTexture(mrtId, 'img_step_1'), true)
+  assert.equal(backend.mrtAttachesTexture(mrtId, 'img_step_10'), true)
+
+  backend.createTexture('step_1', { format: 'rgba16f', height: 8, width: 8 })
+  backend.destroyTexture('step_1')
+  assert.equal(backend.fbos.has(mrtId), true, 'destroying a segment-colliding texture must keep the MRT FBO')
+  assert.equal(deletedFramebuffers.includes(mrtFbo), false)
+
+  backend.destroyTexture('img_step_1')
+  assert.equal(backend.fbos.has(mrtId), false, 'destroying a genuine attachment must delete the MRT FBO')
+  assert.equal(backend.mrtAttachments.has(mrtId), false)
+  assert.equal(backend._mrtAttachments.has(mrtId), false)
+  assert.deepEqual(deletedFramebuffers, [mrtFbo])
+})
+
+test('CablesWebGL2Backend createMRTFBO keeps tracked handles when the cached FBO is re-entered with no textures', () => {
+  const { deletedFramebuffers, gl } = createTrackingGL()
+  gl.drawBuffers = () => {}
+  const backend = new CablesWebGL2Backend({ gl }, {})
+
+  const outputs = ['img_step_1', 'img_step_10']
+  const handles = outputs.map(
+    (id) => backend.createTexture(id, { format: 'rgba16f', height: 8, width: 8 }),
+  )
+  const mrtId = `mrt_pass0_${outputs.join('_')}`
+  const mrtFbo = backend.createMRTFBO(mrtId, handles, outputs)
+  assert.ok(mrtFbo)
+
+  // executePass re-resolves the same key when the pass output is unchanged, and
+  // skips attachment ids for a pass whose textures are already cached. The base
+  // class returns the existing FBO untouched; the adapter must not let that
+  // empty call replace the recorded handle set with an empty one.
+  assert.equal(backend.createMRTFBO(mrtId, [], null), mrtFbo)
+  assert.deepEqual(
+    [...backend._mrtAttachments.get(mrtId)].sort(),
+    [...handles].sort(),
+    'a cached re-entry without textures must preserve the tracked handles',
+  )
+
+  // A cached re-entry that names a different subset must also leave the tracked
+  // set alone: the base class returns the cached FBO without re-attaching.
+  assert.equal(backend.createMRTFBO(mrtId, [handles[1]], ['img_step_10']), mrtFbo)
+  assert.deepEqual(
+    [...backend._mrtAttachments.get(mrtId)].sort(),
+    [...handles].sort(),
+    'a cached re-entry must not narrow the tracked handles',
+  )
+
+  backend.destroyTexture('step_1')
+  assert.equal(backend.fbos.has(mrtId), true, 'a non-attached id must not delete the MRT FBO')
+
+  backend.destroyTexture('img_step_1')
+  assert.equal(backend.fbos.has(mrtId), false, 'a genuine attachment must still delete the MRT FBO')
+  assert.equal(backend._mrtAttachments.has(mrtId), false)
+  assert.deepEqual(deletedFramebuffers, [mrtFbo])
+})
+
 test('CablesWebGL2Backend _removeNonOwningRecord retains texture record until tracked MRT FBO deletion succeeds on retry', () => {
   const { deletedFramebuffers, gl } = createTrackingGL()
   let failDeleteOnce = true
