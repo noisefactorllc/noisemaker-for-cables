@@ -209,6 +209,41 @@ test('CablesWebGL2Backend.compileProgram deletes fragmentShader and preserves ER
   assert.ok(fs && deletedShaders.includes(fs), 'fragmentShader must still be deleted when deleteShader(vs) throws')
 })
 
+test('CablesWebGL2Backend.compileProgram keeps ERR_SHADER_LINK a real Error when the driver returns no info log', async () => {
+  // A lost context or a driver stub can hand back null/undefined instead of the
+  // spec'd string. The old bare-object throw carried no message at all; a naive
+  // `new Error(log)` would instead surface the literal text "null"/"undefined"
+  // through src/controller/errors.js toControllerError, which prefers
+  // error.message. Neither is acceptable.
+  for (const log of [null, undefined, '', 4711]) {
+    const { gl, hooks } = createFaultyBackendGL()
+    const backend = new CablesWebGL2Backend({ gl })
+    await backend.init()
+    hooks.getProgramParameter = (_p, pname) => (pname === gl.LINK_STATUS ? false : 0)
+    gl.getProgramInfoLog = () => log
+
+    let caught
+    try {
+      await backend.compileProgram('no-log', { source: 'void main() {}' })
+    } catch (error) {
+      caught = error
+    }
+
+    assert.ok(caught instanceof Error, `log ${String(log)} must still produce a real Error`)
+    assert.equal(caught.code, 'ERR_SHADER_LINK')
+    assert.equal(caught.program, 'no-log', 'the program id stays available for diagnostics')
+    assert.equal(typeof caught.detail, 'string',
+      'detail must stay a string so it never renders as null/undefined')
+    if (log === null || log === undefined || log === '') {
+      assert.equal(caught.detail, '', 'an absent log yields an empty detail, not the word "null"')
+    } else {
+      assert.equal(caught.detail, String(log), 'a non-string log is stringified, not dropped')
+    }
+    assert.equal(caught.message, caught.detail, 'message mirrors detail for the normalizer')
+    assert.equal(backend.programs.has('no-log'), false, 'a failed link is never registered')
+  }
+})
+
 test('output-copy compileShader deletes created shader handle when shaderSource or compileShader throws', () => {
   const { gl, createdShaders, deletedShaders, hooks } = createFaultyBackendGL()
   // Force texel-fetch fallback by failing blitFramebuffer
@@ -282,4 +317,409 @@ test('CablesWebGL2Backend.compileProgram deletes fragmentShader and newly linked
   assert.ok(fs && deletedShaders.includes(fs), 'fragmentShader must still be deleted')
   assert.equal(deletedPrograms.length, 1, 'newly linked program must be deleted so it does not leak')
   assert.equal(backend.programs.has('ok-link-bad-shader-delete'), false)
+})
+
+test('CablesWebGL2Backend.compileProgram keeps a non-extensible primary error as AggregateError.cause', async () => {
+  const { gl, createdShaders, deletedShaders, deletedPrograms, hooks } = createFaultyBackendGL()
+  const backend = new CablesWebGL2Backend({ gl })
+  await backend.init()
+  // init() allocates its own shaders for the default programs; only the handles
+  // created by this compileProgram call are under test.
+  const baseline = { created: createdShaders.length, deleted: deletedShaders.length }
+
+  const primary = Object.freeze(new Error('attachShader boom'))
+  hooks.attachShader = () => { throw primary }
+  hooks.deleteShader = (shader) => {
+    if (shader.kind === 'vs') throw new Error('deleteShader(vs) failed')
+  }
+
+  let caught
+  try {
+    await backend.compileProgram('frozen-primary', { source: 'void main() {}' })
+  } catch (error) {
+    caught = error
+  }
+
+  assert.ok(caught, 'compileProgram must throw')
+  assert.ok(caught instanceof AggregateError, 'unstampable primary error must surface as AggregateError')
+  assert.equal(caught.message, 'Uniform block cleanup failed after program compilation failure')
+  assert.equal(caught.cause, primary, 'frozen primary error must survive as the cause')
+  assert.deepEqual(caught.errors.map((e) => e.message), ['deleteShader(vs) failed'])
+  assert.equal(deletedPrograms.length, 1, 'linked program must still be deleted')
+  assert.equal(backend.programs.has('frozen-primary'), false)
+  // deleteShader(vs) throws inside the fixture, so the vertex handle is the one
+  // attempted-but-failed deletion; the fragment handle must still be released.
+  const createdHere = createdShaders.slice(baseline.created)
+  const deletedHere = deletedShaders.slice(baseline.deleted)
+  const vs = createdHere.find((shader) => shader.kind === 'vs')
+  const fs = createdHere.find((shader) => shader.kind === 'fs')
+  assert.deepEqual(createdHere.map((shader) => shader.kind).sort(), ['fs', 'vs'],
+    'a failed compile still compiles both stages exactly once')
+  assert.equal(deletedHere.filter((shader) => shader !== vs).length, 1)
+  assert.equal(deletedHere.filter((shader) => shader !== vs)[0], fs,
+    'fragment shader must be released even though deleteShader(vs) threw')
+})
+
+test('CablesWebGL2Backend.compileProgram rejects empty, null, and undefined sources without allocating shaders', async () => {
+  for (const source of ['', null, undefined]) {
+    const { gl, createdShaders, deletedShaders } = createFaultyBackendGL()
+    const backend = new CablesWebGL2Backend({ gl })
+    await backend.init()
+    const shadersAfterInit = createdShaders.length
+    const deletionsAfterInit = deletedShaders.length
+
+    await assert.rejects(
+      () => backend.compileProgram('missing-source', { source }),
+      (error) => error.message ===
+        "Shader source missing for program 'missing-source'. You may need to regenerate the shader manifest.",
+      `source ${String(source)} must be rejected`,
+    )
+    assert.equal(createdShaders.length, shadersAfterInit,
+      'no shader handle may be allocated for a missing source')
+    assert.equal(deletedShaders.length, deletionsAfterInit)
+    assert.equal(backend.programs.has('missing-source'), false)
+  }
+
+  const { gl } = createFaultyBackendGL()
+  const backend = new CablesWebGL2Backend({ gl })
+  await backend.init()
+  await assert.rejects(
+    () => backend.compileProgram('no-spec', {}),
+    /Shader source missing/,
+    'a spec without any source field must be rejected',
+  )
+})
+
+test('CablesWebGL2Backend.destroyTexture leaves non-owned and unknown records out of GL deletion', async () => {
+  const { gl, deletedTextures } = createFaultyBackendGL()
+  const backend = new CablesWebGL2Backend({ gl })
+  await backend.init()
+
+  backend.destroyTexture('never-registered')
+  assert.equal(backend.textures.has('never-registered'), false)
+  assert.equal(backend.textureOwnership.size, 0)
+
+  backend.registerExternalTexture('ext', { handle: { id: 'h-ext' }, width: 2, height: 2 })
+  backend.registerExternalTexture('dflt', { handle: { id: 'h-dflt' }, width: 2, height: 2 },
+    { ownership: 'default' })
+  const baseline = deletedTextures.length
+
+  backend.destroyTexture('ext')
+  backend.destroyTexture('ext')
+  backend.destroyTexture('dflt')
+  assert.equal(deletedTextures.length, baseline,
+    'external and default textures are borrowed; their handles must never be deleted')
+  assert.equal(backend.textures.has('ext'), false)
+  assert.equal(backend.textures.has('dflt'), false)
+  assert.equal(backend.textureOwnership.size, 0)
+
+  const owned = backend.createTexture('owned', { width: 2, height: 2, format: 'rgba8' })
+  backend.destroyTexture('owned')
+  backend.destroyTexture('owned')
+  assert.equal(deletedTextures.length - baseline, 1,
+    'an owned texture is released exactly once even when destroyTexture is called twice')
+  assert.ok(deletedTextures.includes(owned.handle ?? owned))
+})
+
+test('CablesWebGL2Backend.moveTexture carries pending cleanup, ownership, and presented id to the new key', async () => {
+  const { gl, hooks } = createFaultyBackendGL()
+  const backend = new CablesWebGL2Backend({ gl })
+  await backend.init()
+  backend.createTexture('src', { width: 2, height: 2, format: 'rgba8' })
+  backend.present('src')
+
+  hooks.deleteTexture = () => { throw new Error('texture delete boom') }
+  assert.throws(() => backend.destroyTexture('src'), /texture delete boom/)
+  assert.deepEqual([...backend._pendingTextureCleanup], ['src'],
+    'a failed release must be remembered for a later retry')
+
+  assert.equal(backend.moveTexture('src', 'dst'), true)
+  assert.deepEqual([...backend._pendingTextureCleanup], ['dst'],
+    'the retry marker must follow the record or the texture leaks under the stale key')
+  assert.equal(backend.getTextureOwnership('dst'), 'owned')
+  assert.equal(backend.presentedTextureId, 'dst')
+  assert.equal(backend.textures.has('src'), false)
+
+  hooks.deleteTexture = () => {}
+  backend.destroy()
+  assert.equal(backend._pendingTextureCleanup.size, 0)
+  assert.equal(backend._destroyed, true)
+  assert.equal(backend._retryGl, null)
+  assert.equal(backend.gl, null)
+})
+
+test('CablesWebGL2Backend.registerExternalTexture rejects malformed records before touching the registry', async () => {
+  const { gl } = createFaultyBackendGL()
+  const backend = new CablesWebGL2Backend({ gl })
+  await backend.init()
+
+  const cases = [
+    ['', { handle: { id: 'h' }, width: 1, height: 1 }, {}, TypeError],
+    [null, { handle: { id: 'h' }, width: 1, height: 1 }, {}, TypeError],
+    ['no-handle', { width: 1, height: 1 }, {}, TypeError],
+    ['nan-size', { handle: { id: 'h' }, width: Number.NaN, height: 1 }, {}, RangeError],
+    ['zero-size', { handle: { id: 'h' }, width: 0, height: 1 }, {}, RangeError],
+    ['bad-ownership', { handle: { id: 'h' }, width: 1, height: 1 }, { ownership: 'borrowed' }, TypeError],
+  ]
+  for (const [id, record, options, expected] of cases) {
+    assert.throws(
+      () => backend.registerExternalTexture(id, record, options),
+      (error) => error instanceof expected,
+      `registerExternalTexture(${String(id)}) must reject with ${expected.name}`,
+    )
+  }
+  assert.equal(backend.textures.size, 0, 'rejected registrations must not leave records behind')
+  assert.equal(backend.textureOwnership.size, 0)
+})
+
+test('CablesWebGL2Backend.registerExternalTexture releases an owned record it replaces exactly once', async () => {
+  const { gl, deletedTextures } = createFaultyBackendGL()
+  const backend = new CablesWebGL2Backend({ gl })
+  await backend.init()
+  const owned = backend.createTexture('shared', { width: 2, height: 2, format: 'rgba8' })
+  const baseline = deletedTextures.length
+
+  const borrowed = { id: 'ext' }
+  const handle = backend.registerExternalTexture('shared', { handle: borrowed, width: 2, height: 2 })
+  assert.deepEqual(handle, { id: 'ext' })
+  assert.equal(deletedTextures.length - baseline, 1,
+    'the replaced owned handle must be released, otherwise re-registration leaks it')
+  assert.ok(deletedTextures.includes(owned.handle ?? owned))
+  assert.equal(backend.getTextureOwnership('shared'), 'external')
+
+  const afterReplace = deletedTextures.length
+  backend.destroy()
+  assert.equal(deletedTextures.includes(borrowed), false,
+    'destroying an external record must not delete the borrowed handle')
+  assert.equal(deletedTextures.length - afterReplace, 1,
+    'destroy still releases the backend-owned default texture and nothing else')
+})
+
+test('CablesWebGL2Backend.registerExternalTexture keeps a retry marker when replacing an owned record fails to release', async () => {
+  const { gl, hooks, deletedTextures } = createFaultyBackendGL()
+  const backend = new CablesWebGL2Backend({ gl })
+  await backend.init()
+  const owned = backend.createTexture('shared', { width: 2, height: 2, format: 'rgba8' })
+  const ownedHandle = owned.handle ?? owned
+
+  hooks.deleteTexture = (handle) => {
+    if (handle === ownedHandle) throw new Error('replace release boom')
+  }
+
+  assert.throws(
+    () => backend.registerExternalTexture('shared', { handle: { id: 'ext' }, width: 2, height: 2 }),
+    /replace release boom/,
+    'a failed release must surface instead of being swallowed',
+  )
+  assert.deepEqual([...backend._pendingTextureCleanup], ['shared'],
+    'the record whose release failed must be remembered for destroy() to retry; otherwise the handle leaks')
+  assert.equal(backend.textures.has('shared'), true)
+  assert.equal(backend.getTextureOwnership('shared'), 'owned',
+    'the borrowed record must not be registered while the old owned handle is still live')
+  assert.equal(deletedTextures.includes(ownedHandle), false,
+    'the failed delete never reached the driver')
+
+  hooks.deleteTexture = () => {}
+  backend.destroy()
+  assert.equal(backend._pendingTextureCleanup.size, 0,
+    'destroy() must retry the pending release and clear the marker once it succeeds')
+  assert.equal(deletedTextures.includes(ownedHandle), true,
+    'the owned handle is finally released by the retry')
+})
+
+test('CablesWebGL2Backend.compileProgram surfaces uniform block allocation failures without leaking state', async () => {
+  const { gl, hooks } = createFaultyBackendGL()
+  const backend = new CablesWebGL2Backend({ gl })
+  await backend.init()
+
+  hooks.getProgramParameter = (_p, pname) => (pname === gl.ACTIVE_UNIFORM_BLOCKS ? 1 : pname === gl.LINK_STATUS)
+  hooks.bufferData = (target) => {
+    if (target === gl.UNIFORM_BUFFER) throw new Error('uniform block bufferData boom')
+  }
+  hooks.deleteBuffer = () => { throw new Error('block delete boom') }
+  hooks.deleteShader = (shader) => {
+    if (shader.kind === 'vs') throw new Error('deleteShader(vs) boom')
+  }
+
+  let caught
+  try {
+    await backend.compileProgram('block-fail', {
+      source: 'void main() {}',
+      uniformLayout: [{ name: 'a', size: 16 }],
+    })
+  } catch (error) {
+    caught = error
+  }
+
+  assert.ok(caught, 'compileProgram must throw when the uniform block buffer cannot be allocated')
+  assert.equal(caught.message, 'uniform block bufferData boom')
+  assert.deepEqual(caught.cleanupErrors?.map((e) => e.message),
+    ['block delete boom', 'deleteShader(vs) boom'],
+    'buffer-cleanup and shader-cleanup failures must both be reported on the primary error')
+  assert.equal(backend.programs.has('block-fail'), false)
+  assert.equal(backend.programs.size, 0, 'no partially compiled program may be registered')
+
+  hooks.deleteBuffer = () => {}
+  backend.destroy()
+  assert.equal(backend._uniformBlockBuffers.size, 0,
+    'the tracking set must be empty once destroy() retries the failed block release')
+})
+
+test('CablesWebGL2Backend.createFullscreenVAO reports every failed cleanup delete on the primary error', async () => {
+  const { gl, hooks } = createFaultyBackendGL()
+  const backend = new CablesWebGL2Backend({ gl })
+  await backend.init()
+
+  const primary = new Error('vertexAttribPointer boom')
+  hooks.vertexAttribPointer = () => { throw primary }
+  hooks.deleteVertexArray = () => { throw new Error('vao delete boom') }
+  hooks.deleteBuffer = () => { throw new Error('buffer delete boom') }
+
+  let caught
+  try {
+    backend.createFullscreenVAO()
+  } catch (error) {
+    caught = error
+  }
+  assert.equal(caught, primary, 'the original failure must be rethrown unchanged')
+  assert.deepEqual(caught.cleanupErrors?.map((e) => e.message),
+    ['vao delete boom', 'buffer delete boom'])
+  assert.equal(backend._fullscreenBuffer, null,
+    'a failed attempt must not be recorded as the live fullscreen buffer')
+})
+
+test('CablesWebGL2Backend.compileProgram raises ERR_UNIFORM_BLOCK_TOO_LARGE as an Error at the exact device limit boundary', async () => {
+  const { gl, hooks, deletedBuffers } = createFaultyBackendGL()
+  const backend = new CablesWebGL2Backend({ gl })
+  await backend.init()
+
+  hooks.getProgramParameter = (_p, pname) => (pname === gl.ACTIVE_UNIFORM_BLOCKS ? 1 : pname === gl.LINK_STATUS)
+  const limit = gl.getParameter(gl.MAX_UNIFORM_BLOCK_SIZE)
+
+  // Exactly at the limit must allocate; one byte over must be refused.
+  gl.getActiveUniformBlockParameter = () => limit
+  await backend.compileProgram('at-limit', {
+    source: 'void main() {}',
+    uniformLayout: [{ name: 'a', size: 16 }],
+  })
+  assert.equal(backend.programs.has('at-limit'), true, 'a block exactly at the device limit is legal')
+  const allocated = [...backend._uniformBlockBuffers]
+  assert.equal(allocated.length, 1)
+
+  gl.getActiveUniformBlockParameter = () => limit + 1
+  let caught
+  try {
+    await backend.compileProgram('over-limit', {
+      source: 'void main() {}',
+      uniformLayout: [{ name: 'a', size: 16 }],
+    })
+  } catch (error) {
+    caught = error
+  }
+
+  assert.ok(caught instanceof Error,
+    'the refusal must be a real Error so it carries a message and stack into normalization')
+  assert.equal(caught.name, 'Error')
+  assert.equal(caught.code, 'ERR_UNIFORM_BLOCK_TOO_LARGE')
+  assert.match(caught.detail, new RegExp(`requires ${limit + 1} bytes; device limit is ${limit}`))
+  assert.equal(caught.message, caught.detail)
+  assert.ok(caught.program, 'the refused block keeps its program handle for diagnostics')
+  assert.equal(backend.programs.has('over-limit'), false, 'a refused program is never registered')
+  assert.equal(backend._uniformBlockBuffers.size, 1,
+    'the refusal must release nothing but its own blocks, leaving the earlier program intact')
+  assert.deepEqual([...backend._uniformBlockBuffers], allocated)
+  assert.equal(deletedBuffers.includes(allocated[0]), false,
+    'refusing a later program must not delete the earlier program\'s block buffer')
+})
+
+test('CablesWebGL2Backend.moveTexture onto an occupied key leaves the destination untouched when the source is untracked', async () => {
+  const { gl } = createFaultyBackendGL()
+  const backend = new CablesWebGL2Backend({ gl })
+  await backend.init()
+
+  backend.createTexture('dest', { width: 2, height: 2, format: 'rgba8' })
+  backend.present('dest')
+  const destHandle = backend.textures.get('dest').handle
+
+  // Guard paths: no source record, identical keys, and non-string/empty keys.
+  assert.equal(backend.moveTexture('missing', 'dest'), false)
+  assert.equal(backend.moveTexture('dest', 'dest'), false)
+  assert.equal(backend.moveTexture('', 'dest'), false)
+  assert.equal(backend.moveTexture(null, 'dest'), false)
+  assert.equal(backend.moveTexture('dest', undefined), false)
+
+  assert.equal(backend.textures.get('dest').handle, destHandle,
+    'a refused move must not disturb the destination record')
+  assert.equal(backend.presentedTextureId, 'dest',
+    'a refused move must not clear the presented texture id')
+  assert.equal(backend.getTextureOwnership('dest'), 'owned')
+  assert.equal(backend.getTextureOwnership('missing'), undefined)
+})
+
+test('output-copy dispose is idempotent and keeps reporting the first retirement failure', () => {
+  const { gl } = createFaultyBackendGL()
+  let retireCalls = 0
+  const copier = createOutputCopier({
+    createTexture: () => ({ tex: { id: 'dst' } }),
+    destroyTexture: () => { retireCalls += 1; throw new Error('retire boom') },
+    gl,
+  })
+
+  copier.resize(4, 4)
+  assert.throws(() => copier.dispose(),
+    (error) => error instanceof AggregateError &&
+      error.errors.some((e) => e.message === 'retire boom'),
+    'a failed retirement must be reported, not swallowed')
+  assert.equal(retireCalls, 1)
+  assert.deepEqual(copier.getTexture(), { tex: { id: 'dst' } },
+    'a failed retirement keeps the record so the caller can still reach the hardware it must free')
+  assert.throws(() => copier.dispose(),
+    (error) => error instanceof AggregateError &&
+      error.errors.some((e) => e.message === 'retire boom'),
+    'a second dispose must retry the still-tracked resource, not silently drop it')
+  assert.equal(retireCalls, 2, 'the retry must reach destroyTexture again')
+
+  // Once the retirement succeeds the record is cleared, so further disposes
+  // are true no-ops and never touch the released handle again.
+  const copier2 = createOutputCopier({
+    createTexture: () => ({ tex: { id: 'dst2' } }),
+    destroyTexture: () => { retireCalls += 1 },
+    gl,
+  })
+  copier2.resize(2, 2)
+  copier2.dispose()
+  const afterFirst = retireCalls
+  assert.equal(copier2.dispose(), undefined)
+  assert.equal(retireCalls, afterFirst, 'a release that succeeded is never repeated')
+  assert.throws(() => copier.resize(4, 4),
+    (error) => error.code === 'ERR_OUTPUT_COPY_DISPOSED')
+  assert.throws(() => copier.copy({ handle: { id: 'src' }, width: 4, height: 4 }),
+    (error) => error.code === 'ERR_OUTPUT_COPY_DISPOSED')
+})
+
+test('output-copy rejects unallocated, handled-less, and mismatched copies with distinct errors', () => {
+  const { gl } = createFaultyBackendGL()
+  const copier = createOutputCopier({
+    createTexture: () => ({ tex: { id: 'dst' } }),
+    destroyTexture: () => {},
+    gl,
+  })
+
+  assert.throws(() => copier.copy({ handle: {}, width: 4, height: 4 }),
+    (error) => error.code === 'ERR_OUTPUT_TEXTURE_UNALLOCATED')
+  copier.resize(4, 4)
+  assert.throws(() => copier.copy(null),
+    (error) => error.code === 'ERR_OUTPUT_SOURCE_TEXTURE')
+  assert.throws(() => copier.copy({ handle: { id: 'src' }, width: 4, height: 2 }),
+    (error) => error.code === 'ERR_OUTPUT_SIZE_MISMATCH' &&
+      error.sourceHeight === 2 && error.destinationHeight === 4 &&
+      error.sourceWidth === 4 && error.destinationWidth === 4)
+  assert.equal(copier.copy({ handle: { id: 'src' }, width: 4, height: 4 }), copier.getTexture(),
+    'a matching copy draws into the allocated output and returns it')
+  assert.equal(copier.getTexture().tex.id, 'dst')
+
+  copier.dispose()
+  assert.throws(() => copier.copy({ handle: { id: 'src' }, width: 4, height: 4 }),
+    (error) => error.code === 'ERR_OUTPUT_COPY_DISPOSED',
+    'a disposed copier must not perform work')
 })

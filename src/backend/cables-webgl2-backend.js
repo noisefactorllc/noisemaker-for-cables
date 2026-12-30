@@ -256,11 +256,18 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
           const layoutSize = this.getPackedUniformLayoutSize(spec.uniformLayout)
           const size = Math.max(declaredSize, layoutSize)
           if (size > maxBlockSize) {
-            throw {
-              code: 'ERR_UNIFORM_BLOCK_TOO_LARGE',
-              detail: `Uniform block ${name} requires ${size} bytes; device limit is ${maxBlockSize}`,
-              program,
-            }
+            // Controller error normalization renders a message from
+            // `error.message` and installs the thrown value as `cause`
+            // (src/controller/errors.js toControllerError), and the capability
+            // path keys on `error.code` alone. A bare object literal satisfies
+            // neither the message renderer nor a throw/stack trace, so raise a
+            // real Error that still carries the diagnostic fields.
+            const detail = `Uniform block ${name} requires ${size} bytes; device limit is ${maxBlockSize}`
+            const error = new Error(detail)
+            error.code = 'ERR_UNIFORM_BLOCK_TOO_LARGE'
+            error.detail = detail
+            error.program = program
+            throw error
           }
           const bindingPoint = blocks.length
           const buffer = gl.createBuffer()
@@ -349,11 +356,17 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
         if (usingDefaultVertex) gl.bindAttribLocation(program, 0, 'a_position')
         gl.linkProgram(program)
         if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-          throw {
-            code: 'ERR_SHADER_LINK',
-            detail: gl.getProgramInfoLog(program),
-            program: id,
-          }
+          // getProgramInfoLog is spec'd to return a string, but a lost context
+          // or a driver stub can hand back null/undefined. Coerce so the value
+          // never renders as "null"/"undefined" in normalized messages
+          // (src/controller/errors.js toControllerError prefers error.message).
+          const rawLog = gl.getProgramInfoLog(program)
+          const detail = rawLog === null || rawLog === undefined ? '' : String(rawLog)
+          const error = new Error(detail)
+          error.code = 'ERR_SHADER_LINK'
+          error.detail = detail
+          error.program = id
+          throw error
         }
 
         uniformBlocks = this.extractUniformBlocks(program, spec)
@@ -515,7 +528,10 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
 
       if (this.textures.has(id) || this.fbos.has(id)) {
         if (this.getTextureOwnership(id) === TEXTURE_OWNERSHIP.OWNED) {
-          super.destroyTexture(id)
+          // Route through the adapter's destroyTexture so a failed release is
+          // remembered in _pendingTextureCleanup for destroy() to retry; calling
+          // the core method directly dropped the marker and leaked the handle.
+          this.destroyTexture(id)
         } else {
           this._removeNonOwningRecord(id)
         }

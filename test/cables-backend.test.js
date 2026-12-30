@@ -730,11 +730,11 @@ test('compileProgram preserves link errors and releases both shaders and the fai
     failure = error
   }
 
-  assert.deepEqual(failure, {
-    code: 'ERR_SHADER_LINK',
-    detail: 'link failed',
-    program: 'broken-link',
-  })
+  assert.equal(failure.code, 'ERR_SHADER_LINK')
+  assert.equal(failure.detail, 'link failed')
+  assert.equal(failure.program, 'broken-link')
+  assert.ok(failure instanceof Error, 'a link failure is an Error, not a bare object literal')
+  assert.equal(failure.message, 'link failed')
   assert.equal(calls.filter((call) => call[0] === 'deleteShader').length, 2)
   assert.deepEqual(
     calls.filter((call) => call[0] === 'deleteProgram'),
