@@ -35,7 +35,16 @@ export async function stopChild(
     return
   }
 
-  const exited = new Promise((resolve) => child.once('exit', resolve))
+  const exited = new Promise((resolve) => {
+    child.once('exit', resolve)
+    // A child that never launches (ENOENT, EACCES, ENOEXEC) reports 'error'
+    // and then 'close' but never 'exit', so waiting for exit alone would hang
+    // the cleanup forever. Only a child that never started (no pid) is settled
+    // by the error; one that is running must still be waited for.
+    child.once('error', () => {
+      if (child.pid === undefined) resolve()
+    })
+  })
   if (platform === 'win32' && Number.isInteger(child.pid)) await killTree(child.pid)
   else child.kill('SIGTERM')
   const result = await Promise.race([
@@ -45,7 +54,10 @@ export async function stopChild(
 
   if (result !== 'exited') {
     if (child.exitCode === null && child.signalCode == null) child.kill('SIGKILL')
-    await exited
+    // A signal that is not delivered (kill() returns false, or the process is
+    // wedged) would otherwise leave this wait unbounded; release the pipes on
+    // the same grace the first wait got instead of hanging the runner.
+    await Promise.race([exited, delay(graceMilliseconds)])
   }
   releaseStdio(child)
 }
