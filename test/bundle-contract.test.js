@@ -759,3 +759,133 @@ test('effect replacement clones programs without breaking cycles, sharing or des
   assert.equal(typeof descriptor.get, 'function')
   assert.equal(clone.plans[0].getterOnly, 7)
 })
+
+test('pinned WebGL2 frame export queue enforces slot bounds and rejects malformed enqueues', async () => {
+  installTestDomShim()
+  const core = await import('../vendor-cache/noisemaker-shaders-core.esm.js')
+  const { CablesWebGL2Backend } = await import('../src/backend/cables-webgl2-backend.js')
+
+  const backend = Object.create(CablesWebGL2Backend.prototype)
+  backend.gl = {}
+  backend.textures = new Map()
+
+  // Both documented bounds are usable; the default is used when slots is absent.
+  for (const slots of [2, 3, 8]) {
+    const queue = backend.createFrameExportQueue({ slots })
+    assert.equal(queue instanceof core.FrameExportQueue, true)
+    assert.equal(queue.stats.dropped, 0)
+    queue.close({ backendLost: true })
+  }
+  const defaulted = backend.createFrameExportQueue()
+  assert.equal(defaulted.adapter instanceof Object, true)
+  defaulted.close({ backendLost: true })
+
+  for (const slots of [1, 0, -1, 9, 2.5, Number.NaN, Number.POSITIVE_INFINITY, '3', null, {}]) {
+    assert.throws(
+      () => backend.createFrameExportQueue({ slots }),
+      { name: 'RangeError', message: 'Frame export slots must be an integer from 2 through 8' },
+      `slots ${String(slots)} must be rejected`,
+    )
+  }
+
+  const queue = backend.createFrameExportQueue({ slots: 2 })
+  // A non-callable callback is a caller bug and must not consume a slot.
+  assert.throws(
+    () => queue.enqueue('global_o0', 0),
+    { name: 'TypeError', message: 'Frame export callback must be a function' },
+  )
+  assert.throws(
+    () => queue.enqueue('global_o0', 0, null),
+    { name: 'TypeError', message: 'Frame export callback must be a function' },
+  )
+  assert.deepEqual(queue.stats, { accepted: 0, dropped: 0, completed: 0, failed: 0 })
+  assert.equal(queue.available, false)
+
+  // An unconfigured queue drops instead of queueing, and never calls back.
+  let called = 0
+  const onFrame = () => {
+    called += 1
+  }
+  assert.equal(queue.enqueue('global_o0', 0, onFrame), false)
+  assert.deepEqual(queue.stats, { accepted: 0, dropped: 1, completed: 0, failed: 0 })
+  assert.equal(called, 0)
+
+  queue.close({ backendLost: true })
+  assert.equal(queue.enqueue('global_o0', 0, onFrame), false)
+  assert.equal(queue.stats.dropped, 2)
+  assert.equal(called, 0)
+})
+
+test('pinned core and browser bundle reject malformed program sources identically', async () => {
+  installTestDomShim()
+  const runtime = await import('../src/runtime/engine.js')
+
+  const bundle = await readProjectFile(
+    'Ops.Extension.Noisemaker/Ops.Extension.Noisemaker.Program/lib_noisemaker-cablesgl.js',
+  )
+  const context = {
+    AbortController,
+    AbortSignal,
+    Blob,
+    TextDecoder,
+    TextEncoder,
+    URL,
+    console,
+    performance,
+    setTimeout,
+    structuredClone,
+  }
+  installTestDomShim(context)
+  vm.runInNewContext(bundle, context, {
+    filename: 'lib_noisemaker-cablesgl.js',
+    timeout: 20_000,
+  })
+
+  // Non-string sources fail the same way on both surfaces.
+  for (const source of [null, undefined, 42, {}, ['search synth']]) {
+    for (const compile of [runtime.compileProgram, context.NoisemakerCablesGL.compileProgram]) {
+      await assert.rejects(
+        () => compile(source),
+        { name: 'TypeError', message: 'compileGraph: source must be a string' },
+        `source ${String(source)} must be rejected`,
+      )
+    }
+  }
+
+  // Whitespace-only input is a parse error, not a crash, and both surfaces
+  // report the same diagnostic code and location.
+  const cases = [
+    { source: '', code: 'P004', column: 1 },
+    { source: '   ', code: 'P004', column: 4 },
+    { source: '\n\n', code: 'P004' },
+    { source: 'search', code: 'P004', column: 7 },
+    { source: 'garbage', code: 'P001', column: 8 },
+  ]
+  for (const { source, code, column } of cases) {
+    const diagnostics = []
+    for (const compile of [runtime.compileProgram, context.NoisemakerCablesGL.compileProgram]) {
+      await assert.rejects(
+        () => compile(source),
+        (error) => {
+          // The bundle runs in a vm realm, so its SyntaxError is a distinct
+          // constructor; the name is the realm-independent check.
+          assert.equal(error.name, 'SyntaxError')
+          assert.equal(error.diagnostic.code, code)
+          assert.equal(error.diagnostic.severity, 'error')
+          assert.equal(error.diagnostic.stage, 'parser')
+          diagnostics.push(error.diagnostic)
+          return true
+        },
+        `source ${JSON.stringify(source)} must fail with ${code}`,
+      )
+    }
+    assert.equal(diagnostics.length, 2)
+    // Compare structurally: the vm realm's diagnostic objects have different
+    // prototypes, so deepStrictEqual would fail on identity of the prototype.
+    assert.equal(JSON.stringify(diagnostics[0]), JSON.stringify(diagnostics[1]))
+    if (column !== undefined) {
+      assert.equal(diagnostics[0].location.column, column)
+    }
+    assert.equal(diagnostics[0].location.line, source.includes('\n') ? 3 : 1)
+  }
+})
