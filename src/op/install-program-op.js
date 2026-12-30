@@ -7,13 +7,33 @@ export const DEFAULT_PROGRAM_DSL = [
 const DEFAULT_MANUAL_WIDTH = 1280
 const DEFAULT_MANUAL_HEIGHT = 720
 
+// Only own properties are diagnostics: a polluted prototype (a patched
+// Object.prototype.message, an inherited `code`) must never reach the Error
+// port, and must never mask a real value.
+function ownString(value, key) {
+  if (value === null || typeof value !== 'object') return ''
+  if (!Object.hasOwn(value, key)) return ''
+  const field = value[key]
+  return typeof field === 'string' ? field : ''
+}
+
 function errorMessage(error) {
   if (error === undefined || error === null || error === '') return ''
   if (typeof error === 'string') return error
-  if (typeof error.message === 'string' && error.message.length > 0) return error.message
-  if (typeof error.detail === 'string' && error.detail.length > 0) return error.detail
-  if (typeof error.code === 'string' && error.code.length > 0) return error.code
-  return String(error)
+  // Reading fields or coercing an arbitrary value can throw: a null-prototype
+  // record makes String() throw, and a throwing accessor makes the field reads
+  // throw. Publishing diagnostics must never be able to fail the callback.
+  try {
+    const message = ownString(error, 'message')
+    if (message.length > 0) return message
+    const detail = ownString(error, 'detail')
+    if (detail.length > 0) return detail
+    const code = ownString(error, 'code')
+    if (code.length > 0) return code
+    return String(error)
+  } catch {
+    return 'Unknown program error'
+  }
 }
 
 function createCGLTextureFactory(CGL, cgl) {
@@ -33,11 +53,16 @@ function createCGLTextureFactory(CGL, cgl) {
   }
 }
 
+function own(result, key) {
+  return result !== null && typeof result === 'object' && Object.hasOwn(result, key)
+}
+
+// Own keys only. An inherited `state`, `error`, or `rendered` — from a polluted
+// Object.prototype, or from a foreign object that chains to one — must never be
+// published as this program's state or counted as a completed render.
 function stateFromResult(result, controller) {
-  if (result?.state) return result.state
-  if (result && typeof result === 'object' && (
-    'error' in result || 'ready' in result || 'texture' in result
-  )) return result
+  if (own(result, 'state') && result.state) return result.state
+  if (own(result, 'error') || own(result, 'ready') || own(result, 'texture')) return result
   return controller?.getState?.() ?? {}
 }
 
@@ -122,9 +147,37 @@ export function installProgramOp(op, env = {}) {
     width: cgl?.canvasWidth ?? cgl?.canvas?.width ?? cgl?.gl?.drawingBufferWidth,
   })
 
+  // A detached or not-yet-laid-out canvas reports missing, zero, or non-finite
+  // dimensions. Normalizing those to null keeps comparisons stable: NaN never
+  // equals NaN, so a raw numeric compare reported a mismatch on every frame and
+  // re-requested a resize forever. Number() throws on a Symbol, and an abort
+  // there would take the whole Render callback down, so the coercion is guarded.
+  const measurableDimension = (value) => {
+    let numeric
+    try {
+      numeric = Number(value)
+    } catch {
+      return null
+    }
+    return Number.isFinite(numeric) && numeric > 0 ? numeric : null
+  }
+
+  // The controller floors whatever it is handed and then clamps it to at least
+  // one pixel, so both halves of that rounding have to be mirrored here: raw
+  // floats made every frame re-request the resize, and a sub-pixel canvas
+  // floors to zero while the controller reports one, so the promotion check
+  // never matched either. Integer pixels are what actually gets allocated.
+  const pixelDimension = (value) => {
+    const numeric = measurableDimension(value)
+    return numeric === null ? null : Math.max(1, Math.floor(numeric))
+  }
+
   const sameDimensions = (left, right) =>
-    Number(left?.width) === Number(right?.width) &&
-    Number(left?.height) === Number(right?.height)
+    pixelDimension(left?.width) === pixelDimension(right?.width) &&
+    pixelDimension(left?.height) === pixelDimension(right?.height)
+
+  const measurableSize = (size) =>
+    measurableDimension(size?.width) !== null && measurableDimension(size?.height) !== null
 
   const canvasStateMatches = (state, size) =>
     state?.requestedSize?.mode === 'canvas' &&
@@ -139,6 +192,7 @@ export function installProgramOp(op, env = {}) {
     if (
       state.requestedSize?.mode !== 'canvas' ||
       !state.activeSize ||
+      !measurableSize(size) ||
       canvasStateMatches(state, size)
     ) return null
 
@@ -301,7 +355,9 @@ export function installProgramOp(op, env = {}) {
       },
       (result) => {
         publishState(stateFromResult(result, controller))
-        if (!disposed && result?.rendered === true) nextOut.trigger()
+        // Own `rendered` only: an inherited one from a polluted prototype must
+        // not count as a completed render.
+        if (!disposed && own(result, 'rendered') && result.rendered === true) nextOut.trigger()
       },
     )
   }
