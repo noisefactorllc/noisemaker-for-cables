@@ -12,7 +12,8 @@
 # back to the whole unit suite, so no test that exercises a changed path is
 # dropped. With NM_CHANGED_FILES unset the whole check runs exactly as before.
 # NM_SHARD_INDEX and NM_SHARD_COUNT split the selected unit tests across
-# bounded invocations; together the shards run every selected test.
+# bounded invocations; together the shards run every selected test. Ignoring a
+# malformed shard variable keeps the whole selection rather than dropping it.
 set -eu
 
 if [ -z "${NM_CHANGED_FILES:-}" ]; then
@@ -21,15 +22,20 @@ fi
 
 changed=$(mktemp)
 selected=$(mktemp)
-trap 'rm -f "$changed" "$selected"' EXIT
+paths=$(mktemp)
+trap 'rm -f "$changed" "$selected" "$paths"' EXIT
+# The list can arrive with CRLF line endings (a Windows checkout or editor).
+# A stray CR would make every basename and parity id miss, quietly widening the
+# run to the whole unit suite and dropping the rendered-parity receipt, so strip
+# it once and match against the normalized paths.
+printf '%s\n' "$NM_CHANGED_FILES" | tr -d '\r' > "$paths"
 # Matching is by basename inside test-file text. The entrypoint's own basename
 # ("test") would match every test file by accident, so a change to the
 # entrypoint itself selects nothing and falls back to the whole unit suite.
-printf '%s\n' "$NM_CHANGED_FILES" | sed 's|.*/||' | grep -vx -e test > "$changed" || true
+sed 's|.*/||' "$paths" | grep -vx -e test > "$changed" || true
 
 # A changed browser spec exercises itself: select it by its changed path.
-printf '%s\n' "$NM_CHANGED_FILES" |
-    grep -E '^test/browser/[^/]+\.spec\.js$' >> "$selected" || true
+grep -E '^test/browser/[^/]+\.spec\.js$' "$paths" >> "$selected" || true
 
 for t in test/*.test.js test/browser/*.spec.js; do
     while IFS= read -r name; do
@@ -53,42 +59,69 @@ if grep -q -E '^test/browser/[^/]+\.spec\.js$' "$selected"; then
     needs_browser=true
 fi
 
+# A shard variable is only usable as a plain decimal integer ("0", or any
+# digits without a leading zero). Anything else -- empty, "abc", "1st", "-1",
+# "008" -- makes the arithmetic below error out or read the value as octal, and
+# a comparison that errors is false, which drops every selected test (and every
+# parity id) while the run still exits 0. Rejecting the value instead keeps the
+# whole selection, so a malformed supervisor input can only widen the run.
+# The length bound matters as much as the digit test: `test` and the shell
+# arithmetic reject a literal that overflows their integer type (with dash,
+# "Illegal number" on stderr), so a long digit string would fail the same
+# comparison and drop the selection. Nine digits keeps every operand far inside
+# even a 32-bit range while allowing any plausible shard count.
+is_shard_int() {
+    case "$1" in
+        ''|*[!0-9]*|0?*) return 1 ;;
+    esac
+    [ ${#1} -le 9 ]
+}
+
+shard_count=1
+if is_shard_int "${NM_SHARD_COUNT:-1}"; then
+    shard_count=${NM_SHARD_COUNT:-1}
+fi
+shard_index=
+if is_shard_int "${NM_SHARD_INDEX:-}"; then
+    shard_index=${NM_SHARD_INDEX:-}
+fi
+
 # Shard the selected list when the supervisor sets the shard variables.
 # Browser specs need Playwright's runner and the browser install, so they take
 # the last shards and split the catalog sweep between them; unit test files
 # spread across the remaining shards. With two shards a single spec shard
 # carries every spec.
-if [ "${NM_SHARD_COUNT:-1}" -gt 1 ] && [ -n "${NM_SHARD_INDEX:-}" ]; then
+if [ "$shard_count" -gt 1 ] && [ -n "$shard_index" ]; then
     specs_file=$(mktemp)
     units_file=$(mktemp)
     filtered=$(mktemp)
-    trap 'rm -f "$changed" "$selected" "$specs_file" "$units_file" "$filtered"' EXIT
+    trap 'rm -f "$changed" "$selected" "$paths" "$specs_file" "$units_file" "$filtered"' EXIT
     grep -E '^test/browser/[^/]+\.spec\.js$' "$selected" > "$specs_file" || true
     grep -v -E '^test/browser/[^/]+\.spec\.js$' "$selected" > "$units_file" || true
     # Browser specs carry the catalog sweep, so give them most of the shards
     # when the supervisor splits the run wide: one spec shard per 70 catalog
     # effects keeps each invocation inside the 5-minute limit.
     spec_shards=2
-    if [ "$NM_SHARD_COUNT" -ge 6 ]; then
-        spec_shards=$(( NM_SHARD_COUNT - 2 ))
+    if [ "$shard_count" -ge 6 ]; then
+        spec_shards=$(( shard_count - 2 ))
     fi
-    unit_shards=$(( NM_SHARD_COUNT - spec_shards ))
+    unit_shards=$(( shard_count - spec_shards ))
     if [ "$unit_shards" -lt 1 ]; then
         spec_shards=1
-        unit_shards=$(( NM_SHARD_COUNT - spec_shards ))
+        unit_shards=$(( shard_count - spec_shards ))
     fi
     if [ "$unit_shards" -lt 1 ]; then
         unit_shards=1
     fi
-    if [ "$NM_SHARD_INDEX" -ge "$unit_shards" ]; then
+    if [ "$shard_index" -ge "$unit_shards" ]; then
         cat "$specs_file" >> "$filtered"
         NM_SPEC_SHARD_COUNT=$spec_shards
-        NM_SPEC_SHARD_INDEX=$(( NM_SHARD_INDEX - unit_shards ))
+        NM_SPEC_SHARD_INDEX=$(( shard_index - unit_shards ))
         export NM_SPEC_SHARD_COUNT NM_SPEC_SHARD_INDEX
     else
         line=0
         while IFS= read -r t; do
-            if [ $(( line % unit_shards )) -eq "$NM_SHARD_INDEX" ]; then
+            if [ $(( line % unit_shards )) -eq "$shard_index" ]; then
                 printf '%s\n' "$t" >> "$filtered"
             fi
             line=$(( line + 1 ))
@@ -138,12 +171,14 @@ npm run build
 # Rendered parity for the effect bundles this candidate changes, so the receipt
 # records the frames the change touches.
 if [ -n "${NM_CHANGED_FILES:-}" ]; then
-    parity_ids=$(printf '%s\n' "$NM_CHANGED_FILES" | sed -n 's#^vendor-cache/effects/\(.*\)\.js$#\1#p' | grep -v '^manifest$' || true)
+    parity_ids=$(sed -n 's#^vendor-cache/effects/\(.*\)\.js$#\1#p' "$paths" | grep -v '^manifest$' || true)
     if [ -n "$parity_ids" ]; then
         # Split the parity sweep the same way as the tests, so a shard's
-        # rendered frames stay inside the 5-minute limit.
-        if [ "${NM_SHARD_COUNT:-1}" -gt 1 ] && [ -n "${NM_SHARD_INDEX:-}" ]; then
-            parity_ids=$(printf '%s\n' "$parity_ids" | awk -v n="$NM_SHARD_COUNT" -v i="$NM_SHARD_INDEX" 'NR % n == i')
+        # rendered frames stay inside the 5-minute limit. Only a validated
+        # shard pair splits it; awk reads a bad index as 0, which would drop
+        # every frame but the first.
+        if [ "$shard_count" -gt 1 ] && [ -n "$shard_index" ]; then
+            parity_ids=$(printf '%s\n' "$parity_ids" | awk -v n="$shard_count" -v i="$shard_index" 'NR % n == i')
         fi
         if [ -n "$parity_ids" ]; then
             ./scripts/parity-summary $parity_ids
