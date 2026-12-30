@@ -531,3 +531,184 @@ test('reads around a redeclared let audio see the binding in force', async () =>
     .map((pass) => pass.uniforms.alpha)
   assert.deepEqual(alphas, [0.1, 0.9])
 })
+
+// --- argument boundary matrix: flagged edges stay flagged -------------------
+
+// A fractional or out-of-range argument is accepted as a flagged descriptor,
+// and a shadowing let changes neither the flag nor the resolved fields. The
+// inclusive maxima (band 4, channel 32, midi channel 16) are not flagged, so
+// the flagged rows below are genuinely different cases.
+for (const { label, args, invalid } of [
+  { label: 'audio(band: 1.5)', args: 'audio(band: 1.5)', invalid: true },
+  { label: 'audio(band: -0)', args: 'audio(band: -0)', invalid: false },
+  { label: 'audio(band: 4, channel: 32)', args: 'audio(band: 4, channel: 32)', invalid: false },
+  { label: 'audio(band: 4, channel: 33)', args: 'audio(band: 4, channel: 33)', invalid: true },
+  { label: 'audio(band: 4, channel: 0)', args: 'audio(band: 4, channel: 0)', invalid: true },
+  { label: 'midi(channel: 1.5)', args: 'midi(channel: 1.5)', invalid: true },
+  { label: 'midi(channel: 16)', args: 'midi(channel: 16)', invalid: false },
+]) {
+  test(`${label} keeps its flag beside let audio and let midi`, async () => {
+    const body = `noise(scaleX: ${args}).write(o0)`
+    const plain = await compile(body)
+    const shadowed = await compile(`let audio = 0.5\nlet midi = 0.5\n${body}`)
+    assert.equal(Boolean(plain.passes[0].uniforms.scaleX._invalid), invalid)
+    assert.deepEqual(view(shadowed), view(plain))
+  })
+}
+
+// The shadowed binding is a real number, so it can supply the band itself; the
+// range check still applies to whatever value it carries.
+for (const { value, invalid } of [
+  { value: 2, invalid: false },
+  { value: 4, invalid: false },
+  { value: 5, invalid: true },
+]) {
+  test(`let audio = ${value} used as audio(band: audio) is ${invalid ? 'flagged' : 'accepted'}`, async () => {
+    const graph = await compile(`let audio = ${value}\nnoise(scaleX: audio(band: audio)).write(o0)`)
+    const descriptor = graph.passes[0].uniforms.scaleX
+    assert.equal(descriptor.type, 'Audio')
+    assert.equal(Boolean(descriptor._invalid), invalid)
+    if (!invalid) assert.equal(descriptor.band, value)
+  })
+}
+
+// `audioBand` alone is not a band member path, so it resolves to a flagged
+// descriptor; the shadowing let of the same root does not change that.
+test('audio(band: audioBand) without a member is flagged, shadowed or not', async () => {
+  const plain = await compile('noise(scaleX: audio(band: audioBand)).write(o0)')
+  const shadowed = await compile('let audio = 0.5\nnoise(scaleX: audio(band: audioBand)).write(o0)')
+  assert.equal(plain.passes[0].uniforms.scaleX._invalid, true)
+  assert.equal(plain.passes[0].uniforms.scaleX.band, undefined)
+  assert.deepEqual(view(shadowed), view(plain))
+})
+
+// --- min/max range shapes ---------------------------------------------------
+
+// min above the unit ceiling clamps to 1 and is not refused. With the default
+// max of 1 the pair collapses to a constant; with a lower explicit max it
+// survives inverted. The shadowing let changes neither outcome.
+for (const { args, max } of [
+  { args: 'audio(band: 0, min: 5)', max: 1 },
+  { args: 'audio(band: 0, min: 5, max: 0.5)', max: 0.5 },
+]) {
+  test(`${args} clamps min to 1 and keeps max ${max}, shadowed or not`, async () => {
+    const plain = await compile(`noise(scaleX: ${args}).write(o0)`)
+    const descriptor = plain.passes[0].uniforms.scaleX
+    assert.equal(descriptor.min, 1)
+    assert.equal(descriptor.max, max)
+    assert.deepEqual(
+      view(await compile(`let audio = 0.5\nnoise(scaleX: ${args}).write(o0)`)),
+      view(plain),
+    )
+  })
+}
+
+// midi() takes min/max verbatim, so an inverted pair survives untouched rather
+// than being clamped the way audio() is.
+test('midi(min: 0.9, max: 0.1) is kept verbatim, shadowed or not', async () => {
+  const plain = await compile('noise(scaleX: midi(channel: 1, min: 0.9, max: 0.1)).write(o0)')
+  const descriptor = plain.passes[0].uniforms.scaleX
+  assert.equal(descriptor.min, 0.9)
+  assert.equal(descriptor.max, 0.1)
+  assert.deepEqual(
+    view(await compile('let midi = 0.5\nnoise(scaleX: midi(channel: 1, min: 0.9, max: 0.1)).write(o0)')),
+    view(plain),
+  )
+})
+
+// --- malformed bindings and arguments --------------------------------------
+
+// A null or undefined value is refused at the declaration, before the builtin
+// call is reached, and both shadowed names report independently.
+for (const { decl, name, args } of [
+  { decl: 'let audio = null', name: 'audio', args: 'audio(band: 0)' },
+  { decl: 'let midi = undefined', name: 'midi', args: 'midi(channel: 1)' },
+]) {
+  test(`${decl} is S004 and still leaves ${name}() available`, async () => {
+    const errors = await diagnosticsOf(
+      compile(`${decl}\nnoise(scaleX: ${args}).write(o0)`),
+    )
+    assert.deepEqual(errors.map((d) => d.code), ['S004'])
+    assert.match(errors[0].message, new RegExp(`'${name}'`))
+    const control = await compile(`noise(scaleX: ${args}).write(o0)`)
+    assert.equal(control.passes[0].uniforms.scaleX.type, name === 'audio' ? 'Audio' : 'Midi')
+  })
+}
+
+test('both null bindings report S004 in declaration order', async () => {
+  const errors = await diagnosticsOf(
+    compile(
+      'let audio = null\nlet midi = null\n'
+      + 'noise(scaleX: audio(band: 0), scaleY: midi(channel: 1)).write(o0)',
+    ),
+  )
+  assert.deepEqual(errors.map((d) => d.code), ['S004', 'S004'])
+  assert.match(errors[0].message, /'audio'/)
+  assert.match(errors[1].message, /'midi'/)
+})
+
+// A self-referential binding is an automation cycle, not a silent identity
+// binding for the builtin call that shares its name.
+test('let audio = audio is an S001 cycle, not a builtin alias', async () => {
+  const errors = await diagnosticsOf(compile('let audio = audio\nnoise(scaleX: audio).write(o0)'))
+  assert.deepEqual(errors.map((d) => d.code), ['S001'])
+  assert.match(errors[0].message, /cycle/i)
+})
+
+// A random call inside an effect held by a let is its own S013 refusal, worded
+// apart from the literal-only _seed message, for either shadowed name.
+for (const { name, call, args } of [
+  { name: 'audio', call: 'randInt(1, 5)', args: 'audio(band: audioBand.low)' },
+  { name: 'midi', call: 'pick(1, 5)', args: 'midi(channel: 1)' },
+]) {
+  test(`let ${name} holding an effect with ${call} is S013`, async () => {
+    const errors = await diagnosticsOf(
+      compile(`let ${name} = noise(octaves: ${call})\nnoise(scaleX: ${args}).write(o0)`),
+    )
+    assert.deepEqual(errors.map((d) => d.code), ['S013'])
+    assert.match(errors[0].message, /held by a let/)
+    assert.match(errors[0].message, new RegExp(`'${name}'`))
+  })
+}
+
+// The selected-device requirements are grammar-level refusals: same class and
+// message beside the shadowing let, with the source location normalized away.
+for (const { label, args, pattern } of [
+  { label: 'id without a name', args: 'audio(band: 0, id: "p")', pattern: /requires readable 'name'/ },
+  { label: 'name without a channel', args: 'audio(band: 0, name: "P")', pattern: /requires both 'name' and 'channel'/ },
+]) {
+  test(`audio() ${label} fails the same way beside let audio`, async () => {
+    const plain = await parseFailure(`noise(scaleX: ${args}).write(o0)`)
+    assert.equal(plain.name, 'SyntaxError')
+    assert.match(plain.message, pattern)
+    assert.deepEqual(await parseFailure(`let audio = 0.5\nnoise(scaleX: ${args}).write(o0)`), plain)
+  })
+}
+
+// A string channel is a compiler refusal with its own code and wording, and
+// the shadowing let of either name does not change it.
+for (const { args, name } of [
+  { args: 'audio(band: 0, channel: "L")', name: 'audio' },
+  { args: 'midi(channel: "L")', name: 'midi' },
+]) {
+  test(`a string channel in ${name}() is S001, shadowed or not`, async () => {
+    const pattern = new RegExp(`String literal not allowed for ${name}\\(\\) channel`)
+    for (const decl of ['', `let ${name} = 0.5\n`]) {
+      const errors = await diagnosticsOf(compile(`${decl}noise(scaleX: ${args}).write(o0)`))
+      assert.deepEqual(errors.map((d) => d.code), ['S001'])
+      assert.match(errors[0].message, pattern)
+    }
+  })
+}
+
+// A literal far past 2**32 is refused as S012 rather than being rounded into
+// range, with or without the shadowing lets in scope.
+test('a 30-digit _seed literal is S012, shadowed or not', async () => {
+  const huge = '123456789012345678901234567890'
+  await refuses(`noise(_seed: ${huge}).write(o0)`, 'S012', /must be a whole number/)
+  await refuses(
+    `let audio = 0.5\nlet midi = 0.5\nnoise(_seed: ${huge}, scaleX: audio(band: 0)).write(o0)`,
+    'S012',
+    /must be a whole number/,
+  )
+})
