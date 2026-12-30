@@ -23,8 +23,12 @@ const CAPABILITY_CODES = Object.freeze({
   webgl2: 'ERR_CAPABILITY_WEBGL2',
 })
 
+// Own string keys only: a bare index read also answers for Object.prototype
+// members, so capabilityCodeFor('toString') would hand back a function where
+// every caller expects a diagnostic code string (or undefined).
 export function capabilityCodeFor(capability) {
-  return CAPABILITY_CODES[capability]
+  if (typeof capability !== 'string') return undefined
+  return Object.hasOwn(CAPABILITY_CODES, capability) ? CAPABILITY_CODES[capability] : undefined
 }
 
 function capabilityFailure(capability, actual, required, message, capabilityCode) {
@@ -37,10 +41,44 @@ function capabilityFailure(capability, actual, required, message, capabilityCode
   })
 }
 
+// Object.prototype and Function.prototype are not part of a context's contract:
+// reading them turns a polluted global into a fabricated device limit.
+const NON_CONTEXT_PROTOTYPES = new Set([Object.prototype, Function.prototype])
+
+// A real WebGL2RenderingContext keeps its enum constants on the prototype, not
+// on the instance, so a limit has to be resolved along the prototype chain.
+// Walking instead of reading gl[name] once also survives a wrapper that shadows
+// an enum name with undefined: the undefined own slot no longer masks the real
+// inherited constant and MAX_TEXTURE_SIZE does not get reported as absent.
+function glConstant(gl, name) {
+  let current = gl
+  const seen = new Set()
+  while (current !== null && current !== undefined && !seen.has(current)) {
+    if (NON_CONTEXT_PROTOTYPES.has(current)) return undefined
+    seen.add(current)
+    try {
+      // hasOwn, not a plain read: `current[name]` would itself walk on to
+      // Object.prototype and resurrect the polluted value one level up.
+      if (Object.hasOwn(current, name)) {
+        const value = current[name]
+        if (typeof value === 'number') return value
+      }
+      current = Object.getPrototypeOf(current)
+    } catch {
+      return undefined
+    }
+  }
+  return undefined
+}
+
 function queryLimit(gl, name) {
-  const token = gl?.[name]
-  if (typeof token !== 'number' || typeof gl?.getParameter !== 'function') return undefined
+  // Revoked proxies and throwing accessors make even reading a method throw, so
+  // the whole probe stays inside the try: a broken context reports an absent
+  // limit instead of failing the inspection outright.
   try {
+    if (typeof gl?.getParameter !== 'function') return undefined
+    const token = glConstant(gl, name)
+    if (typeof token !== 'number') return undefined
     const value = gl.getParameter(token)
     return Number.isFinite(value) ? Number(value) : undefined
   } catch {
@@ -49,9 +87,21 @@ function queryLimit(gl, name) {
 }
 
 function queryExtension(gl, name) {
-  if (typeof gl?.getExtension !== 'function') return false
   try {
+    if (typeof gl?.getExtension !== 'function') return false
     return Boolean(gl.getExtension(name))
+  } catch {
+    return false
+  }
+}
+
+// A revoked proxy or a torn-down context throws on any read, so the WebGL2 probe
+// is guarded too; otherwise inspection itself throws instead of reporting.
+function supportsWebgl2(gl) {
+  try {
+    return Boolean(
+      gl && typeof gl.createVertexArray === 'function' && typeof gl.texImage3D === 'function'
+    )
   } catch {
     return false
   }
@@ -59,6 +109,12 @@ function queryExtension(gl, name) {
 
 export function inspectCapabilities(cgl, options = {}) {
   const gl = cgl?.gl
+  // An explicit null/non-object options argument is a caller's "no options",
+  // not a broken CGL shape: without this, createCGLCacheInvalidator throws
+  // "Cannot read properties of null (reading 'CGL')" and the report claims
+  // cglCacheCompatible is false under an unrelated TypeError instead of
+  // ERR_UNSUPPORTED_CGL_CACHE_SHAPE.
+  const settings = options !== null && typeof options === 'object' ? options : {}
   const failures = []
   const issues = []
   const fail = (capability, actual, required, message, capabilityCode) => {
@@ -71,9 +127,7 @@ export function inspectCapabilities(cgl, options = {}) {
     ))
     issues.push(message)
   }
-  const webgl2 = Boolean(
-    gl && typeof gl.createVertexArray === 'function' && typeof gl.texImage3D === 'function'
-  )
+  const webgl2 = supportsWebgl2(gl)
   const extensions = Object.freeze({
     colorBufferFloat: queryExtension(gl, 'EXT_color_buffer_float'),
     floatBlend: queryExtension(gl, 'EXT_float_blend'),
@@ -117,7 +171,7 @@ export function inspectCapabilities(cgl, options = {}) {
 
   let cglCacheCompatible = false
   try {
-    createCGLCacheInvalidator(cgl, { CGL: options.CGL })
+    createCGLCacheInvalidator(cgl, { CGL: settings.CGL })
     cglCacheCompatible = true
   } catch (error) {
     fail(
