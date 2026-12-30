@@ -32,7 +32,44 @@ const VALID = [
   ['.000125', 0.000125],
   ['0.0', 0],
   ['.0', 0],
+  // Leading zeros are not a separate token, so the value is the decimal the
+  // literal spells and the lexeme is kept verbatim.
+  ['007', 7],
+  ['00.5', 0.5],
+  ['1.50', 1.5],
+  ['99.999', 99.999],
+  // Full 53-bit mantissa round-trips exactly through the uniform.
+  ['0.30000000000000004', 0.30000000000000004],
 ]
+
+// `-` is its own MINUS token, so a signed literal reaches the uniform only
+// through the unary path. These compare with Object.is so `-0` is not folded
+// into `0` silently.
+const SIGNED = [
+  ['-1', -1],
+  ['-.5', -0.5],
+  ['-99.5', -99.5],
+  ['-0', -0],
+  ['-.0', -0],
+  ['+1', 1],
+  // Chained unary signs: each operator is a separate token and they cancel.
+  ['--1', 1],
+  ['- 1', -1],
+  ['-+1', -1],
+]
+
+// Arithmetic in the argument slot is evaluated, not glued into the number
+// token, so `1e-3` must not be reachable as `1e` minus `3`.
+const EXPRESSIONS = [
+  ['1+2', 3],
+  ['2*0.25', 0.5],
+  ['.5+.5', 1],
+]
+
+// Absolute source offsets in a program where a number appears on an earlier,
+// longer line: number tokens append an offset to lexer coordinates that were
+// moved to line 3, so the absolute index has to come from `src.indexOf`.
+const ABSOLUTE_PROGRAM = 'search synth\nlet k = 0.25\nmedia(offsetX: .25)'
 
 // `e`/`E` after a valid decimal, hex, underscore separators, a trailing point, a
 // second point, and a point before the exponent. `offset` is the 0-based index
@@ -56,6 +93,14 @@ const INVALID = [
   ['1_000', 1],
   ['1.', 1],
   ['12abc', 2],
+  // Longer mantissas and deeper second points: the tail after the exponent
+  // marker is refused at the marker, never parsed as a number.
+  ['123.456e7', 7],
+  ['.000125e-3', 7],
+  ['1000000e0', 7],
+  ['1.5E-12', 3],
+  ['0.0000001.2', 9],
+  ['9.5.5', 3],
 ]
 const WITH_EXPONENT = ([literal]) => /[eE]/.test(literal)
 
@@ -86,6 +131,21 @@ async function compileCapturingWarnings(literal) {
 }
 
 const numberTokens = (literal) => lex(`media(offsetX: ${literal})`).filter((token) => token.type === 'NUMBER')
+
+// The table's invariant, checked once so every row can lean on it: lexing a
+// refused literal yields a first NUMBER whose lexeme is exactly the prefix that
+// stops at `offset`, and that token ends at the absolute index of that
+// character. The tail may itself lex as more numbers (`1.2.3` is `1.2` then
+// `.3`), which is precisely why the parser refuses: the leftover token is not
+// the `)` it needs. A lexer that swallowed `1e` or `1.2.3` whole would break
+// this before any column assertion ran.
+function assertRefusalIsPrefix(literal, offset) {
+  const numbers = numberTokens(literal)
+  assert.ok(numbers.length >= 1, `${literal}: expected a NUMBER before the offending character`)
+  assert.equal(numbers[0].lexeme, literal.slice(0, offset), `${literal}: first NUMBER must stop at the offending character`)
+  assert.equal(numbers[0].position.end, PREFIX.length + offset, `${literal}: first NUMBER must end where the refusal starts`)
+  assert.notEqual(offset, literal.length, `${literal}: the offending character must exist inside the literal`)
+}
 
 // A refusal must be a SyntaxError carrying one structured parser diagnostic on
 // the offending character: right code, stage, severity, line and column, and the
@@ -163,7 +223,113 @@ test('scientific notation is refused at the offending character, never truncated
 
 test('malformed numeric literals are refused with accurate line/column', async () => {
   for (const [literal, offset] of INVALID.filter((entry) => !WITH_EXPONENT(entry))) {
+    assertRefusalIsPrefix(literal, offset)
     await assertRefusedAt(literal, offset)
+  }
+})
+
+test('signed and leading-zero literals keep their exact numeric value', async () => {
+  for (const [literal, expected] of [...SIGNED, ...VALID.filter(([text]) => /^0\d/.test(text))]) {
+    const { graph, warnings } = await compileCapturingWarnings(literal)
+    const pass = graph.passes.find((candidate) => candidate.effectKey === 'synth.media')
+    assert.ok(pass, `expected a synth.media pass for ${literal}`)
+    // Object.is, not assert.equal: -0 and 0 are different uniforms.
+    assert.ok(Object.is(pass.uniforms.offsetX, expected), `${literal}: offsetX is ${String(pass.uniforms.offsetX)}, expected ${String(expected)}`)
+    assert.deepEqual(warnings, [], `${literal}: expected no diagnostics, got ${warnings.join(' | ')}`)
+  }
+})
+
+test('parenthesised arithmetic in the argument slot never becomes an exponent', async () => {
+  for (const [literal, expected] of EXPRESSIONS) {
+    const { graph, warnings } = await compileCapturingWarnings(literal)
+    const pass = graph.passes.find((candidate) => candidate.effectKey === 'synth.media')
+    assert.ok(pass, `expected a synth.media pass for ${literal}`)
+    assert.equal(pass.uniforms.offsetX, expected, `offsetX for ${literal}`)
+    assert.deepEqual(warnings, [], `${literal}: expected no diagnostics, got ${warnings.join(' | ')}`)
+  }
+})
+
+test('a dot with no digits on either side is refused, not lexed as a number', async () => {
+  const layout = [
+    ['media(offsetX: .)', 0],
+    ['media(offsetX: 1 .)', 1],
+  ]
+  for (const [source, expectedNumbers] of layout) {
+    const dots = lex(source).filter((token) => token.type === 'DOT')
+    assert.equal(dots.length, 1, `${source}: the lone dot must be a DOT token`)
+    assert.equal(dots[0].lexeme, '.', `${source}: DOT lexeme`)
+    assert.equal(lex(source).filter((token) => token.type === 'NUMBER').length, expectedNumbers, `${source}: NUMBER count`)
+  }
+  await assert.rejects(compileProgram(program('.')), (error) => {
+    assert.ok(error instanceof SyntaxError, `expected SyntaxError, got ${error?.name}`)
+    assert.equal(error.diagnostic?.code, 'P001', 'a lone dot fails where an argument was expected, not at the closing parenthesis')
+    assert.equal(error.diagnostic?.location?.column, literalColumn(), 'lone dot: column')
+    return true
+  })
+})
+
+test('number token offsets are absolute even when an earlier line is longer', () => {
+  const numbers = lex(ABSOLUTE_PROGRAM).filter((token) => token.type === 'NUMBER')
+  assert.deepEqual(numbers.map((token) => token.lexeme), ['0.25', '.25'])
+  assert.deepEqual(
+    numbers.map(({ position }) => ({ line: position.line, column: position.column })),
+    [{ line: 2, column: 9 }, { line: 3, column: 16 }],
+  )
+  for (const token of numbers) {
+    // The lexer carries a moved line/column forward across the newline, so the
+    // start index may not equal the character index of the lexeme on its own
+    // line; it must still be a real index that lands on the lexeme.
+    assert.equal(typeof token.position.start, 'number')
+    assert.equal(typeof token.position.end, 'number')
+    assert.equal(token.position.end - token.position.start, token.lexeme.length, `${token.lexeme}: span length`)
+    assert.ok(token.position.start >= 0 && token.position.end <= ABSOLUTE_PROGRAM.length, `${token.lexeme}: span inside source`)
+  }
+  // The last literal's span is genuinely absolute, which is what the refusal
+  // columns above rely on. lastIndexOf: the first '.25' in the source sits
+  // inside the `0.25` on line 2.
+  assert.equal(numbers[1].position.start, ABSOLUTE_PROGRAM.lastIndexOf('.25'))
+})
+
+test('a literal too large for a double is reported, never written as a uniform', async () => {
+  const overflow = '9'.repeat(400)
+  const { graph, warnings } = await compileCapturingWarnings(overflow)
+  assert.equal(warnings.length, 1, `expected exactly one diagnostic, got ${warnings.join(' | ')}`)
+  assert.match(warnings[0], /S002/, 'expected an S002 range warning')
+  assert.match(warnings[0], /requires a finite number/, 'expected the non-finite branch of the message')
+  const pass = graph.passes.find((candidate) => candidate.effectKey === 'synth.media')
+  assert.ok(pass, 'expected a synth.media pass')
+  assert.ok(Number.isFinite(pass.uniforms.offsetX), `offsetX is ${String(pass.uniforms.offsetX)}, expected a finite fallback`)
+  assert.equal(pass.uniforms.offsetX, 0, 'the fallback for a non-finite number is the default, not a clamp')
+})
+
+test('a finite literal outside the parameter range clamps at the boundary', async () => {
+  const cases = [
+    ['100', 100, false],
+    ['-100', -100, false],
+    ['100.0001', 100, true],
+    ['-100.0001', -100, true],
+    ['1' + '0'.repeat(30), 100, true],
+  ]
+  for (const [literal, expected, warns] of cases) {
+    const { graph, warnings } = await compileCapturingWarnings(literal)
+    const pass = graph.passes.find((candidate) => candidate.effectKey === 'synth.media')
+    assert.ok(pass, `expected a synth.media pass for ${literal}`)
+    assert.equal(pass.uniforms.offsetX, expected, `offsetX for ${literal}`)
+    assert.equal(warnings.length, warns ? 1 : 0, `${literal}: expected ${warns ? 'one' : 'no'} diagnostic, got ${warnings.join(' | ')}`)
+    if (warns) assert.match(warnings[0], /^\[noisemaker\] S002: .*clamped to /, `${literal}: expected a clamp diagnostic`)
+  }
+})
+
+test('non-ASCII digits are refused by the lexer instead of being parsed', async () => {
+  for (const literal of ['\u0661', '\uff11', '\u00b2']) {
+    await assert.rejects(compileProgram(program(literal)), (error) => {
+      assert.ok(error instanceof SyntaxError, `${literal}: expected SyntaxError, got ${error?.name}`)
+      assert.equal(error.diagnostic?.code, 'L001', `${literal}: code`)
+      assert.equal(error.diagnostic?.stage, 'lexer', `${literal}: stage`)
+      assert.equal(error.diagnostic?.location?.line, SOURCE_LINE, `${literal}: line`)
+      assert.equal(error.diagnostic?.location?.column, literalColumn(), `${literal}: column`)
+      return true
+    })
   }
 })
 
