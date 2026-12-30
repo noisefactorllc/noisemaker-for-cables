@@ -10,10 +10,20 @@ export function createEffectBatchRegistrar(
   ) {
     throw new TypeError('effect batch registration dependencies must be functions')
   }
+  for (const [index, entry] of effects.entries()) {
+    if (Array.isArray(entry) && entry.length !== 2) {
+      throw new TypeError(
+        `Generated effect entry at index ${index} must be a [effectId, export] pair`,
+      )
+    }
+  }
 
   const stateByCore = new WeakMap()
 
   return function registerEffectBatch(core) {
+    if ((typeof core !== 'object' && typeof core !== 'function') || core === null) {
+      return Promise.reject(new TypeError('core must be an object'))
+    }
     let state = stateByCore.get(core)
     if (!state) {
       state = { allChoices: {}, promise: null }
@@ -31,7 +41,12 @@ export function createEffectBatchRegistrar(
         const [effectId, exported] = entry
         const separator =
           typeof effectId === 'string' ? effectId.indexOf('/') : -1
-        if (separator <= 0 || separator === effectId.length - 1) {
+        if (
+          separator <= 0 ||
+          separator === effectId.length - 1 ||
+          effectId.slice(0, separator).trim() !== effectId.slice(0, separator) ||
+          effectId.slice(separator + 1).trim() !== effectId.slice(separator + 1)
+        ) {
           const received = typeof effectId === 'string' ? `"${effectId}"` : typeof effectId
           throw new Error(
             `Invalid generated effect ID at index ${index}: expected a "namespace/name" string, received ${received}`,
