@@ -1,5 +1,33 @@
 import { createCGLCacheInvalidator } from './cgl-cache.js'
 
+function requireGL(gl) {
+  if (gl === null || typeof gl !== 'object') {
+    throw new TypeError('gl must be a WebGL2 context object')
+  }
+}
+
+function requireOptions(options) {
+  if (options === null || typeof options !== 'object') {
+    throw new TypeError('options must be an object')
+  }
+}
+
+function requireSnapshotRecord(snapshot, name) {
+  const value = snapshot[name]
+  if (value === null || typeof value !== 'object') {
+    throw new TypeError(`snapshot.${name} must be an object`)
+  }
+  return value
+}
+
+function requireSnapshotArray(snapshot, name) {
+  const value = snapshot[name]
+  if (!Array.isArray(value)) {
+    throw new TypeError(`snapshot.${name} must be an array`)
+  }
+  return value
+}
+
 const BINDINGS = [
   ['CURRENT_PROGRAM', 'useProgram'],
   ['DRAW_FRAMEBUFFER_BINDING', 'drawFramebuffer'],
@@ -299,6 +327,8 @@ function captureDrawBuffers(gl, drawFramebuffer) {
 }
 
 export function captureGLState(gl, options = {}) {
+  requireGL(gl)
+  requireOptions(options)
   const activeTexture = queryOptional(gl, 'ACTIVE_TEXTURE')
   if (!activeTexture.supported || !hasEnum(gl, 'TEXTURE0')) {
     throw new TypeError('WebGL2 active texture state is unavailable')
@@ -383,8 +413,8 @@ function restoreBuffer(gl, targetName, value, attempt) {
   }
 }
 
-function restoreTextureUnits(gl, snapshot, attempt) {
-  for (const unit of snapshot.textureUnits) {
+function restoreTextureUnits(gl, textureUnits, activeTexture, attempt) {
+  for (const unit of textureUnits) {
     const unitIsActive = attempt(() => gl.activeTexture(gl.TEXTURE0 + unit.unit))
     if (!unitIsActive) continue
     for (const binding of unit.bindings) {
@@ -396,7 +426,7 @@ function restoreTextureUnits(gl, snapshot, attempt) {
       attempt(() => gl.bindSampler(unit.unit, unit.sampler))
     }
   }
-  attempt(() => gl.activeTexture(snapshot.activeTexture))
+  attempt(() => gl.activeTexture(activeTexture))
 }
 
 function restoreEnableState(gl, enables, attempt) {
@@ -408,7 +438,15 @@ function restoreEnableState(gl, enables, attempt) {
 }
 
 export function restoreGLState(gl, snapshot) {
-  const { bindings, parameters } = snapshot
+  requireGL(gl)
+  if (snapshot === null || typeof snapshot !== 'object') {
+    throw new TypeError('snapshot must be an object')
+  }
+  const bindings = requireSnapshotRecord(snapshot, 'bindings')
+  const parameters = requireSnapshotRecord(snapshot, 'parameters')
+  const textureUnits = requireSnapshotArray(snapshot, 'textureUnits')
+  const enables = requireSnapshotRecord(snapshot, 'enables')
+  const pixelStore = requireSnapshotRecord(snapshot, 'pixelStore')
   const failures = []
   const attempt = (operation) => {
     try {
@@ -479,7 +517,7 @@ export function restoreGLState(gl, snapshot) {
 
   if (parameters.viewport) attempt(() => gl.viewport(...parameters.viewport))
   if (parameters.scissorBox) attempt(() => gl.scissor(...parameters.scissorBox))
-  restoreTextureUnits(gl, snapshot, attempt)
+  restoreTextureUnits(gl, textureUnits, snapshot.activeTexture, attempt)
 
   if (
     parameters.blendEquationRgb !== undefined &&
@@ -551,7 +589,7 @@ export function restoreGLState(gl, snapshot) {
   if (parameters.colorWriteMask) attempt(() => gl.colorMask(...parameters.colorWriteMask))
   if (parameters.colorClearValue) attempt(() => gl.clearColor(...parameters.colorClearValue))
 
-  for (const [name, value] of Object.entries(snapshot.pixelStore)) {
+  for (const [name, value] of Object.entries(pixelStore)) {
     if (hasEnum(gl, name)) attempt(() => gl.pixelStorei(gl[name], value))
   }
   if (
@@ -583,7 +621,7 @@ export function restoreGLState(gl, snapshot) {
   if (snapshot.drawBuffers && typeof gl.drawBuffers === 'function') {
     attempt(() => gl.drawBuffers(snapshot.drawBuffers))
   }
-  restoreEnableState(gl, snapshot.enables, attempt)
+  restoreEnableState(gl, enables, attempt)
 
   if (failures.length > 0) {
     throw new AggregateError(failures, 'WebGL state restoration failed')
@@ -645,6 +683,7 @@ function cleanupAfterFailure(primaryError, gl, snapshot, invalidateCaches) {
 
 export function withGLState(gl, cgl, callback, options = {}) {
   if (typeof callback !== 'function') throw new TypeError('callback must be a function')
+  requireOptions(options)
   const invalidateCaches = createCGLCacheInvalidator(cgl, options)
   const snapshot = captureGLState(gl, options)
   let result

@@ -572,7 +572,9 @@ export function createProgramController({
   prepareGLState = prepareNoisemakerGLState,
   stateGuard = withGLState,
 } = {}) {
-  if (!cgl?.gl) throw new TypeError('cgl.gl is required')
+  if (cgl === null || typeof cgl !== 'object' || !cgl.gl) {
+    throw new TypeError('cgl.gl is required')
+  }
   if (typeof createOutputTexture !== 'function') {
     throw new TypeError('createOutputTexture must be a function')
   }
