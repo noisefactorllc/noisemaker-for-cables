@@ -566,7 +566,9 @@ test('reads the Windows PE integrity resource and rejects missing, ambiguous, an
   await writeFile(path, image())
   assert.equal(await readWindowsAsarIntegrity(path), asarSha256)
   for (const records of [[], [record, record], [{ ...record, value: 'bad' }],
-    [{ ...record, alg: 'MD5' }], [{ ...record, file: 'other.asar' }]]) {
+    [{ ...record, value: [asarSha256] }], [{ ...record, value: 5 }], [{ ...record, value: null }],
+    [{ ...record, alg: 'MD5' }], [{ ...record, alg: ['SHA256'] }],
+    [{ ...record, alg: 5 }], [{ ...record, alg: null }], [{ ...record, file: 'other.asar' }]]) {
     await writeFile(path, image(records))
     await assert.rejects(readWindowsAsarIntegrity(path), /integrity record is invalid/)
   }

@@ -74,7 +74,8 @@ export async function readWindowsAsarIntegrity(executablePath) {
     const records = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw))
     const matches = Array.isArray(records) && records.filter((record) =>
       typeof record?.file === 'string' && record.file.replace(/\\+/g, '/') === 'resources/app.asar')
-    if (!matches || matches.length !== 1 || matches[0].alg?.toUpperCase() !== 'SHA256' ||
+    if (!matches || matches.length !== 1 || typeof matches[0].alg !== 'string' ||
+        matches[0].alg.toUpperCase() !== 'SHA256' || typeof matches[0].value !== 'string' ||
         !/^[a-f0-9]{64}$/i.test(matches[0].value)) {
       throw new Error('Windows Electron app.asar SHA256 integrity record is invalid')
     }
