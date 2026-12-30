@@ -36,8 +36,17 @@ test('the standalone matrix runs every declared target on every declared Standal
   for (const [target, labels] of Object.entries(DECLARED_TARGETS)) {
     assert.ok(runners.some((runner) => labels.includes(runner)), `no standalone leg for ${target} (runners: ${runners.join(', ')})`)
   }
+  // Every declared runner belongs to a declared target: an undeclared label
+  // would run a leg whose platform the contract and guide never name.
+  for (const runner of runners) {
+    assert.ok(Object.values(DECLARED_TARGETS).some((labels) => labels.includes(runner)),
+      `standalone matrix runs an undeclared runner ${runner}`)
+  }
   assert.deepEqual(matrixList(job, 'version'), SUPPORTED_CABLES_STANDALONE_VERSIONS)
   assert.doesNotMatch(job, /\bexclude:/, 'no declared target and version pair may be excluded')
+  // The matrix is the cross product: no `include:` may add a leg that pairs a
+  // declared target with a version that was not declared for it.
+  assert.doesNotMatch(job, /^\s+include:/m, 'no matrix include may add an undeclared pair')
 })
 
 test('each macOS leg mounts the distribution for its own architecture and runs it natively', async () => {
@@ -48,7 +57,25 @@ test('each macOS leg mounts the distribution for its own architecture and runs i
   // The machine is native (not Rosetta) and the executable carries that architecture.
   assert.match(job, /test "\$\(uname -m\)" = "\$MACHINE"/)
   assert.match(job, /sysctl\.proc_translated/)
-  assert.match(job, /lipo -archs "\$app"/)
+  // The architecture of the shipped binary must be asserted, not merely printed.
+  assert.match(job, /lipo -archs "\$app" \| tr ' ' '\\n' \| grep -qx "\$MACHINE"/)
+})
+
+test('the standalone job binds every leg to its own runner and declared version', async () => {
+  const job = standaloneJob(await readProjectFile('.github/workflows/export-kit.yml'))
+  // The matrix keys are only realised when runs-on and the download steps read
+  // them; a fixed runner or a literal version would run every declared target
+  // once on a single host with a single build.
+  assert.match(job, /runs-on: \$\{\{ matrix\.os \}\}/, 'the matrix runner label must drive runs-on')
+  const versions = [...job.matchAll(/CABLES_VERSION: (.+)$/gm)].map((match) => match[1].trim())
+  assert.ok(versions.length > 0, 'the standalone job exports CABLES_VERSION')
+  for (const value of versions) {
+    assert.equal(value, '${{ matrix.version }}', `CABLES_VERSION is pinned to a literal: ${value}`)
+  }
+  // No download URL may hardcode a Standalone version outside the matrix.
+  assert.doesNotMatch(job, /cables-0\.11\.\d+-/, 'a download URL hardcodes a Standalone version')
+  // The per-leg artifact name keeps two legs of the same runner apart.
+  assert.match(job, /name: standalone-\$\{\{ matrix\.os \}\}-\$\{\{ matrix\.version \}\}/)
 })
 
 test('the installation guide states the declared platform contract, macOS arm64 included', async () => {
