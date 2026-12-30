@@ -24,10 +24,18 @@ export function createEffectBatchRegistrar(
     const attempt = (async () => {
       await bootCore(core)
 
-      for (const [effectId, exported] of effects) {
-        const separator = effectId.indexOf('/')
+      for (const [index, entry] of effects.entries()) {
+        if (!Array.isArray(entry)) {
+          throw new TypeError(`Generated effect entry at index ${index} must be a [effectId, export] pair`)
+        }
+        const [effectId, exported] = entry
+        const separator =
+          typeof effectId === 'string' ? effectId.indexOf('/') : -1
         if (separator <= 0 || separator === effectId.length - 1) {
-          throw new Error(`Invalid generated effect ID: ${effectId}`)
+          const received = typeof effectId === 'string' ? `"${effectId}"` : typeof effectId
+          throw new Error(
+            `Invalid generated effect ID at index ${index}: expected a "namespace/name" string, received ${received}`,
+          )
         }
         const namespace = effectId.slice(0, separator)
         const effectName = effectId.slice(separator + 1)
