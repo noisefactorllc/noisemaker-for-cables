@@ -656,6 +656,50 @@ test('CablesWebGL2Backend.moveTexture onto an occupied key leaves the destinatio
   assert.equal(backend.getTextureOwnership('missing'), undefined)
 })
 
+test('CablesWebGL2Backend.moveTexture onto an occupied key drops the dead destination bookkeeping', async () => {
+  const { gl, hooks, deletedTextures } = createFaultyBackendGL()
+  const backend = new CablesWebGL2Backend({ gl })
+  await backend.init()
+
+  backend.createTexture('src', { width: 2, height: 2, format: 'rgba8' })
+  const srcHandle = backend.textures.get('src').handle
+  backend.createTexture('dest', { width: 2, height: 2, format: 'rgba8' })
+  backend.registerExternalTexture('dest', {
+    format: 'rgba8', handle: { kind: 'external', id: 0 }, height: 2, width: 2,
+  }, { kind: 'external' })
+  assert.equal(backend.getTextureKind('dest'), 'external')
+
+  // A failed release of `dest` leaves a retry marker under that key, exactly as
+  // a failed destroyTexture does.
+  hooks.deleteTexture = () => { throw new Error('texture delete boom') }
+  backend.createTexture('doomed', { width: 2, height: 2, format: 'rgba8' })
+  assert.throws(() => backend.destroyTexture('doomed'), /texture delete boom/)
+  backend.moveTexture('doomed', 'dest')
+  assert.deepEqual([...backend._pendingTextureCleanup], ['dest'])
+  hooks.deleteTexture = () => {}
+
+  // The base move destroys the record already parked on `dest`, so its handles
+  // and its kind are gone; only `src` survives, re-keyed to `dest`.
+  assert.equal(backend.moveTexture('src', 'dest'), true)
+  assert.deepEqual([...backend.textures.keys()], ['dest'])
+  assert.equal(backend.textures.get('dest').handle, srcHandle)
+  assert.equal(backend.getTextureOwnership('dest'), 'owned')
+  assert.equal(backend.getTextureKind('dest'), undefined,
+    'an owned texture must not keep the vanished destination record kind')
+  assert.deepEqual([...backend._pendingTextureCleanup], [],
+    'the moved record must not inherit a retry marker for a handle that is already gone')
+
+  backend.destroy()
+  assert.equal(backend._destroyed, true)
+  assert.equal(backend._retryGl, null)
+  assert.equal(
+    deletedTextures.filter((handle) => handle === srcHandle).length,
+    1,
+    'the texture the move preserved must be released exactly once, not once by a stale retry marker and again by destroy()',
+  )
+  assert.equal(backend.gl, null)
+})
+
 test('output-copy dispose is idempotent and keeps reporting the first retirement failure', () => {
   const { gl } = createFaultyBackendGL()
   let retireCalls = 0
