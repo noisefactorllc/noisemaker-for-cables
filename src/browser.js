@@ -8,16 +8,23 @@ export const effectMetadata = catalogInfo
 
 export * from './runtime/engine.js'
 
+function isObjectLike(value) {
+  return typeof value === 'object' && value !== null
+}
+
+function facadeMember(env, name, fallback) {
+  const facade = isObjectLike(env.facade) ? env.facade : {}
+  return env[name] ?? (typeof facade[name] === 'function' ? facade[name] : fallback)
+}
+
 function installProgramOp(op, env = {}) {
+  if (!isObjectLike(env)) throw new TypeError('env must be an object')
+
   return installProgramOpSource(op, {
     ...env,
-    capabilityInspector: env.capabilityInspector ??
-      env.facade?.inspectCapabilities ??
-      inspectCapabilities,
-    createProgramController: env.createProgramController ??
-      env.facade?.createProgramController ??
-      createProgramController,
-    engineLoader: env.engineLoader ?? env.facade?.loadEngine ?? loadEngine,
+    capabilityInspector: facadeMember(env, 'capabilityInspector', inspectCapabilities),
+    createProgramController: facadeMember(env, 'createProgramController', createProgramController),
+    engineLoader: facadeMember(env, 'engineLoader', loadEngine),
   })
 }
 
