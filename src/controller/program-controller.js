@@ -746,8 +746,12 @@ export function createProgramController({
       capabilityReport?.limits?.maxTextureSize,
       backend?.capabilities?.maxTextureSize,
     )
-    const maximum = Number.isFinite(capabilityMaximum) && capabilityMaximum > 0
-      ? Math.floor(capabilityMaximum)
+    const flooredMaximum = Math.floor(Number(capabilityMaximum))
+    // Floor before the positivity check: a sub-pixel maximum floors to 0, and
+    // treating it as a real limit would clamp the canvas to 1x1 instead of
+    // leaving the requested size alone the way 0/-1/NaN maximums do.
+    const maximum = Number.isFinite(flooredMaximum) && flooredMaximum > 0
+      ? flooredMaximum
       : Number.MAX_SAFE_INTEGER
     return {
       height: clampDimension(rawHeight, maximum),
