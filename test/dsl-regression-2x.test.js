@@ -229,6 +229,344 @@ test('block comments are boundaries, not deletions, across a whole statement', (
   assert.equal(withComments.filter((token) => token.type === 'COMMENT').length, 3)
 })
 
+// The gutter labels of the rows a frame echoes, as strings, so a label that is
+// not a whole line number ('2.1') or a row body that fell off the end of the
+// source shows up as a wrong label instead of sliding past a numeric compare.
+const echoedLines = (text) => text
+  .split('\n')
+  .map((row) => /^ {2}(\S+) \| /.exec(row))
+  .filter(Boolean)
+  .map((match) => match[1])
+
+// A location past the last line is not something the parser produces today — a
+// truncated program reports the position the EOF token reached, which is the
+// last line of the source — so this branch is the guard for a caller that hands
+// the formatter a stale location, e.g. one taken from an earlier revision of
+// the source. It must draw the tail of the real program and say that the
+// location is past the end rather than inventing a numbered row for it.
+test('a location past the last line is drawn as end of program', () => {
+  const source = 'search synth\nnoise(\nrender(o0)'
+  const error = Object.assign(new SyntaxError('Unexpected token'), {
+    diagnostic: { code: 'P001', message: 'Unexpected token', location: { line: 9, column: 2 } },
+  })
+  // The window is taken from the end of the program: a narrow one keeps only
+  // the last rows, a wide one takes the whole program and no more, and the
+  // synthetic line 9 is never echoed as a row.
+  for (const [contextLines, expected] of [
+    [0, ['3']],
+    [1, ['3']],
+    [1.9, ['3']],
+    [2, ['2', '3']],
+    [5, ['1', '2', '3']],
+    [1e9, ['1', '2', '3']],
+  ]) {
+    const text = formatDslError(source, error, { contextLines })
+    const rows = text.split('\n')
+    assert.match(rows[1], /line 9, column 2$/, `ctx ${contextLines}: header lost the location`)
+    assert.equal(rows.at(-1).trimEnd().endsWith('^-- end of program'), true,
+      `ctx ${contextLines}: missing end-of-program marker:\n${rows.join('\n')}`)
+    assert.deepEqual(echoedLines(text), expected, `ctx ${contextLines}: wrong rows echoed`)
+  }
+})
+
+// `contextLines` is caller-supplied, so every non-count value must fall back to
+// the documented default of 2 rather than reach the row loop as NaN or
+// Infinity. A numeric one has to become a whole count: a fraction floors (1.9
+// and 1 widen the window by the same one row either side), and a negative
+// count leaves the frame with the error row and its caret only, exactly as a
+// count of 0 does, instead of cutting into the rows above the error. A very
+// large count simply ends at the real first and last rows. The labels of the
+// echoed rows are asserted exactly, so a window that is off by one row - in
+// either direction - fails.
+test('a non-count contextLines falls back to the default window', () => {
+  const source = ['search synth', 'seed 3', '// a', 'noise(scale:)', '// b', '// c', 'render(o0)'].join('\n')
+  const error = Object.assign(new SyntaxError('Unexpected token'), {
+    diagnostic: { code: 'P001', message: 'Unexpected token', location: { line: 4, column: 6 } },
+  })
+  const ALL = ['1', '2', '3', '4', '5', '6', '7']
+  const at = (value) => {
+    const text = formatDslError(source, error, value === undefined ? undefined : { contextLines: value })
+    return { height: text.split('\n').length, rows: echoedLines(text) }
+  }
+  const withDefault = at(undefined)
+  assert.deepEqual(withDefault, { height: 9, rows: ['2', '3', '4', '5', '6'] },
+    'header, location, blank, two leading rows, the error row, the caret row, two trailing rows')
+  for (const value of [NaN, Infinity, -Infinity, '2', null, {}, []]) {
+    assert.deepEqual(at(value), withDefault, `contextLines ${String(value)} did not fall back to the default`)
+  }
+  // A negative or zero count leaves the error row and the caret only.
+  const none = { height: 5, rows: ['4'] }
+  for (const value of [-3, -0.5, 0]) {
+    assert.deepEqual(at(value), none, `contextLines ${value} did not behave like 0`)
+  }
+  // A fraction floors: 1.9 is one row, exactly like 1, not two like 2.
+  assert.deepEqual(at(1), { height: 7, rows: ['3', '4', '5'] }, 'contextLines 1')
+  assert.deepEqual(at(1.9), at(1), 'a fraction must floor rather than round up')
+  assert.notDeepEqual(at(1.9), at(2), 'a fraction must floor rather than round up')
+  assert.deepEqual(at(2), withDefault, 'contextLines 2')
+  // A count wider than the program stops at the real first and last row.
+  assert.deepEqual(at(5), { height: 11, rows: ALL }, 'contextLines 5')
+  assert.deepEqual(at(1e9), at(5), 'an oversized count must stop at the program')
+  assert.deepEqual(at({}), withDefault, 'an options object without contextLines must use the default')
+})
+
+// A refusal that carries no usable location, and a source that is not text, are
+// both reachable through this entry point: the formatter must degrade to a
+// one-line message instead of throwing or inventing a column.
+test('an unusable location or source degrades to a one-line message', () => {
+  const source = 'search synth\nnoise(\nrender(o0)'
+  const at = (line, column, message = 'Unexpected token') =>
+    Object.assign(new SyntaxError(message), { diagnostic: { code: 'P001', message, location: { line, column } } })
+
+  for (const [label, value] of [
+    ['line 0', at(0, 3)],
+    ['negative line', at(-4, 3)],
+    ['fractional column', at(2, 3.5)],
+    ['column past the whole source', at(2, 999)],
+  ]) {
+    assert.equal(formatDslError(source, value), 'SyntaxError: Unexpected token', `${label}: not a bare message`)
+  }
+  for (const [label, text] of [['null', null], ['empty', ''], ['not text', 42]]) {
+    assert.equal(formatDslError(text, at(2, 2, 'Bad')), 'SyntaxError: Bad', `${label} source: not a bare message`)
+  }
+  // With no structured location the position is recovered from the message, and
+  // the 'column' spelling is accepted alongside 'col'.
+  assert.match(formatDslError(source, at(0, 0, 'Bad at line 2 col 6')), /line 2, column 6\n/, 'col form not recovered')
+  assert.match(formatDslError(source, at(0, 0, 'Bad at line 3 column 4')), /line 3, column 4\n/, 'column form not recovered')
+  assert.equal(formatDslError(source, undefined), 'Unknown error', 'a missing error must not throw')
+})
+
+// The column bound is checked against the whole source, not against the
+// reported line: a column one past the source's last character is still
+// usable, one further is not and has to degrade. A location recovered from the
+// message is a fallback, so a usable structured location always wins over a
+// position spelled into the message.
+test('the usable column ends one past the last source character', () => {
+  const source = 'search synth\nnoise(\nrender(o0)'
+  assert.equal(source.length, 30, 'fixture length is part of the bound')
+  const at = (line, column, message = 'Unexpected token') =>
+    Object.assign(new SyntaxError(message), { diagnostic: { code: 'P001', message, location: { line, column } } })
+
+  // The bound is one past the source's last character (`length + 1`), so a
+  // column exactly there is usable and one character further is not.
+  const bound = source.length + 1
+  const atBound = formatDslError(source, at(2, bound))
+  assert.match(atBound, new RegExp(`line 2, column ${bound}\\n`), 'the bound itself is usable')
+  const frame = caretFrame(source, at(2, bound))
+  assert.equal(frame.gutter, '  2 | ', 'the bound itself did not label the reported row')
+  assert.equal(frame.rowBody, 'noise(', 'the bound itself did not show the reported row')
+  assert.equal(frame.caretInBody, bound - 1, 'the bound itself did not draw its caret')
+  assert.equal(formatDslError(source, at(2, bound + 1)), 'SyntaxError: Unexpected token',
+    'a column past the whole source must degrade to a bare message')
+
+  // The structured location addresses line 3, the message names line 2.
+  const preferred = formatDslError(source, at(3, 4, 'Bad at line 2 col 6'))
+  assert.match(preferred, /\n  --> line 3, column 4\n/, 'the message location overrode the structured one')
+  assert.match(preferred, /^SyntaxError: Bad\n/, 'the message position leaked into the text')
+  assert.deepEqual(preferred.split('\n').slice(2),
+    ['', '  1 | search synth', '  2 | noise(', '  3 | render(o0)',
+      '         ^-- error here'],
+    'the frame does not show the row the location addresses')
+})
+
+// A position spelled into the message is read without the bound that a
+// structured location gets, so its column can name a character far past the end
+// of the source. The caret has to stop at the end of the source instead of
+// indenting by a column that does not exist, and the header still reports the
+// column the message named rather than quietly rewriting it.
+test('a column recovered from the message is drawn at the end of the source', () => {
+  const source = 'search synth\nnoise(\nrender(o0)'
+  const error = Object.assign(new SyntaxError('Bad at line 2 col 999'), { diagnostic: { code: 'P001' } })
+  const text = formatDslError(source, error)
+  assert.deepEqual(text.split('\n'), [
+    'SyntaxError: Bad',
+    '  --> line 2, column 999',
+    '',
+    '  1 | search synth',
+    '  2 | noise(',
+    `${' '.repeat(6 + source.length)}^-- error here`,
+    '  3 | render(o0)',
+  ], 'the caret ran past the end of the source')
+  // The same line with a column inside the row is drawn under that column, so
+  // the clamp above is the end of the source and not a fixed offset.
+  const inside = formatDslError(source, Object.assign(new SyntaxError('Bad at line 2 col 7'), { diagnostic: {} }))
+  assert.equal(caretFrame(source, Object.assign(new SyntaxError('Bad at line 2 col 7'), { diagnostic: {} })).caretInBody,
+    6, 'a column inside the row is not under the character it names')
+  assert.equal(inside.split('\n')[1], '  --> line 2, column 7', 'the header lost the column')
+})
+
+// A location of line 0 is likewise only reachable from the message, and there
+// is no row 0 to draw: the frame must stop after the header rather than label a
+// row that does not exist or print a row body that was never in the source.
+test('a location spelled into the message as line 0 draws no numbered rows', () => {
+  const source = 'search synth\nnoise(\nrender(o0)'
+  const error = Object.assign(new SyntaxError('Bad at line 0 col 3'), { diagnostic: { code: 'P001' } })
+  const text = formatDslError(source, error)
+  assert.deepEqual(text.split('\n'), ['SyntaxError: Bad', '  --> line 0, column 3'],
+    'line 0 was drawn as a row instead of stopping after the header')
+  assert.ok(!text.includes('undefined'), 'a row body that was never in the source leaked into the frame')
+  assert.deepEqual(echoedLines(text), [], 'line 0 was echoed as a numbered row')
+})
+// A location on a wide-error-line: the row numbers in the window set the
+// gutter width, so a negative count that is used as-is (instead of clamped to
+// zero) narrows that width and slides the caret left. Clamping keeps the frame
+// identical to a count of 0, caret included, on a three-digit line number.
+test('a negative contextLines keeps the caret under its column on a wide gutter', () => {
+  const lines = ['search synth', ...Array.from({ length: 98 }, (_, i) => `// pad ${i + 1}`), 'noise(scale:)', 'render(o0)']
+  const source = lines.join('\n')
+  assert.equal(lines.length, 101, 'fixture line count is part of the fixture')
+  const error = Object.assign(new SyntaxError('Unexpected token'), {
+    diagnostic: { code: 'P001', message: 'Unexpected token', location: { line: 100, column: 6 } },
+  })
+  const frame = (value) => formatDslError(source, error, { contextLines: value })
+  const zero = frame(0)
+  assert.deepEqual(zero.split('\n').slice(3), ['  100 | noise(scale:)', '             ^-- error here'],
+    'a count of 0 did not leave the error row and its caret only')
+  for (const value of [-1, -50, -98, -99]) {
+    assert.equal(frame(value), zero, `contextLines ${value} did not behave like 0`)
+  }
+  // Measured against the row body, the caret sits under column 6 whatever the
+  // gutter width is; the two counts must also produce the same frame, so a
+  // clamp that drops out shows up either way.
+  assert.equal(caretFrame(source, error, { contextLines: 0 }).caretInBody, 5, 'the caret is not under column 6')
+  assert.equal(formatDslError(source, error, { contextLines: -98 }),
+    formatDslError(source, error, { contextLines: 0 }), 'a negative count is not clamped to zero')
+})
+
+// The lexer's EOF token sits one column past the last character, and a trailing
+// newline starts a new line for it — the position the parser reports for a
+// truncated statement depends on both. A CR is an ordinary column on the line it
+// appears on but, like any other character before a '\n', is discarded by the
+// reset that the newline performs; only a CR with no newline after it survives
+// into the EOF position.
+test('the EOF token sits one column past the last character', () => {
+  const eof = (source) => lex(source).at(-1)
+  assert.deepEqual([eof('').type, eof('').line, eof('').col], ['EOF', 1, 1], 'empty source')
+  assert.deepEqual([eof('ab').line, eof('ab').col], [1, 3], 'no newline at all')
+  assert.deepEqual([eof('ab\ncd').line, eof('ab\ncd').col], [2, 3], 'last line without a newline')
+  assert.deepEqual([eof('ab\n').line, eof('ab\n').col], [2, 1], 'trailing newline')
+  assert.deepEqual([eof('\n').line, eof('\n').col], [2, 1], 'a lone newline')
+  // CRLF ends the same way LF does: the CR is counted on line 1, then the '\n'
+  // resets the column, so the CR does not leak a column into the next line.
+  assert.deepEqual([eof('ab\r\n').line, eof('ab\r\n').col], [2, 1], 'trailing CRLF ends like LF')
+  assert.deepEqual([eof('ab\r\ncd\r\n').line, eof('ab\r\ncd\r\n').col], [3, 1], 'CRLF on every line')
+  // A CR that is *not* followed by a newline is an ordinary character: it keeps
+  // its own column, so the EOF token is one past it rather than on a new line.
+  assert.deepEqual([eof('ab\r').line, eof('ab\r').col], [1, 4], 'trailing CR without a newline')
+  assert.deepEqual([eof('\r').line, eof('\r').col], [1, 2], 'a lone CR')
+  // The token walker and the EOF position must agree: the last real token ends
+  // before the trailing newline, and EOF alone occupies the new line.
+  const inside = lex('ab\ncd')
+  assert.deepEqual([inside.at(-2).lexeme, inside.at(-2).line, inside.at(-2).col], ['cd', 2, 1], 'last token position')
+  assert.equal(lex('ab\ncd').at(-1).line, 2, 'EOF shares the last line when there is no newline')
+})
+
+// Non-text input is invariant: it must be refused as a type error before any
+// surface-target pass, while an empty program is a plain DSL diagnostic.
+test('a non-text program is refused as a type error, an empty one as a missing directive', async () => {
+  for (const value of [null, undefined, 42, {}, true]) {
+    await assert.rejects(compileProgram(value), (error) => {
+      assert.equal(error?.name, 'TypeError', `${String(value)}: expected TypeError, got ${error?.name}`)
+      return true
+    }, `${String(value)} was accepted`)
+  }
+  for (const value of ['', '   ', '\n\n']) {
+    await assert.rejects(compileProgram(value), (error) => {
+      assert.equal(error?.diagnostic?.code, 'P004', `${JSON.stringify(value)}: unexpected code`)
+      return true
+    }, `${JSON.stringify(value)} was accepted`)
+  }
+})
+
+// The `vol`/`geo` range checks are exclusive on both ends and case-sensitive,
+// and `none` is the only non-indexed name that is accepted in either slot.
+test('volume and geometry slot names are range- and case-checked', async () => {
+  const target = (slots) => [
+    'search synth3d',
+    'noise3d(volumeSize: x16).write3d(vol0, geo0)',
+    slots,
+    'render(o1)',
+  ].join('\n')
+  for (const slots of ['write3d(vol7, geo7)', 'write3d(vol0, none)', 'write3d(none, geo0)', 'write3d(none, none)']) {
+    await compileProgram(target(`noise3d(volumeSize: x16).${slots}.write(o1)`))
+  }
+  for (const [slots, slotName] of [
+    ['write3d(vol8, geo0)', 'volume'],
+    ['write3d(vol0, geo8)', 'geometry'],
+    ['write3d(None, geo0)', 'volume'],
+    ['write3d(vol0, Geo0)', 'geometry'],
+    ['write3d(vol0x, geo0)', 'volume'],
+  ]) {
+    await assert.rejects(compileProgram(target(`noise3d(volumeSize: x16).${slots}.write(o1)`)), (error) => {
+      const entries = error?.diagnostics ?? []
+      assert.equal(entries.length, 1, `${slots}: expected exactly one diagnostic`)
+      assert.equal(entries[0].code, 'S001', `${slots}: unexpected code`)
+      assert.match(entries[0].message, new RegExp(`${slotName} slot$`), `${slots}: wrong slot reported`)
+      return true
+    }, `${slots} was accepted`)
+  }
+})
+
+// A caller may hand the formatter a diagnostic whose fields are accessors that
+// throw (a lazy getter over a detached record, say). Reading the structured
+// location must not be able to take the frame down with it: the position has to
+// fall back to the one spelled into the message, exactly as it does when the
+// diagnostic is absent.
+test('a diagnostic whose fields throw still yields a frame', () => {
+  const source = 'search synth\nnoise(\nrender(o0)'
+  const throwingDiagnostic = {
+    message: 'Unexpected token at line 2 col 5',
+    get diagnostic() {
+      throw new Error('detached')
+    },
+  }
+  const throwingLocation = {
+    message: 'Unexpected token at line 2 col 5',
+    diagnostic: {
+      get location() {
+        throw new Error('detached')
+      },
+    },
+  }
+  const unusable = formatDslError(source, { message: 'Unexpected token' })
+  for (const [label, error] of [['diagnostic getter', throwingDiagnostic], ['location getter', throwingLocation]]) {
+    const text = formatDslError(source, error)
+    assert.match(text, /^SyntaxError: Unexpected token\n/, `${label}: message is not the bare token`)
+    assert.match(text, /\n  --> line 2, column 5\n/, `${label}: the message position was not recovered`)
+    assert.deepEqual(echoedLines(text), ['1', '2', '3'], `${label}: wrong rows echoed`)
+    assert.notEqual(text, unusable, `${label}: the frame ignored the message position`)
+  }
+})
+
+// The same entry point takes whatever the caller caught, not only a SyntaxError.
+// A thrown string and a symbol are handed back as-is; any other value without a
+// usable message is stringified rather than indexed as if it had one.
+test('a thrown value that is not a syntax error is returned as its own text', () => {
+  const source = 'search synth\nnoise(\nrender(o0)'
+  assert.equal(formatDslError(source, 'boom'), 'boom', 'a thrown string was not returned as-is')
+  assert.equal(formatDslError(source, Symbol('boom')), 'Symbol(boom)', 'a thrown symbol lost its text')
+  assert.equal(formatDslError(source, { toString: () => 'custom failure' }), 'custom failure',
+    'a thrown object was not stringified')
+  // A message that is not text is not indexed for a location either; the value
+  // still comes back as text instead of throwing.
+  assert.equal(formatDslError(source, { message: 5 }), '[object Object]', 'a non-text message was indexed')
+})
+
+// A refusal that lists the parameters it accepts appends `. Valid: a, b` to the
+// message. Only the position clause is stripped from the headline, so the list
+// stays readable and no 'at line N col M' text survives into it.
+test('the list of valid names survives, the position clause does not', () => {
+  const source = 'search synth\nnoise(\nrender(o0)'
+  const error = Object.assign(new SyntaxError("unknown parameter 'x' at line 2 col 1. Valid: a, b"), {
+    diagnostic: { code: 'P003', message: "unknown parameter 'x' at line 2 col 1. Valid: a, b" },
+  })
+  const text = formatDslError(source, error)
+  const headline = text.split('\n')[0]
+  assert.equal(headline, "SyntaxError: unknown parameter 'x'. Valid: a, b", 'the headline lost its list or kept its position')
+  assert.ok(!headline.includes('at line'), 'the position clause leaked into the headline')
+  assert.match(text, /\n  --> line 2, column 1\n/, 'the header lost the location')
+})
+
 test('a comment does not let an adjacent name parse as a directive', async () => {
   // The lexer keeps the comment as a boundary, so the parser sees two tokens
   // and refuses each adjacent form with its own code rather than reading a
