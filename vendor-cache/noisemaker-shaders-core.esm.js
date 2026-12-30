@@ -10441,14 +10441,14 @@ function stripGlslVersionDirective(source) {
   let onlyWsOnLine = true;
   while (i < len) {
     const ch = source[i];
-    if (ch === "\n") {
+    if (ch === "\n" || ch === "\r") {
       i++;
       lineStart = true;
       onlyWsOnLine = true;
       lineWsStart = i;
       continue;
     }
-    if (ch === " " || ch === "	" || ch === "\r" || ch === "\f" || ch === "\v") {
+    if (ch === " " || ch === "	" || ch === "\f" || ch === "\v") {
       i++;
       continue;
     }
@@ -10456,7 +10456,7 @@ function stripGlslVersionDirective(source) {
       const next = source[i + 1];
       if (next === "/") {
         i += 2;
-        while (i < len && source[i] !== "\n") {
+        while (i < len && source[i] !== "\n" && source[i] !== "\r") {
           i++;
         }
         onlyWsOnLine = false;
@@ -10501,10 +10501,10 @@ function stripGlslVersionDirective(source) {
         let directiveEnd = k;
         while (k < len) {
           const c = source[k];
-          if (c === "\n" || c === "\r" && k + 1 < len && source[k + 1] === "\n") {
+          if (c === "\n" || c === "\r") {
             break;
           }
-          if (c === " " || c === "	" || c === "\f" || c === "\v" || c === "\r") {
+          if (c === " " || c === "	" || c === "\f" || c === "\v") {
             k++;
             continue;
           }
@@ -13699,7 +13699,7 @@ function stripShaderComments(text) {
     } else if (ch === "/" && next === "/") {
       out += "  ";
       i += 2;
-      while (i < text.length && text[i] !== "\n") {
+      while (i < text.length && text[i] !== "\n" && text[i] !== "\r") {
         out += " ";
         i++;
       }
@@ -14423,7 +14423,7 @@ function findWgslDirectiveInsertOffset(source) {
       if (ch === "/" && p + 1 < len) {
         if (source[p + 1] === "/") {
           p += 2;
-          while (p < len && source[p] !== "\n") {
+          while (p < len && source[p] !== "\n" && source[p] !== "\r") {
             p++;
           }
           continue;
@@ -14464,7 +14464,7 @@ function findWgslDirectiveInsertOffset(source) {
       if (ch === "/" && j + 1 < len) {
         if (source[j + 1] === "/") {
           j += 2;
-          while (j < len && source[j] !== "\n") {
+          while (j < len && source[j] !== "\n" && source[j] !== "\r") {
             j++;
           }
           continue;
@@ -14558,8 +14558,9 @@ function stripWgslComments(source) {
     parts.push(source.slice(cursor, slash));
     let end = slash + 2;
     if (marker === "/") {
-      const newline = source.indexOf("\n", end);
-      end = newline === -1 ? source.length : newline;
+      while (end < source.length && source[end] !== "\n" && source[end] !== "\r") {
+        end++;
+      }
       parts.push(" ".repeat(end - slash));
     } else {
       let depth = 1;
@@ -14576,7 +14577,7 @@ function stripWgslComments(source) {
           end++;
         }
       }
-      parts.push(source.slice(slash, end).replace(/[^\n]+/g, (line) => " ".repeat(line.length)));
+      parts.push(source.slice(slash, end).replace(/[^\r\n]+/g, (line) => " ".repeat(line.length)));
     }
     cursor = end;
     slash = source.indexOf("/", cursor);

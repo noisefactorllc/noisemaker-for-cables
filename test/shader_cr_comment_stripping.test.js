@@ -181,19 +181,23 @@ test('WGSL uniforms and sampler pairings survive LF and CRLF sources', () => {
   }
 })
 
-// The locked core ends a // comment at "\n" only, so CR-only WGSL text is not at
-// parity. That path is unreachable from this repository's host adapter, so the
-// only claim made here is one that must hold before and after any pin change:
-// a commented-out entry point is never reported as active, and the scan does not
-// throw. The observed CR divergence is reported for review, not asserted.
+// The derivation tool now rewrites the comment-stripping, directive-offset and
+// #version scans to end a line (and a // comment) at LF, CRLF or a lone CR, so
+// CR WGSL parity is a property of the pinned core and not of any single build.
+// What this suite still must not assume is which pin the lock holds while a
+// reviewer reads it: the claims below are ones that hold for both, i.e. a
+// commented-out entry point is never reported as active and the scan does not
+// throw. The exact CR positions are pinned in
+// test/dsl-cr-only-comments-2x.test.js.
 test('CR-only WGSL scans never surface a commented-out entry point', (t) => {
   const cr = '\r'
   const entry = wgsl().detectEntryPoints(join(cr, ['// @vertex fn vs_main() {}', '@fragment fn fs_main() {}']))
   const bindings = wgsl().hasShaderBindings(join(cr, ['// b', '@group(0) @binding(0) var t: texture_2d<f32>;']))
   t.diagnostic(
-    `pinned core ends // comments at "\\n" only; CR-only detectEntryPoints.fragment=` +
-    `${JSON.stringify(entry.fragment)}, hasShaderBindings=${bindings}. CR WGSL parity needs the upstream ` +
-    'core fix (pin in vendor.lock.json coreDerivation); no WGSL CR claim is made by this suite.',
+    `CR-only detectEntryPoints.fragment=${JSON.stringify(entry.fragment)}, ` +
+    `hasShaderBindings=${bindings}; CR WGSL parity is a core property ` +
+    '(tools/lib/stable-core.js rewrites the comment, directive-offset and ' +
+    '#version scans to stop at CR).',
   )
   assert.equal(entry.vertex, null, 'commented-out @vertex became active')
   assert.equal(entry.compute, null, 'commented-out compute entry point became active')

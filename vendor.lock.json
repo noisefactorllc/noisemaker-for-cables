@@ -2429,15 +2429,15 @@
       "url": "https://shaders.noisedeck.app/2.0.0-pre.27/effects/vj/wovenDiamond.js"
     },
     {
-      "bytes": 2381803,
+      "bytes": 2381840,
       "path": "noisemaker-shaders-core.esm.js",
-      "sha256": "756a3a339d52be45dd092e064016445aa07a40e3559c187c0a860c5a4228d2e8",
+      "sha256": "6d0135717959345e35eb4f57dda15d5c860584494c71271300fedcd4cf645378",
       "url": "https://shaders.noisedeck.app/2.0.0-pre.27/noisemaker-shaders-core.esm.js"
     }
   ],
   "coreDerivation": {
     "tool": "tools/lib/stable-core.js",
-    "toolSha256": "a1fca8e397443716f27c890ca0317b19e0f290e10c2e6d71a57da3e3f4f11eb6",
+    "toolSha256": "87af46e931712bc24db6271bb49f259dfcafc23e7ff7b032bdbeecb3fd5a93cb",
     "sources": {
       "release": {
         "url": "https://shaders.noisedeck.app/2.0.0-pre.27/noisemaker-shaders-core.esm.js",
