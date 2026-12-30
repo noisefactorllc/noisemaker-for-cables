@@ -71,7 +71,15 @@ const ensureRegistered = createLazyReadiness(() => registerAllEffects(core))
 // Object.prototype member. Such a target never resolves to a real texture; it
 // silently misbinds (e.g. `global___proto__`) or reads an inherited property
 // from the surface maps. Reject those names before a graph is handed back.
-const PROTOTYPE_SURFACE_NAMES = new Set(['__proto__', 'constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty'])
+//
+// The set is derived rather than hand-listed: a fixed subset drifts as the
+// runtime gains members, and each name it misses is the same silent misbinding
+// it exists to stop. `prototype` is not an own member of Object.prototype but is
+// kept because a surface of that name still shadows a constructor field.
+const PROTOTYPE_SURFACE_NAMES = new Set([
+  ...Object.getOwnPropertyNames(Object.prototype),
+  'prototype',
+])
 
 function surfaceTargetName(value) {
   if (typeof value !== 'string' || value === '') return null
@@ -88,8 +96,14 @@ function findPrototypeSurfaceTargets(graph) {
     for (const value of Object.values(pass?.outputs ?? {})) note(value)
     // `read3d()`/`read()` surface names land on pass inputs, not outputs.
     for (const value of Object.values(pass?.inputs ?? {})) note(value)
+    // Compute passes bind storage textures by id; the id is resolved against
+    // the write surfaces the same way an output is.
+    for (const value of Object.values(pass?.storageTextures ?? {})) note(value)
   }
   for (const key of Object.keys(graph?.textureSpecs ?? {})) note(key)
+  // The render target is resolved as `writeSurfaces[renderSurface]`, so it
+  // reaches the same lookup as an output rather than naming a pass slot.
+  note(graph?.renderSurface)
   return [...offenders]
 }
 
