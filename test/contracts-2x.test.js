@@ -474,6 +474,54 @@ test('CablesWebGL2BackendAdapter.moveTexture preserves texture, FBO, ownership, 
   assert.equal(backend.getTextureKind('ext_old'), undefined)
 })
 
+test('CablesWebGL2BackendAdapter.moveTexture over an occupied id releases it even without a base moveTexture', () => {
+  // The adapter falls back to its own move implementation when the base class
+  // has no moveTexture. That branch must still honour the base contract that a
+  // record already under the destination id is released first: overwriting it
+  // in place orphans its framebuffer and leaves its ownership and kind on the id.
+  class BaseWithoutMoveTexture {
+    constructor(gl, canvas) {
+      this.gl = gl
+      this.canvas = canvas
+      this.textures = new Map()
+      this.fbos = new Map()
+      this.destroyed = []
+    }
+    createTexture(id, spec) {
+      const handle = { id }
+      this.textures.set(id, { handle, width: spec.width, height: spec.height })
+      this.fbos.set(id, { fboFor: id })
+      return handle
+    }
+    destroyTexture(id) {
+      const record = this.textures.get(id)
+      if (record) this.destroyed.push(record.handle)
+      this.textures.delete(id)
+      this.fbos.delete(id)
+    }
+  }
+
+  const Backend = createCablesWebGL2BackendClass(BaseWithoutMoveTexture)
+  const backend = new Backend({ gl: {} }, {})
+  backend.createTexture('owned_state', { width: 8, height: 8 })
+  const borrowedOnly = { borrowed: true }
+  backend.registerExternalTexture(
+    'media_dest',
+    { handle: borrowedOnly, width: 4, height: 4 },
+    { ownership: TEXTURE_OWNERSHIP.EXTERNAL, kind: 'media' },
+  )
+
+  assert.equal(backend.moveTexture('owned_state', 'media_dest'), true)
+  assert.equal(backend.textures.has('owned_state'), false)
+  assert.deepEqual(backend.textures.get('media_dest').handle, { id: 'owned_state' })
+  assert.deepEqual(backend.fbos.get('media_dest'), { fboFor: 'owned_state' })
+  assert.equal(backend.getTextureOwnership('media_dest'), TEXTURE_OWNERSHIP.OWNED)
+  // A borrowed handle belongs to its host, so the release must not delete it,
+  // and the external kind must not survive onto the moved owned record.
+  assert.deepEqual(backend.destroyed, [], 'the borrowed destination handle must not be GL-deleted')
+  assert.equal(backend.getTextureKind('media_dest'), undefined)
+})
+
 test('program controller exposes keyOf, stateKeysOf, and moveState from active graph and pipeline', async () => {
   const idle = createProgramController({
     cgl: { gl: {} },

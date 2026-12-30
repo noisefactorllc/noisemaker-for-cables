@@ -586,6 +586,12 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
         : (() => {
             const record = this.textures.get(oldId)
             if (!record) return false
+            // Mirror the base contract: release the record under the
+            // destination id first. Overwriting it in place would orphan its
+            // framebuffer and leave its ownership and kind attached to this id.
+            if (this.textures.has(newId) || this.fbos?.has(newId)) {
+              this.destroyTexture(newId)
+            }
             this.textures.delete(oldId)
             this.textures.set(newId, record)
             if (this.fbos?.has(oldId)) {

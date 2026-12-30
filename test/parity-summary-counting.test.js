@@ -124,3 +124,43 @@ test('failureEffectId strips the resource-leak suffix and falls back to the id',
   assert.equal(failureEffectId({ id: 'effect/a:resource-leak' }), 'effect/a')
   assert.equal(failureEffectId({}), '')
 })
+
+test('the channel ceiling is inclusive like the harness, but an unmeasured result never passes', () => {
+  const atCeiling = { ...RENDERED_PASS, channelCeiling: 5, mismatchedChannels: 5 }
+  const overCeiling = { ...RENDERED_PASS, channelCeiling: 5, mismatchedChannels: 6 }
+  // The harness marks a case accepted on `mismatchedChannels <= channelCeiling`
+  // (test/browser/harness/webgl.js compareReadbacks), so the summary must use
+  // the same inclusive bound or it would fail a case the sweep accepted.
+  const { counts, records } = countCases(
+    ['effect/at-ceiling', 'effect/over-ceiling'],
+    new Map([['effect/at-ceiling', atCeiling], ['effect/over-ceiling', overCeiling]]),
+    [],
+  )
+  assert.deepEqual(records.map((record) => record.status), ['strict', 'fail'])
+  assert.equal(counts.strict, 1)
+  assert.equal(counts.fail, 1)
+  assert.equal(counts.exact, 0)
+  assert.equal(counts.executed, 2)
+
+  // A rendered case with no channel measurement must fail closed rather than
+  // inherit a ceiling and pass on a comparison that never happened.
+  const unmeasured = countCases(
+    ['effect/unmeasured'],
+    new Map([['effect/unmeasured', {
+      ...RENDERED_PASS, channelCeiling: 5, mismatchedChannels: undefined,
+    }]]),
+    [],
+  ).counts
+  assert.equal(unmeasured.fail, 1)
+  assert.equal(unmeasured.exact + unmeasured.strict, 0)
+
+  // A zero ceiling with zero mismatches stays an exact pass, so the inclusive
+  // bound must not turn the ordinary case into a strict one.
+  const zero = countCases(
+    ['effect/zero'],
+    new Map([['effect/zero', { ...RENDERED_PASS, channelCeiling: 0, mismatchedChannels: 0 }]]),
+    [],
+  ).counts
+  assert.equal(zero.exact, 1)
+  assert.equal(zero.strict + zero.fail, 0)
+})
