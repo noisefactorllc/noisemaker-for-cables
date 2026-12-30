@@ -70,3 +70,93 @@ test('explicit 25/1 and 75/2 stay separate across outputs', () => {
   assert.notEqual(both[0].id, both[1].id)
   assert.notEqual(both[0].outputs?.color, both[1].outputs?.color)
 })
+
+// The pair above stays 75/2 on the second node, which is also the default, so a
+// second node that ignored its arguments would pass it. Pair two nodes that are
+// both off-default instead, then reverse the order so neither slot can inherit
+// the other node's explicit value or the default.
+const distinct = perlinPasses(
+  await compileProgram(
+    'search synth\nperlin(scale:25, octaves:1).write(o0)\nperlin(scale:40, octaves:3).write(o1)\nrender(o1)',
+  ),
+)
+const mixed = perlinPasses(
+  await compileProgram(
+    'search synth\nperlin(scale:40, octaves:3).write(o0)\nperlin().write(o1)\nrender(o1)',
+  ),
+)
+
+test('two off-default perlin nodes keep their own values, and an omitted node after them keeps the defaults', () => {
+  assert.equal(distinct.length, 2)
+  assert.deepEqual(pair(distinct[0]), [25, 1])
+  assert.deepEqual(pair(distinct[1]), [40, 3])
+  assert.notEqual(distinct[0].id, distinct[1].id)
+  assert.equal(mixed.length, 2)
+  assert.deepEqual(pair(mixed[0]), [40, 3])
+  assert.deepEqual(pair(mixed[1]), [catalog.scale, catalog.octaves])
+})
+
+// Clamping is measured against the registered min/max, not literals, so the
+// boundary tracks the definition the kit ships. Both arguments clamp in one
+// pass and the sibling of a clamped argument keeps its explicit value.
+const clamped = perlinPasses(
+  await compileProgram(
+    `search synth\nperlin(scale:${definition.scale.max + 1}, octaves:${definition.octaves.max + 1}).write(o0)\nrender(o0)`,
+  ),
+)
+const clampedLow = perlinPasses(
+  await compileProgram(
+    `search synth\nperlin(scale:${definition.scale.min - 1}, octaves:1).write(o0)\nrender(o0)`,
+  ),
+)
+
+test('perlin clamps to the registered min/max on both edges and leaves the sibling explicit', () => {
+  assert.deepEqual(pair(clamped[0]), [
+    definition.scale.max,
+    definition.octaves.max,
+  ])
+  assert.deepEqual(pair(clampedLow[0]), [definition.scale.min, 1])
+  assert.notEqual(definition.scale.max + 1, definition.scale.max)
+  assert.notEqual(definition.octaves.max + 1, definition.octaves.max)
+})
+
+// The edges above are one past max and one before min, so they only prove that
+// out-of-range values land on the edge -- an intake that rejected the edge
+// value itself and fell back to the default would still pass them. The edge
+// values must survive unchanged, in both slots at once, and must not be
+// swapped: min scale only pairs with max octaves here.
+const atEdges = perlinPasses(
+  await compileProgram(
+    `search synth\nperlin(scale:${definition.scale.min}, octaves:${definition.octaves.max}).write(o0)\nrender(o0)`,
+  ),
+)
+const atEdgesFlipped = perlinPasses(
+  await compileProgram(
+    `search synth\nperlin(scale:${definition.scale.max}, octaves:${definition.octaves.min}).write(o0)\nrender(o0)`,
+  ),
+)
+
+test('perlin keeps the registered min/max values themselves at both edges', () => {
+  assert.notEqual(definition.scale.min, definition.scale.max)
+  assert.notEqual(definition.octaves.min, definition.octaves.max)
+  assert.deepEqual(pair(atEdges[0]), [definition.scale.min, definition.octaves.max])
+  assert.deepEqual(pair(atEdgesFlipped[0]), [definition.scale.max, definition.octaves.min])
+  assert.notDeepEqual(pair(atEdges[0]), pair(atEdgesFlipped[0]))
+})
+
+// octaves is an int parameter, so a fractional argument must round (or fall
+// back) to a whole number the definition allows. Asserting only 1 against the
+// max edge above would let 1.5 through as a non-integral uniform.
+const fractional = perlinPasses(
+  await compileProgram(
+    `search synth\nperlin(octaves:${definition.octaves.min + 0.5}).write(o0)\nrender(o0)`,
+  ),
+)
+
+test('a fractional perlin octaves argument still lands on a registered integer', () => {
+  const octaves = fractional[0].uniforms.octaves
+  assert.equal(Number.isInteger(octaves), true)
+  assert.ok(octaves >= definition.octaves.min, `${octaves} below the min`)
+  assert.ok(octaves <= definition.octaves.max, `${octaves} above the max`)
+  assert.equal(fractional[0].uniforms.scale, catalog.scale)
+})
