@@ -20,7 +20,15 @@ const contentTypes = new Map([
 ])
 
 function resolveRequestPath(requestUrl) {
-  const pathname = decodeURIComponent(new URL(requestUrl, `http://${host}:${port}`).pathname)
+  let pathname
+  try {
+    pathname = decodeURIComponent(new URL(requestUrl, `http://${host}:${port}`).pathname)
+  } catch {
+    // A request target with a malformed escape ("/%E0%A4%A") or a NUL byte
+    // throws here; this handler is async, so letting it escape would reject
+    // unhandled and take the whole fixture server down mid-run.
+    return null
+  }
   const candidate = resolve(root, `.${pathname}`)
   if (candidate !== root && !candidate.startsWith(`${root}${sep}`)) return null
   return candidate

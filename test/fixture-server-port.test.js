@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { spawn } from 'node:child_process'
+import { connect } from 'node:net'
 import { fileURLToPath } from 'node:url'
 
 const script = fileURLToPath(new URL('../test/browser/server.mjs', import.meta.url))
@@ -48,6 +49,56 @@ const stopServer = (child) => new Promise((resolve) => {
   child.once('exit', resolve)
   child.kill('SIGTERM')
 })
+
+// The server handler is async, so a throw inside it becomes an unhandled
+// rejection that terminates the process: a single bad request target would
+// take the fixture server down mid-run and every later browser spec with it.
+const requestRaw = (port, target) => new Promise((resolve) => {
+  const socket = connect(port, '127.0.0.1')
+  let response = ''
+  const timer = setTimeout(() => {
+    socket.destroy()
+    resolve(null)
+  }, 5_000)
+  socket.on('data', (chunk) => { response += chunk })
+  socket.on('close', () => {
+    clearTimeout(timer)
+    resolve(response)
+  })
+  socket.on('error', () => {
+    clearTimeout(timer)
+    resolve(null)
+  })
+  socket.write(`GET ${target} HTTP/1.1\r\nHost: ${'127.0.0.1'}\r\nConnection: close\r\n\r\n`)
+})
+
+test('a malformed request target is refused without stopping the server', async () => {
+  let running = null
+  let baseUrl = null
+  try {
+    for (const candidate of candidates) {
+      const started = await attempt(candidate)
+      if (started !== null) {
+        running = started.child
+        baseUrl = started.baseUrl
+        break
+      }
+    }
+    assert.notEqual(baseUrl, null, 'no bindable fixture port among candidates')
+    const port = Number(new URL(baseUrl).port)
+
+    for (const target of ['/%E0%A4%A', '/%']) {
+      const refused = await requestRaw(port, target)
+      assert.match(refused ?? '', /^HTTP\/1\.1 403 /, `${target} must be refused, not crash the server`)
+    }
+
+    const response = await fetch(`${baseUrl}/test/browser/fixture.html`)
+    assert.equal(response.status, 200, 'the fixture server still serves after a malformed target')
+    await response.arrayBuffer()
+  } finally {
+    if (running) await stopServer(running)
+  }
+}, { timeout: 120_000 })
 
 test('CABLES_FIXTURE_PORT overrides the fixture server port', async () => {
   let running = null
