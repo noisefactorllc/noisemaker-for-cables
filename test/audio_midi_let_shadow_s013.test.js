@@ -238,3 +238,296 @@ test('a random call outside _seed still compiles, shadowed or not', async () => 
   assert.ok(Number.isInteger(octaves) && octaves >= 1 && octaves <= 5)
   assert.equal(graph.passes[0].uniforms.scaleX.type, 'Audio')
 })
+
+// --- boundary: _seed limits, with and without a shadowing let --------------
+
+// The accepted range ends at 4294967295 inclusive; one past it, or any value
+// that lands outside after arithmetic, is S012 rather than a silent wrap.
+for (const { body, code } of [
+  { body: '4294967295', code: null },
+  { body: '4294967295 + 1', code: 'S012' },
+  { body: '4294967295 * 2', code: 'S012' },
+  { body: '0 - 1', code: 'S012' },
+  { body: '9 / 2', code: 'S012' },
+  { body: '4294967296 - 1', code: null },
+]) {
+  test(`_seed: ${body} is ${code ?? 'accepted'}, shadowed or not`, async () => {
+    const shadow = 'let audio = 0.5\nlet midi = 0.5\n'
+    if (code) {
+      const errors = await diagnosticsOf(compile(`noise(_seed: ${body}).write(o0)`))
+      assert.deepEqual(errors.map((d) => d.code), [code])
+      await refuses(`${shadow}noise(_seed: ${body}).write(o0)`, code, /_seed must be a whole number/)
+      return
+    }
+    const plain = await compile(`noise(_seed: ${body}).write(o0)`)
+    const shadowed = await compile(
+      `${shadow}noise(_seed: ${body}, scaleX: audio(band: audioBand.low)).write(o0)`,
+    )
+    assert.equal(plain.passes[0].uniforms.seed, shadowed.passes[0].uniforms.seed)
+    assert.equal(shadowed.passes[0].uniforms.scaleX.type, 'Audio')
+  })
+}
+
+// The upper bound really is the literal's own seed, not an off-by-one wrap:
+// 4294967296 - 1 must stamp exactly what the bare literal 4294967295 stamps.
+test('_seed: 4294967296 - 1 stamps the 4294967295 seed', async () => {
+  const top = (await compile('noise(_seed: 4294967295).write(o0)')).passes[0].uniforms.seed
+  const computed = (await compile('noise(_seed: 4294967296 - 1).write(o0)')).passes[0].uniforms.seed
+  assert.equal(computed, top)
+  const below = (await compile('noise(_seed: 4294967294).write(o0)')).passes[0].uniforms.seed
+  assert.notEqual(top, below)
+})
+
+// `_skip` shares the random-call refusal with `_seed`, and a literal `_skip`
+// stays legal beside both shadowing lets.
+test('_skip follows the same random-call rule, shadowed or not', async () => {
+  const shadow = 'let audio = 0.5\nlet midi = 0.5\n'
+  await refuses('noise(_skip: randInt(1, 5)).write(o0)', 'S013', /_skip/)
+  await refuses(`${shadow}noise(_skip: pick(1, 2)).write(o0)`, 'S013', /_skip/)
+  const graph = await compile(`${shadow}noise(_skip: 0, scaleX: audio(band: audioBand.low)).write(o0)`)
+  assert.deepEqual(passKeys(graph), ['synth.noise', null])
+  assert.equal(graph.passes[0].uniforms.scaleX.type, 'Audio')
+})
+
+// --- binding-shape edge cases ---------------------------------------------
+
+// Re-declaring the shadowed name keeps the last binding, exactly like any
+// other name, and leaves the builtin call resolving.
+for (const builtin of ['audio', 'midi']) {
+  test(`a repeated let ${builtin} keeps the last value and never shadows the call`, async () => {
+    const args = builtin === 'audio' ? 'band: audioBand.low' : 'channel: 1'
+    const graph = await compile(
+      `let ${builtin} = 0.1\nlet ${builtin} = 0.9\n`
+      + `noise(scaleX: ${builtin}(${args})).write(o0)\n`
+      + `solid(color: #203040, alpha: ${builtin}).write(o1)`,
+    )
+    assert.deepEqual(passKeys(graph), ['synth.noise', null, 'synth.solid', null])
+    assert.equal(graph.passes[0].uniforms.scaleX.type, builtin === 'audio' ? 'Audio' : 'Midi')
+    assert.equal(view(graph).alpha, 0.9)
+  })
+}
+
+// A shadowing binding declared after the call it shares a name with still
+// resolves the call to the builtin.
+test('a let audio declared after the call does not change it', async () => {
+  const shadowed = await compile(
+    'noise(scaleX: audio(band: audioBand.low)).write(o0)\nlet audio = 0.5\nsolid(color: #203040, alpha: audio).write(o1)',
+  )
+  const control = await compile('noise(scaleX: audio(band: audioBand.low)).write(o0)')
+  assert.deepEqual(view(shadowed).scaleX, view(control).scaleX)
+  assert.equal(view(shadowed).alpha, 0.5)
+})
+
+// Shadowing a member path's root (`audioBand`) must not retarget the band.
+test('let audioBand does not change audio(band:) resolution', async () => {
+  const shadowed = await compile('let audioBand = 0.25\nnoise(scaleX: audio(band: audioBand.low)).write(o0)')
+  const control = await compile('noise(scaleX: audio(band: audioBand.low)).write(o0)')
+  assert.deepEqual(view(shadowed), view(control))
+  assert.equal(shadowed.passes[0].uniforms.scaleX.band, control.passes[0].uniforms.scaleX.band)
+})
+
+// Both shadowed names in one argument list, each read as a value and each
+// builtin still resolving.
+test('both lets are readable inside the opposite builtin call', async () => {
+  const shadowed = await compile(
+    'let audio = 0.25\nlet midi = 0.5\n'
+    + 'noise(scaleX: audio(band: audioBand.low, min: midi), scaleY: midi(channel: 1, min: audio)).write(o0)',
+  )
+  const control = await compile(
+    'noise(scaleX: audio(band: audioBand.low, min: 0.5), scaleY: midi(channel: 1, min: 0.25)).write(o0)',
+  )
+  assert.deepEqual(view(shadowed), view(control))
+  assert.equal(shadowed.passes[0].uniforms.scaleX.min, 0.5)
+  assert.equal(shadowed.passes[0].uniforms.scaleY.min, 0.25)
+})
+
+// A `part` body is another scope: a shadowing let inside it, or beside the
+// `use()`, must not break the builtin call there either.
+for (const { name, prelude } of [
+  { name: 'inside the part body', prelude: '' },
+  { name: 'beside the part', prelude: 'let audio = 0.5\n' },
+]) {
+  test(`let audio ${name} leaves audio() intact`, async () => {
+    const inner = name === 'inside the part body' ? 'let audio = 0.5\n' : ''
+    const graph = await compile(
+      `${prelude}part p { ${inner}noise(scaleX: audio(band: audioBand.low)) }\nuse(p).write(o0)`,
+    )
+    assert.deepEqual(passKeys(graph), ['synth.noise', null])
+    assert.equal(graph.passes[0].uniforms.scaleX.type, 'Audio')
+    assert.equal(graph.passes[0].uniforms.scaleX.band, 0)
+  })
+}
+
+// --- line-ending equivariance ---------------------------------------------
+
+// The shadowing analysis is line-break agnostic: the same program with CRLF
+// or lone CR endings must resolve to the same meaning as the LF source.
+for (const { name, eol } of [{ name: 'CRLF', eol: '\r\n' }, { name: 'CR', eol: '\r' }]) {
+  test(`shadowed program compiles the same with ${name} line endings`, async () => {
+    const body = 'let audio = 0.5\nlet midi = 0.5\n'
+      + 'noise(_seed: 9, scaleX: audio(band: audioBand.low), scaleY: midi(channel: 1)).write(o0)'
+    const lf = await compile(body)
+    const converted = await compileProgram(
+      `search synth, filter\nseed 7\n${body}\nrender(o0)`.replaceAll('\n', eol),
+    )
+    assert.deepEqual(view(converted), view(lf))
+    assert.deepEqual(passKeys(converted), passKeys(lf))
+  })
+
+  test(`a boundary _seed refusal keeps S012 with ${name} line endings`, async () => {
+    const source = 'search synth, filter\nseed 7\nlet audio = 0.5\n'
+      + 'noise(_seed: 4294967295 + 1, scaleX: audio(band: audioBand.low)).write(o0)\nrender(o0)'
+    const errors = await diagnosticsOf(compileProgram(source.replaceAll('\n', eol)))
+    assert.deepEqual(errors.map((d) => d.code), ['S012'])
+  })
+
+  test(`the accepted top _seed stamps the same with ${name} line endings`, async () => {
+    const body = 'let audio = 0.5\n'
+      + 'noise(_seed: 4294967295 + 0, scaleX: audio(band: audioBand.low)).write(o0)'
+    const lf = await compile(body)
+    const converted = await compileProgram(
+      `search synth, filter\nseed 7\n${body}\nrender(o0)`.replaceAll('\n', eol),
+    )
+    assert.equal(converted.passes[0].uniforms.seed, lf.passes[0].uniforms.seed)
+    assert.equal(converted.passes[0].uniforms.scaleX.type, 'Audio')
+  })
+}
+
+// --- boundary: thresholds exactly at the accepted seed range ----------------
+
+// An expression that lands on the top of the range is accepted and stamps the
+// same seed as the bare literal, so neither end is off by one.
+for (const { expr, literal } of [
+  { expr: '4294967295 + 0', literal: '4294967295' },
+  { expr: '4294967295 - 0', literal: '4294967295' },
+  { expr: '1 * 4294967295 + 0', literal: '4294967295' },
+  { expr: '2147483647 * 2 + 1', literal: '4294967295' },
+  { expr: '4294967296 - 2', literal: '4294967294' },
+]) {
+  test(`_seed: ${expr} stamps the ${literal} seed, shadowed or not`, async () => {
+    const shadow = 'let audio = 0.5\nlet midi = 0.5\n'
+    const literalSeed = (await compile(`noise(_seed: ${literal}).write(o0)`)).passes[0].uniforms.seed
+    const computed = await compile(`noise(_seed: ${expr}).write(o0)`)
+    const shadowed = await compile(
+      `${shadow}noise(_seed: ${expr}, scaleX: audio(band: audioBand.low)).write(o0)`,
+    )
+    assert.equal(computed.passes[0].uniforms.seed, literalSeed)
+    assert.equal(shadowed.passes[0].uniforms.seed, literalSeed)
+    assert.equal(shadowed.passes[0].uniforms.scaleX.type, 'Audio')
+  })
+}
+
+// A result of exactly 2**32 is one past the range and is refused rather than
+// wrapped back to 0.
+test('_seed: 2147483648 * 2 is S012, shadowed or not', async () => {
+  await refuses('noise(_seed: 2147483648 * 2).write(o0)', 'S012', /must be a whole number/)
+  await refuses(
+    'let audio = 0.5\nnoise(_seed: 2147483648 * 2).write(o0)',
+    'S012',
+    /must be a whole number/,
+  )
+})
+
+// A non-literal _seed is refused as a non-literal whether it is a bare name or
+// a descriptor, and a binding of that same name does not change the refusal.
+for (const { label, value } of [
+  { label: 'the bare name audio', value: 'audio' },
+  { label: 'the audio() descriptor', value: 'audio(band: audioBand.low)' },
+]) {
+  test(`_seed: ${label} is S012, shadowed or not`, async () => {
+    await refuses(`noise(_seed: ${value}).write(o0)`, 'S012', /must be a whole number/)
+    await refuses(`let audio = 9\nnoise(_seed: ${value}).write(o0)`, 'S012', /must be a whole number/)
+  })
+}
+
+// --- argument bounds: flagged descriptors stay flagged ----------------------
+
+// An out-of-range argument is still accepted as a flagged descriptor, and the
+// shadowing let changes nothing about the flagging or the resolved fields.
+for (const { label, body, shadow } of [
+  { label: 'audio(band: 5)', body: 'noise(scaleX: audio(band: 5)).write(o0)', shadow: 'let audio = 0.5\n' },
+  { label: 'audio(band: -1)', body: 'noise(scaleX: audio(band: -1)).write(o0)', shadow: 'let audioBand = 0.25\n' },
+  { label: 'midi(channel: 0)', body: 'noise(scaleX: midi(channel: 0)).write(o0)', shadow: 'let midi = 0.5\n' },
+  { label: 'midi(channel: 17)', body: 'noise(scaleX: midi(channel: 17)).write(o0)', shadow: 'let midi = 0.5\n' },
+]) {
+  test(`${label} stays a flagged descriptor, shadowed or not`, async () => {
+    const plain = await compile(body)
+    const shadowed = await compile(shadow + body)
+    assert.equal(plain.passes[0].uniforms.scaleX._invalid, true)
+    assert.deepEqual(view(shadowed), view(plain))
+  })
+}
+
+// The inclusive maxima are valid, so the accepted edges and the flagged ones
+// above are genuinely different cases.
+test('audio(band: 4) and midi(channel: 16) are the accepted maxima', async () => {
+  const band = (await compile('noise(scaleX: audio(band: 4)).write(o0)')).passes[0].uniforms.scaleX
+  const channel = (await compile('noise(scaleX: midi(channel: 16)).write(o0)')).passes[0].uniforms.scaleX
+  assert.equal(band.band, 4)
+  assert.ok(!band._invalid)
+  assert.equal(channel.channel, 16)
+  assert.ok(!channel._invalid)
+  const shadowed = await compile(
+    'let audio = 0.5\nlet midi = 0.5\n'
+    + 'noise(scaleX: audio(band: 4), scaleY: midi(channel: 16)).write(o0)',
+  )
+  assert.deepEqual(strip(shadowed.passes[0].uniforms.scaleX), strip(band))
+  assert.deepEqual(strip(shadowed.passes[0].uniforms.scaleY), strip(channel))
+})
+
+// --- malformed source: same thrown error, never a crash --------------------
+
+// A parse error thrown from a malformed program keeps its class and message
+// once the source location is normalized away, binding or not.
+const parseFailure = async (body) => {
+  try {
+    await compile(body)
+  } catch (error) {
+    return {
+      name: error.constructor.name,
+      message: String(error.message).replace(/ at line \d+ col \d+$/, ''),
+    }
+  }
+  assert.fail('expected the program to be refused')
+}
+
+for (const builtin of ['audio', 'midi']) {
+  test(`an unterminated call fails the same way beside let ${builtin}`, async () => {
+    const plain = await parseFailure('noise(scaleX: 1.write(o0)')
+    assert.equal(plain.name, 'SyntaxError')
+    assert.deepEqual(await parseFailure(`let ${builtin} = 0.5\nnoise(scaleX: 1.write(o0)`), plain)
+  })
+}
+
+// --- declaration spelling and read order -----------------------------------
+
+// The shadow is recognized however the declaration is spelled, and the builtin
+// call beside it still resolves.
+for (const { label, decl } of [
+  { label: 'tab-separated', decl: 'let\taudio\t=\t0.5' },
+  { label: 'trailed by a comment', decl: 'let audio = 0.5 // note' },
+  { label: 'closed by a semicolon', decl: 'let audio = 0.5;' },
+]) {
+  test(`a ${label} let audio still leaves audio() intact`, async () => {
+    const graph = await compile(
+      `${decl}\nnoise(scaleX: audio(band: audioBand.low)).write(o0)\n`
+      + 'solid(color: #203040, alpha: audio).write(o1)',
+    )
+    assert.deepEqual(passKeys(graph), ['synth.noise', null, 'synth.solid', null])
+    assert.equal(graph.passes[0].uniforms.scaleX.type, 'Audio')
+    assert.equal(view(graph).alpha, 0.5)
+  })
+}
+
+// Each read takes the binding in force at that point: 0.1 before the
+// redeclaration, 0.9 after it.
+test('reads around a redeclared let audio see the binding in force', async () => {
+  const graph = await compile(
+    'let audio = 0.1\nsolid(color: #203040, alpha: audio).write(o0)\n'
+    + 'let audio = 0.9\nsolid(color: #203040, alpha: audio).write(o1)',
+  )
+  const alphas = graph.passes
+    .filter((pass) => pass.effectKey === 'synth.solid')
+    .map((pass) => pass.uniforms.alpha)
+  assert.deepEqual(alphas, [0.1, 0.9])
+})
