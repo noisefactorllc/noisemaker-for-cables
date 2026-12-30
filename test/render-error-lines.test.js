@@ -67,6 +67,59 @@ test('only the driver message type decides, not the payload text', () => {
   )
 })
 
+test('untagged out-of-memory errors fail, compile logs and empty lines do not', () => {
+  // Chromium emits this one WebGL error kind without the `.WebGL-` prefix.
+  assert.equal(isRenderErrorLine('GL_OUT_OF_MEMORY: In RenderbufferStorageMultisample'), true)
+  assert.equal(isRenderErrorLine('[.WebGL-0x1]GL_OUT_OF_MEMORY: glTexImage2D: out of memory'), true)
+  // A GLSL compile log is a shader diagnostic, not one of the classified errors.
+  assert.equal(isRenderErrorLine('ERROR: 0:12: syntax error'), false)
+  // Falsy items are filtered without throwing, so a save with no output is safe.
+  assert.deepEqual(renderErrorLines(['', '', 'GL_OUT_OF_MEMORY: x']), ['GL_OUT_OF_MEMORY: x'])
+})
+
+test('the driver message type field alone decides, whatever the payload holds', () => {
+  // A payload that names the notice type does not make an error-severity message a notice.
+  const spoofedPayload =
+    'GL Driver Message (OpenGL, Error, 0, High): (something, Performance, x) GL_INVALID_OPERATION'
+  assert.equal(isDriverPerformanceNotice(spoofedPayload), false)
+  assert.equal(isRenderErrorLine(spoofedPayload), true)
+  // The type field is matched whole (so `PerformanceX` is not it) and case-insensitively.
+  assert.equal(isDriverPerformanceNotice('GL Driver Message (OpenGL,PERFORMANCE,0,High): x'), true)
+  assert.equal(
+    isDriverPerformanceNotice('GL Driver Message (OpenGL, Performance, 0, High): (nested) GPU stall'),
+    true,
+  )
+  // No header, or a header without a type field, is never a notice.
+  assert.equal(isDriverPerformanceNotice('GPU stall due to ReadPixels'), false)
+  assert.equal(isDriverPerformanceNotice('GL Driver Message (Performance)'), false)
+})
+
+test('an error line that only quotes a notice header later is still a render error', () => {
+  // Only a header that opens the line (after an optional context tag) marks the
+  // whole line as advice. A real error whose payload echoes a notice header must
+  // not be suppressed, or the smoke silently loses a failure.
+  const quotedUntagged =
+    'GL Driver Message (OpenGL, Error, 0, High): saw GL Driver Message (OpenGL, Performance, 0, High) GL_INVALID_OPERATION'
+  const quotedTagged =
+    '[.WebGL-0x1]GL_INVALID_OPERATION: glDrawArrays: earlier GL Driver Message (OpenGL, Performance, 0, High): stall'
+  const trailingNotice =
+    '[.WebGL-0x1]GL_OUT_OF_MEMORY: glTexImage2D: GL Driver Message (OpenGL, Performance, 0, High)'
+
+  assert.equal(isDriverPerformanceNotice(quotedUntagged), false)
+  assert.equal(isDriverPerformanceNotice(quotedTagged), false)
+  assert.equal(isDriverPerformanceNotice(trailingNotice), false)
+  assert.deepEqual(renderErrorLines([quotedUntagged, quotedTagged, trailingNotice]), [
+    quotedUntagged,
+    quotedTagged,
+    trailingNotice,
+  ])
+  // The same header at line start, with or without an optional leading tag, is advice.
+  assert.equal(isDriverPerformanceNotice('  GL Driver Message (OpenGL, Performance, 0, High): x'), true)
+  assert.equal(isRenderErrorLine('[.WebGL-0x1] GL Driver Message (OpenGL, Performance, 0, High): x'), false)
+  // A tag-like prefix before an error header does not hide the error.
+  assert.equal(isRenderErrorLine('[.WebGL-0x1] GL Driver Message (OpenGL, Error, 0, High): x'), true)
+})
+
 test('a mixed batch keeps order and returns the original strings', () => {
   const failures = [
     'Uncaught (in promise) Error: shader compile failed',

@@ -105,6 +105,61 @@ test('a rejected bootstrap with no awaiting caller reports no unhandled rejectio
   }
 })
 
+test('concurrent callers share one rejected attempt, and the next call retries again', async () => {
+  const reason = new Error('first registration failed')
+  let bootstrapCalls = 0
+  const ensureRegistered = createLazyReadiness(() => {
+    bootstrapCalls += 1
+    if (bootstrapCalls === 1) return Promise.reject(reason)
+    return bootstrapCalls
+  })
+
+  const first = ensureRegistered()
+  const second = ensureRegistered()
+  assert.equal(second, first, 'a pending attempt is shared, not restarted')
+  await assert.rejects(first, (error) => error === reason)
+  await assert.rejects(second, (error) => error === reason)
+  assert.equal(bootstrapCalls, 1, 'the shared attempt ran once for both callers')
+
+  assert.equal(await ensureRegistered(), 2)
+  assert.equal(await ensureRegistered(), 2, 'a success stays cached')
+  assert.equal(bootstrapCalls, 2)
+})
+
+test('a non-promise bootstrap result is awaited and cached unchanged', async () => {
+  const result = { registered: true }
+  let bootstrapCalls = 0
+  const ensureRegistered = createLazyReadiness(() => {
+    bootstrapCalls += 1
+    return result
+  })
+
+  const readiness = ensureRegistered()
+  assert.ok(readiness instanceof Promise)
+  assert.equal(await readiness, result)
+  assert.equal(await ensureRegistered(), result)
+  assert.equal(ensureRegistered(), readiness)
+  assert.equal(bootstrapCalls, 1)
+})
+
+test('a bootstrap that re-enters ensureReady joins its own pending attempt', async () => {
+  let bootstrapCalls = 0
+  let reentrant
+  let ensureRegistered
+  ensureRegistered = createLazyReadiness(async () => {
+    bootstrapCalls += 1
+    reentrant = ensureRegistered()
+    return 'registered'
+  })
+
+  const outer = ensureRegistered()
+  assert.equal(bootstrapCalls, 0, 'the bootstrap runs off the microtask queue, not synchronously')
+  assert.equal(await outer, 'registered')
+  assert.equal(bootstrapCalls, 1, 're-entering must not start a second bootstrap')
+  assert.equal(reentrant, outer, 'a re-entrant call joins the attempt already in flight')
+  assert.equal(ensureRegistered(), outer)
+})
+
 test('failed lazy bootstrap is handled immediately and a later call retries', async () => {
   let bootstrapCalls = 0
   const ensureRegistered = createLazyReadiness(async () => {
