@@ -38,7 +38,10 @@ const MANIFEST_PATH = new URL('vendor-cache/effects/manifest.json', projectRoot)
 const BASE_URL = `http://127.0.0.1:${Number(process.env.CABLES_FIXTURE_PORT) || 4173}/test/browser/fixture.html`
 const BATCH_OVERHEAD_WAIT_MS = 100
 
-const requestedIds = process.argv.slice(2)
+// Requested ids are deduplicated up front: the same case id given twice is one
+// case, so `expected`, the all-unknown usage check, and the rendered
+// `targetIds` (already deduplicated) all describe the same requested set.
+const requestedIds = [...new Set(process.argv.slice(2))]
 
 // Self-provisioning keeps the entrypoint runnable in a bare checkout of the
 // published head: without it, a fresh clone with no node_modules or no
