@@ -43,6 +43,21 @@ test('feedback and persistent surfaces keep final bindings across skipped writes
     core,
     /\n\s+keepsFinalBindings\(name\) \{\n\s+return isStateSurfaceName\(name\) \|\| this\._feedbackSurfaces\?\.has\(name\) === true \|\| this\.graph\?\.textures\?\.get\?\.\(`global_\$\{name\}`\)\?\.persistent === true/,
   )
+  // The other half of the statement: frame-local scratch still swaps. The swap
+  // lives only in swapBuffers()'s else branch, so widening keepsFinalBindings()
+  // to every name would leave this branch unreachable...
+  assert.match(
+    core,
+    /if \(this\.keepsFinalBindings\(name\)\) \{\n[\s\S]{0,500}?\} else \{\n\s+const temp = surface\.read;\n\s+surface\.read = surface\.write;\n\s+surface\.write = temp;/,
+    'swapBuffers no longer swaps the frame-local surfaces that do not keep their bindings',
+  )
+  // ...and swapPhaseSurfaces() is the only other swap site; it must skip the
+  // same names instead of swapping them back.
+  assert.match(
+    core,
+    /if \(this\.keepsFinalBindings\(name\)\) continue;/,
+    'swapPhaseSurfaces no longer skips the surfaces that keep their bindings',
+  )
 })
 
 test('a mipmapped persistent source resamples on WebGPU resize even at matching dimensions', () => {
