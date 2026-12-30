@@ -102,6 +102,16 @@ test('sha256 returns canonical lowercase hexadecimal', async () => {
   assert.match(actual, /^[0-9a-f]{64}$/)
 })
 
+test('sha256 hashes exactly the view it is given', async () => {
+  const expected = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+  const padded = Buffer.from('xabcx')
+
+  // A view keeps its offset and length; hashing the whole backing store would
+  // digest "xabcx" instead of "abc".
+  assert.equal(await sha256(padded.subarray(1, 4)), expected)
+  assert.equal(await sha256(new DataView(padded.buffer, padded.byteOffset + 1, 3)), expected)
+})
+
 test('effect artifact paths cannot escape the cache root', () => {
   assert.equal(artifactPathForEffect('synth/zeta'), 'effects/synth/zeta.js')
 
@@ -121,6 +131,13 @@ test('effect artifact paths cannot escape the cache root', () => {
 test('manifest duplicate detection runs before ordinary JSON parsing', () => {
   assert.throws(
     () => validateManifest('{"synth/zeta":{},"synth/zeta":{}, invalid'),
+    /duplicate manifest ID.*synth\/zeta/i,
+  )
+})
+
+test('manifest duplicate detection sees through JSON escapes', () => {
+  assert.throws(
+    () => validateManifest('{"synth/zeta":{},"synth\\u002fzeta":{}}'),
     /duplicate manifest ID.*synth\/zeta/i,
   )
 })
