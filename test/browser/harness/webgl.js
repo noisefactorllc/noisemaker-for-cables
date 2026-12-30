@@ -458,7 +458,9 @@ export function compareReadbacks(id, reference, adapter, channelCeiling = 0) {
       channelErrors.push(error)
       errorSum += error
       maxChannelError = Math.max(maxChannelError, error)
-      if (error > 0) {
+      // Compare against zero rather than testing `> 0`: a NaN channel yields a NaN
+      // error, which must count as a mismatch instead of silently passing parity.
+      if (error !== 0) {
         mismatchedChannels += 1
         pixelDiffers = true
       }
