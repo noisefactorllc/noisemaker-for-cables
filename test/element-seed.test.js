@@ -73,3 +73,164 @@ for (const bad of ['-1', '1.5']) {
     )
   })
 }
+
+// --- integer spellings: the stamp is a value, not a token ------------------
+
+for (const spelling of ['9.0', '09']) {
+  test(`_seed: ${spelling} is a whole number and stamps the same seed as 9`, async () => {
+    assert.deepEqual(noiseSeeds(await compile(`noise(_seed: ${spelling}).write(o0)`)), [92])
+  })
+}
+
+// --- malformed stamps: non-numeric literals are refused, not coerced ------
+
+for (const bad of ['"9"', 'true']) {
+  test(`_seed: ${bad} is refused as S012, not coerced to a number`, async () => {
+    await assert.rejects(
+      () => compile(`noise(_seed: ${bad}).write(o0)`),
+      (error) => {
+        assert.equal(error.code, 'ERR_COMPILATION_FAILED')
+        const errors = error.diagnostics.filter((d) => d.severity === 'error')
+        assert.deepEqual(errors.map((d) => d.code), ['S012'])
+        assert.match(errors[0].message, /_seed must be a whole number/)
+        assert.equal(errors[0].location.line, 3)
+        return true
+      },
+    )
+  })
+}
+
+test('two refused stamps in one chain are both reported, each at its own value', async () => {
+  await assert.rejects(
+    () => compile('noise(_seed: 1.5).noise(_seed: -2).write(o0)'),
+    (error) => {
+      const errors = error.diagnostics.filter((d) => d.severity === 'error')
+      assert.deepEqual(errors.map((d) => d.code), ['S012', 'S012'])
+      assert.deepEqual(errors.map((d) => d.location.line), [3, 3])
+      assert.deepEqual(errors.map((d) => d.location.column), [14, 33])
+      return true
+    },
+  )
+})
+
+// --- state edges: a refused stamp, a skipped element, a second surface ----
+
+test('a refused stamp leaves the following compiles clean', async () => {
+  await assert.rejects(() => compile('noise(_seed: 1.5).write(o0)'))
+  assert.deepEqual(noiseSeeds(await compile('noise(_seed: 9).write(o0)')), [92])
+  assert.deepEqual(noiseSeeds(await compile('noise().noise().write(o0)')), [8, 22])
+})
+
+test('a stamp on a skipped element does not leak to the next element', async () => {
+  assert.deepEqual(noiseSeeds(await compile('noise(_seed: 9, _skip: true).noise().write(o0)')), [22])
+})
+
+test('a stamp applies to its own element only, not to a second surface', async () => {
+  assert.deepEqual(noiseSeeds(await compile('noise(_seed: 9).write(o0)\nnoise().write(o1)')), [92, 22])
+})
+
+// --- the ends of the accepted range, as an element stamp -------------------
+
+test('the top of the range is a legal stamp and one past it is refused', async () => {
+  const top = await compile('noise(_seed: 4294967295).write(o0)')
+  assert.deepEqual(noiseSeeds(top), [17])
+  assert.equal((await compile('noise(_seed: 4294967295.0).write(o0)')).passes[0].uniforms.seed, 17)
+
+  for (const bad of ['4294967296', '4294967295.4']) {
+    await assert.rejects(
+      () => compile(`noise(_seed: ${bad}).write(o0)`),
+      (error) => {
+        const errors = error.diagnostics.filter((d) => d.severity === 'error')
+        assert.deepEqual(errors.map((d) => d.code), ['S012'], bad)
+        assert.ok(errors[0].message.includes(bad), bad)
+        return true
+      },
+    )
+  }
+})
+
+test('a stamped zero is a stamp, not a missing one', async () => {
+  assert.deepEqual(noiseSeeds(await compile('noise(_seed: 0).write(o0)')), [86])
+  // -0 is the same integer as 0, so it must stamp the same seed rather than -0.
+  const negativeZero = (await compile('noise(_seed: -0).write(o0)')).passes[0].uniforms.seed
+  assert.equal(negativeZero, 86)
+  assert.equal(Object.is(negativeZero, -0), false)
+})
+
+// --- other non-literal shapes are refused, not coerced --------------------
+
+test('a parenthesised literal is still a literal, a call and an array are not', async () => {
+  assert.deepEqual(noiseSeeds(await compile('noise(_seed: (9)).write(o0)')), [92])
+
+  for (const bad of ['noise()', '[9]']) {
+    await assert.rejects(
+      () => compile(`noise(_seed: ${bad}).write(o0)`),
+      (error) => {
+        const errors = error.diagnostics.filter((d) => d.severity === 'error')
+        assert.deepEqual(errors.map((d) => d.code), ['S012'], bad)
+        assert.match(errors[0].message, /_seed must be a whole number/)
+        assert.equal(errors[0].location.line, 3)
+        assert.equal(errors[0].location.column, 14)
+        return true
+      },
+    )
+  }
+})
+
+// --- skipped elements and blends: where the stamp check still runs --------
+
+test('_skip hides an element but does not excuse a malformed stamp', async () => {
+  await assert.rejects(
+    () => compile('noise(_seed: 1.5, _skip: true).write(o0)'),
+    (error) => {
+      const errors = error.diagnostics.filter((d) => d.severity === 'error')
+      assert.deepEqual(errors.map((d) => d.code), ['S012'])
+      assert.equal(errors[0].location.column, 14)
+      return true
+    },
+  )
+  // An explicit false is not a skip: the element stays and keeps its stamp.
+  assert.deepEqual(noiseSeeds(await compile('noise(_seed: 9, _skip: false).noise().write(o0)')), [92, 22])
+})
+
+test('a malformed stamp on an inline blend texture is reported at its own column', async () => {
+  await assert.rejects(
+    () => compile('noise().blendMode(blendTex: noise(_seed: 1.5)).write(o0)'),
+    (error) => {
+      const errors = error.diagnostics.filter((d) => d.severity === 'error')
+      assert.deepEqual(errors.map((d) => d.code), ['S012'])
+      assert.equal(errors[0].location.line, 3)
+      assert.equal(errors[0].location.column, 42)
+      return true
+    },
+  )
+})
+
+test('a stamp on the blend call covers the blend and its inline texture', async () => {
+  const graph = await compile('noise().blendMode(blendTex: noise(), _seed: 9).write(o0)')
+  const [base, texture] = graph.passes.filter((pass) => pass.effectKey === 'synth.noise')
+  const blend = graph.passes.find((pass) => pass.effectKey === 'mixer.blendMode')
+  assert.equal(base.uniforms.seed, 8)
+  assert.equal(texture.uniforms.seed, 40)
+  assert.equal(blend.uniforms.seed, 40)
+  assert.equal(blend.inputs.tex, texture.outputs.fragColor)
+  assert.equal(blend.inputs.inputTex, base.outputs.fragColor)
+})
+
+// --- a repeated keyword: the last written stamp is the one that counts ----
+
+test('a repeated _seed keyword is resolved by the last value written', async () => {
+  assert.deepEqual(noiseSeeds(await compile('noise(_seed: 9, _seed: 3).write(o0)')), [93])
+  assert.deepEqual(noiseSeeds(await compile('noise(_seed: 9, _seed: 9).write(o0)')), [92])
+
+  // The trailing value is the one checked, and it is reported where it stands.
+  await assert.rejects(
+    () => compile('noise(_seed: 9, _seed: 1.5).write(o0)'),
+    (error) => {
+      const errors = error.diagnostics.filter((d) => d.severity === 'error')
+      assert.deepEqual(errors.map((d) => d.code), ['S012'])
+      assert.equal(errors[0].location.column, 24)
+      return true
+    },
+  )
+})
