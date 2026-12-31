@@ -188,3 +188,112 @@ test('rebinding after graph texture recreation replaces every detected record ag
     ],
   )
 })
+
+test('an invalid dimension rejects before any record or uniform is written', () => {
+  const backend = createBackend()
+  const uniformCalls = []
+  const pipeline = { setUniform: (...args) => uniformCalls.push(args) }
+  const graph = { passes: [{ inputs: { image: 'imageTex_step_1' } }] }
+
+  for (const texture of [
+    { height: 10, tex: 'host', width: 0 },
+    { height: -2, tex: 'host', width: 8 },
+    { height: 10, tex: 'host', width: Number.NaN },
+    { height: 10, tex: 'host', width: Number.POSITIVE_INFINITY },
+  ]) {
+    assert.throws(
+      () => bindExternalTexture({ backend, graph, pipeline, texture }),
+      { name: 'RangeError' },
+    )
+  }
+
+  assert.deepEqual(backend.registrations, [], 'no partial registration survives a refusal')
+  assert.deepEqual(uniformCalls, [], 'imageSize is only written for a bound input')
+
+  const bounds = { getHeight: () => 10, getWidth: () => 8, tex: 'host' }
+  assert.throws(
+    () => bindExternalTexture({
+      backend,
+      graph,
+      pipeline,
+      texture: { ...bounds, getWidth: () => 0 },
+    }),
+    { name: 'RangeError' },
+  )
+  assert.deepEqual(backend.registrations, [])
+})
+
+test('a mediaSteps id also named by a pass input binds exactly once', () => {
+  const backend = createBackend()
+  const uniformCalls = []
+  const pipeline = { setUniform: (...args) => uniformCalls.push(args) }
+  const id = 'id_photo@synth.media_imageTex'
+  const graph = {
+    mediaSteps: [{ effect: 'synth/media', stepIndex: 0, textureId: id, uniform: 'imageTex' }],
+    passes: [{ inputs: { imageTex: id } }, { inputs: { again: id } }],
+  }
+
+  const result = bindExternalTexture({
+    backend,
+    graph,
+    pipeline,
+    texture: { height: 4, tex: 'host', width: 4 },
+  })
+
+  assert.deepEqual(result.ids, [id])
+  assert.deepEqual(backend.registrations.map(([registered]) => registered), [id])
+  assert.deepEqual(uniformCalls, [['imageSize', [4, 4]]])
+})
+
+test('duplicate mediaSteps textureIds collapse to a single registration', () => {
+  const backend = createBackend()
+  const uniformCalls = []
+  const pipeline = { setUniform: (...args) => uniformCalls.push(args) }
+  const id = 'id_shared@synth.media_imageTex'
+  const graph = {
+    mediaSteps: [
+      { effect: 'synth/media', stepIndex: 0, textureId: id, uniform: 'imageTex' },
+      { effect: 'synth/media', stepIndex: 1, textureId: id, uniform: 'maskTex' },
+    ],
+    passes: [],
+  }
+
+  const result = bindExternalTexture({
+    backend,
+    graph,
+    pipeline,
+    texture: { height: 3, tex: 'host', width: 5 },
+  })
+
+  // Two media steps sharing one texture must not register or report the id twice.
+  assert.deepEqual(result.ids, [id])
+  assert.deepEqual(backend.registrations.map(([registered]) => registered), [id])
+  assert.deepEqual(uniformCalls, [['imageSize', [5, 3]]])
+})
+
+test('an empty graph binds nothing and leaves the input size uniform untouched', () => {
+  const backend = createBackend()
+  const uniformCalls = []
+  const pipeline = { setUniform: (...args) => uniformCalls.push(args) }
+  const texture = { height: 4, tex: 'host', width: 4 }
+
+  const result = bindExternalTexture({
+    backend,
+    graph: { passes: [] },
+    pipeline,
+    texture,
+  })
+
+  // Compare against the caller's texture object, never against result.texture:
+  // `texture: result.texture` would assert a field equals itself and would pass
+  // even if the implementation returned a wrong or substituted texture.
+  assert.equal(result.texture, texture, 'the caller texture object is returned unchanged')
+  assert.deepEqual({ ...result, texture: undefined }, {
+    height: 4,
+    ids: [],
+    texture: undefined,
+    width: 4,
+  })
+  assert.deepEqual(backend.registrations, [])
+  assert.deepEqual(uniformCalls, [])
+})

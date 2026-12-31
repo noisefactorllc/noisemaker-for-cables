@@ -531,3 +531,233 @@ test('withGLState fails closed for unknown CGL cache shapes despite predicate or
   )
   assert.equal(callbackCalled, false)
 })
+
+test('a randomized host/guest interleave restores every observable slot for each seed', () => {
+  // A single hand-authored host/guest pair can hide an asymmetric restore path:
+  // a slot the guest happens to leave equal is never proven restored. Driving
+  // both host and guest from a seeded PRNG means every slot the pair writes via
+  // write() differs between the phases and is read back by observe(), so each
+  // observe() field is a real assertion. A slot that is written but not
+  // observed, or written with one constant on both sides, would let a deleted
+  // restore pass unseen; that covers all 31 restore call sites in
+  // src/runtime/gl-state.js (18 direct/binding calls plus the 13 pixel-store
+  // entries replayed by the loop at the end of restoreGLState).
+  // The generator must be an integer mixer (mulberry32 below): a naive
+  // `state * 1103515245 + 12345` LCG overflows the double mantissa, its low
+  // bits are all zero, and next(2) then never varies.
+  const PARAMETERS = [
+    'CURRENT_PROGRAM', 'DRAW_FRAMEBUFFER_BINDING', 'READ_FRAMEBUFFER_BINDING',
+    'RENDERBUFFER_BINDING', 'VERTEX_ARRAY_BINDING', 'ARRAY_BUFFER_BINDING',
+    'ELEMENT_ARRAY_BUFFER_BINDING', 'UNIFORM_BUFFER_BINDING',
+    'COPY_READ_BUFFER_BINDING', 'COPY_WRITE_BUFFER_BINDING',
+    'TRANSFORM_FEEDBACK_BINDING',
+    'PIXEL_PACK_BUFFER_BINDING', 'PIXEL_UNPACK_BUFFER_BINDING',
+    'VIEWPORT', 'SCISSOR_BOX', 'BLEND_EQUATION_RGB', 'BLEND_EQUATION_ALPHA',
+    'BLEND_SRC_RGB', 'BLEND_SRC_ALPHA', 'BLEND_DST_RGB', 'BLEND_DST_ALPHA',
+    'BLEND_COLOR', 'DEPTH_FUNC', 'DEPTH_RANGE', 'DEPTH_WRITEMASK',
+    'DEPTH_CLEAR_VALUE', 'CULL_FACE_MODE', 'FRONT_FACE',
+    'STENCIL_FUNC', 'STENCIL_REF', 'STENCIL_VALUE_MASK', 'STENCIL_FAIL',
+    'STENCIL_PASS_DEPTH_FAIL', 'STENCIL_PASS_DEPTH_PASS', 'STENCIL_WRITEMASK',
+    'STENCIL_BACK_FUNC', 'STENCIL_BACK_REF', 'STENCIL_BACK_VALUE_MASK',
+    'STENCIL_BACK_FAIL', 'STENCIL_BACK_PASS_DEPTH_FAIL',
+    'STENCIL_BACK_PASS_DEPTH_PASS', 'STENCIL_BACK_WRITEMASK',
+    'STENCIL_CLEAR_VALUE', 'COLOR_WRITEMASK', 'COLOR_CLEAR_VALUE',
+    'PACK_ALIGNMENT', 'PACK_ROW_LENGTH', 'PACK_SKIP_PIXELS', 'PACK_SKIP_ROWS',
+    'UNPACK_ALIGNMENT', 'UNPACK_ROW_LENGTH', 'UNPACK_IMAGE_HEIGHT',
+    'UNPACK_SKIP_PIXELS', 'UNPACK_SKIP_ROWS', 'UNPACK_SKIP_IMAGES',
+    'UNPACK_FLIP_Y_WEBGL', 'UNPACK_PREMULTIPLY_ALPHA_WEBGL',
+    'UNPACK_COLORSPACE_CONVERSION_WEBGL',
+    'POLYGON_OFFSET_FACTOR', 'POLYGON_OFFSET_UNITS',
+    'SAMPLE_COVERAGE_VALUE', 'SAMPLE_COVERAGE_INVERT', 'LINE_WIDTH',
+    'READ_BUFFER', 'ACTIVE_TEXTURE',
+  ]
+  const TARGETS = [
+    ['TEXTURE_2D', 'TEXTURE_BINDING_2D'],
+    ['TEXTURE_CUBE_MAP', 'TEXTURE_BINDING_CUBE_MAP'],
+    ['TEXTURE_3D', 'TEXTURE_BINDING_3D'],
+    ['TEXTURE_2D_ARRAY', 'TEXTURE_BINDING_2D_ARRAY'],
+  ]
+  const INDEXED = [
+    ['uniform', 'UNIFORM_BUFFER_BINDING', 'UNIFORM_BUFFER_START', 'UNIFORM_BUFFER_SIZE'],
+    ['transformFeedback', 'TRANSFORM_FEEDBACK_BUFFER_BINDING',
+      'TRANSFORM_FEEDBACK_BUFFER_START', 'TRANSFORM_FEEDBACK_BUFFER_SIZE'],
+  ]
+  // ENABLES already contains DITHER; de-duplicate so the enable loop and
+  // observe() both cover each capability exactly once.
+  const CAPABILITIES = [...new Set([...ENABLES, 'DITHER'])]
+  const SEEDS = [1, 7, 4242]
+
+  const observe = (gl) => {
+    const params = {}
+    for (const name of PARAMETERS) {
+      if (gl[name] !== undefined) params[name] = gl.getParameter(gl[name])
+    }
+    // One draw buffer is captured for the default framebuffer and every slot for
+    // a bound one, so both DRAW_BUFFERi slots are observed here.
+    for (let index = 0; index < 2; index += 1) {
+      params[`DRAW_BUFFER${index}`] = gl.getParameter(gl.DRAW_BUFFER0 + index)
+    }
+    const indexed = {}
+    for (const [label, binding, start, size] of INDEXED) {
+      for (let index = 0; index < 2; index += 1) {
+        indexed[`${label}${index}`] = [
+          gl.getIndexedParameter(gl[binding], index),
+          gl.getIndexedParameter(gl[start], index),
+          gl.getIndexedParameter(gl[size], index),
+        ]
+      }
+    }
+    const enables = {}
+    for (const name of CAPABILITIES) enables[name] = gl.isEnabled(gl[name])
+    const previous = gl.getParameter(gl.ACTIVE_TEXTURE)
+    const units = []
+    for (let unit = 0; unit < 4; unit += 1) {
+      gl.activeTexture(gl.TEXTURE0 + unit)
+      const bindings = TARGETS.map(([target, binding]) => (
+        gl[target] === undefined ? 'unsupported' : gl.getParameter(gl[binding])
+      ))
+      bindings.push(gl.getParameter(gl.SAMPLER_BINDING))
+      units.push(bindings)
+    }
+    gl.activeTexture(previous)
+    return { enables, indexed, params, units }
+  }
+
+  const write = (gl, prefix, next) => {
+    // Every slot this writes must differ between the host and guest phases and
+    // must be read back by observe(): a call given an identical constant in both
+    // phases leaves host == guest, so deleting its restore would still pass.
+    // Two-choice slots pick by phase (never `next`, which lets both phases
+    // agree); every numeric slot gets a disjoint per-phase range, and `next`
+    // only adds variety inside a range already disjoint from the other phase.
+    const phase = prefix === 'host' ? 1 : 2
+    // Host takes `a`, guest takes `b`, so the pair never coincides.
+    const either = (a, b) => (phase === 1 ? a : b)
+    // The `${prefix}-` handle already differs per phase, so a non-null author
+    // is distinct; `either` keeps the null/bound branch split fixed per phase.
+    gl.useProgram(`${prefix}-program`)
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, either(`${prefix}-dfbo`, null))
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, either(`${prefix}-rfbo`, null))
+    gl.bindRenderbuffer(gl.RENDERBUFFER, either(`${prefix}-rb`, null))
+    gl.bindVertexArray(either(`${prefix}-vao`, null))
+    gl.bindBuffer(gl.ARRAY_BUFFER, either(`${prefix}-array`, null))
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, either(`${prefix}-element`, null))
+    gl.bindBuffer(gl.UNIFORM_BUFFER, either(`${prefix}-uniform`, null))
+    gl.bindBuffer(gl.COPY_READ_BUFFER, either(`${prefix}-copy-read`, null))
+    gl.bindBuffer(gl.COPY_WRITE_BUFFER, either(`${prefix}-copy-write`, null))
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, either(`${prefix}-pack`, null))
+    gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, either(`${prefix}-unpack`, null))
+    gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, either(`${prefix}-tf`, null))
+    // Indexed bindings: one range and one base per target so both restore
+    // branches (bindBufferRange with size > 0 / bindBufferBase) are replayed.
+    gl.bindBufferRange(gl.UNIFORM_BUFFER, 0, `${prefix}-ubo-0`, 16 * phase, 64)
+    gl.bindBufferBase(gl.UNIFORM_BUFFER, 1, `${prefix}-ubo-1`)
+    gl.bindBufferRange(gl.TRANSFORM_FEEDBACK_BUFFER, 0, `${prefix}-tfb-0`, 32 * phase, 96)
+    gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 1, `${prefix}-tfb-1`)
+    for (const name of CAPABILITIES) {
+      if (next(2)) gl.enable(gl[name])
+      else gl.disable(gl[name])
+    }
+    // x/y origins live in disjoint per-phase bands so the tuple never matches
+    // even though width/height are drawn from the same range on both sides.
+    gl.viewport(either(0, 128) + next(64), either(0, 128) + next(64), 1 + next(64), 1 + next(64))
+    gl.scissor(either(0, 32) + next(13), either(0, 32) + next(11), 5, 6)
+    // With one draw buffer authored the trailing slot stays NONE; the other
+    // phase authors two, so both truncation branches get exercised.
+    if (phase === 1) gl.drawBuffers([gl.COLOR_ATTACHMENT0])
+    else gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1])
+    for (let unit = 0; unit < 4; unit += 1) {
+      gl.activeTexture(gl.TEXTURE0 + unit)
+      for (const [target] of TARGETS) {
+        if (gl[target] === undefined) continue
+        gl.bindTexture(gl[target], next(2) ? `${prefix}-${target}-${unit}` : null)
+      }
+      gl.bindSampler(unit, next(2) ? `${prefix}-sampler-${unit}` : null)
+    }
+    gl.activeTexture(gl.TEXTURE0 + either(0, 3))
+    gl.blendEquationSeparate(
+      either(gl.FUNC_SUBTRACT, gl.FUNC_ADD),
+      either(gl.FUNC_ADD, gl.FUNC_SUBTRACT),
+    )
+    gl.blendFuncSeparate(
+      either(gl.ONE, gl.SRC_ALPHA),
+      either(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA),
+      either(gl.SRC_ALPHA, gl.ONE),
+      either(gl.ONE_MINUS_SRC_ALPHA, gl.ZERO),
+    )
+    // Blend colour is a float vector; scale by phase so it is never identical.
+    gl.blendColor(0.5 * phase, 0.25, 0.125, 0.0625)
+    // Every enum below is a member of test/support/fake-webgl2.js; an omitted
+    // one would make the fake store `undefined` and getParameter would then
+    // return undefined, silently weakening the comparison.
+    gl.depthFunc(either(gl.GREATER, gl.LESS))
+    gl.depthRange(0.25 * phase, 0.75)
+    gl.depthMask(either(true, false))
+    gl.clearDepth(0.5 + phase / 8)
+    gl.cullFace(either(gl.FRONT, gl.BACK))
+    gl.frontFace(either(gl.CW, gl.CCW))
+    gl.stencilFuncSeparate(gl.FRONT, either(gl.NEVER, gl.GREATER), 3 + phase, 0x0f)
+    gl.stencilFuncSeparate(gl.BACK, either(gl.GREATER, gl.NEVER), 4 + phase, 0xf0)
+    gl.stencilOpSeparate(gl.FRONT, either(gl.REPLACE, gl.INCR),
+      either(gl.INCR, gl.DECR), either(gl.DECR, gl.REPLACE))
+    gl.stencilOpSeparate(gl.BACK, either(gl.DECR, gl.REPLACE),
+      either(gl.REPLACE, gl.INCR), either(gl.INCR, gl.DECR))
+    gl.stencilMaskSeparate(gl.FRONT, 0x30 | phase)
+    gl.stencilMaskSeparate(gl.BACK, 0xc0 | phase)
+    gl.colorMask(true, either(false, true), true, false)
+    gl.clearColor(0.25 * phase, 0.2, 0.1, 0.05)
+    gl.clearStencil(5 + phase)
+    // Every pixel-store slot restoreGLState() replays is authored here; a slot
+    // left out keeps its capture-time value through the guest phase, so
+    // deleting its restore would still pass.
+    gl.pixelStorei(gl.PACK_ALIGNMENT, either(1, 8))
+    gl.pixelStorei(gl.PACK_ROW_LENGTH, either(0, 16) + next(4))
+    gl.pixelStorei(gl.PACK_SKIP_PIXELS, either(0, 8) + next(3))
+    gl.pixelStorei(gl.PACK_SKIP_ROWS, either(0, 64) + next(3))
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1 + either(0, 4) + next(4))
+    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, either(0, 8) + next(3))
+    gl.pixelStorei(gl.UNPACK_IMAGE_HEIGHT, either(0, 32) + next(4))
+    gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, either(0, 128) + next(3))
+    gl.pixelStorei(gl.UNPACK_SKIP_ROWS, either(0, 4) + next(2))
+    gl.pixelStorei(gl.UNPACK_SKIP_IMAGES, either(0, 256) + next(3))
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, either(false, true))
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, either(false, true))
+    gl.pixelStorei(
+      gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,
+      either(gl.BROWSER_DEFAULT_WEBGL, 0x9243),
+    )
+    gl.polygonOffset(either(-1, 1) + next(2) / 4, either(-0.5, 0.5) + next(2) / 8)
+    gl.sampleCoverage(either(0.25, 0.75) + next(2) / 8, either(false, true))
+    gl.lineWidth(either(1, 8) + next(2))
+    gl.readBuffer(either(gl.COLOR_ATTACHMENT0, gl.BACK))
+  }
+
+  for (const seed of SEEDS) {
+    // mulberry32: all state stays inside 32-bit integer math (Math.imul and
+    // >>> 0), so the sequence is non-degenerate for every seed.
+    let state = seed >>> 0
+    const random = () => {
+      state = (state + 0x6d2b79f5) >>> 0
+      let value = Math.imul(state ^ (state >>> 15), state | 1)
+      value ^= value + Math.imul(value ^ (value >>> 7), value | 61)
+      return ((value ^ (value >>> 14)) >>> 0) / 4294967296
+    }
+    const next = (bound) => Math.floor(random() * bound)
+    const gl = createFakeWebGL2({ maxTextureUnits: 4 })
+    write(gl, 'host', next)
+    const expected = observe(gl)
+    // Anti-vacuity: the host pass must have produced non-default slots and a
+    // mix of booleans, otherwise the comparison below could pass by accident.
+    assert.notDeepEqual(expected.params, observe(createFakeWebGL2({ maxTextureUnits: 4 })))
+    assert.notDeepEqual(expected.indexed, observe(createFakeWebGL2({ maxTextureUnits: 4 })).indexed)
+    const enabledCount = Object.values(expected.enables).filter(Boolean).length
+    assert.ok(enabledCount > 0 && enabledCount < Object.keys(expected.enables).length,
+      `seed ${seed} exercises both enable and disable paths`)
+    const snapshot = captureGLState(gl, { maxTextureUnits: 4 })
+    write(gl, 'guest', next)
+    const guest = observe(gl)
+    assert.notDeepEqual(guest, expected, `seed ${seed} guest state differs before restore`)
+    restoreGLState(gl, snapshot)
+    assert.deepEqual(observe(gl), expected, `seed ${seed} restores the host state exactly`)
+  }
+})
