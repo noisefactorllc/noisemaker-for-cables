@@ -119,3 +119,29 @@ test('failed mid-batch registration retries with persistent choices and no repea
   assert.equal(registerBatch(core), retry)
   assert.equal(core.calls.effects.length, effectCallCount)
 })
+
+test('a boot failure rejects the batch and a retry registers the whole catalog once', async () => {
+  const core = createCore()
+  let failMerge = true
+  core.mergeIntoEnums = async (enums) => {
+    if (failMerge && enums === core.stdEnums) throw new Error('boot merge failed')
+    core.calls.enumMerges.push(enums)
+  }
+  const effects = [['synth/first', { func: 'first', globals: {}, passes: [] }]]
+  const registerBatch = createEffectBatchRegistrar(effects, dependencies)
+
+  const failed = registerBatch(core)
+  await assert.rejects(failed, /boot merge failed/)
+  assert.deepEqual(core.calls.effects, [])
+
+  failMerge = false
+  const retry = registerBatch(core)
+  assert.notEqual(retry, failed)
+  assert.equal(await retry, 1)
+  // The standard-enum merge is retried once, not repeated, and the effect is
+  // registered exactly once by the successful attempt.
+  assert.deepEqual(core.calls.enumMerges, [core.stdEnums])
+  assert.equal(core.calls.effects.length, 4)
+  assert.equal(await registerBatch(core), 1)
+  assert.equal(core.calls.effects.length, 4)
+})

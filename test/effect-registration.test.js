@@ -190,6 +190,134 @@ test('registerEffectInstance instantiates class exports and attaches static shad
   assert.deepEqual(core.calls.starters, [])
 })
 
+test('bootCore hands a concurrent caller the in-flight boot instead of reporting already-booted', async () => {
+  // Regression: bootCore reported `false` to a caller that arrived while the
+  // first boot was still awaiting mergeIntoEnums. A batch registration that
+  // hits the same core then registers effects against standard enums that have
+  // not been merged yet.
+  const core = createFakeCore()
+  let settled = false
+  core.mergeIntoEnums = (enums) => {
+    core.calls.enumMerges.push(enums)
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        settled = true
+        resolve()
+      }, 5)
+    })
+  }
+
+  const first = bootCore(core)
+  const concurrent = bootCore(core)
+  assert.equal(concurrent, first)
+  // The shared boot must not claim to be finished while the merge is pending.
+  assert.equal(settled, false)
+  assert.equal(await concurrent, true)
+  assert.equal(await first, true)
+
+  assert.deepEqual(core.calls.enumMerges, [core.stdEnums])
+  assert.deepEqual(core.calls.starters, [undefined])
+  assert.equal(await bootCore(core), false)
+})
+
+test('bootCore keeps starter ops off a boot that has not merged standard enums', async () => {
+  const core = createFakeCore()
+  let mergeResolve
+  core.mergeIntoEnums = (enums) => {
+    core.calls.enumMerges.push(enums)
+    return new Promise((resolve) => {
+      mergeResolve = resolve
+    })
+  }
+
+  const first = bootCore(core)
+  const concurrent = bootCore(core)
+  assert.equal(concurrent, first)
+
+  // Nothing may run before the merge settles, in either caller.
+  assert.deepEqual(core.calls.starters, [])
+  mergeResolve()
+  await Promise.all([first, concurrent])
+  assert.deepEqual(core.calls.enumMerges, [core.stdEnums])
+  assert.deepEqual(core.calls.starters, [undefined])
+})
+
+test('bootCore shares one rejection and a retry boots the core once', async () => {
+  const core = createFakeCore()
+  let failMerge = true
+  core.mergeIntoEnums = async (enums) => {
+    if (failMerge) throw new Error('enum merge failed')
+    core.calls.enumMerges.push(enums)
+  }
+
+  const first = bootCore(core)
+  const concurrent = bootCore(core)
+  assert.equal(concurrent, first)
+  await assert.rejects(first, /enum merge failed/)
+  await assert.rejects(concurrent, /enum merge failed/)
+  assert.deepEqual(core.calls.starters, [])
+
+  failMerge = false
+  assert.equal(await bootCore(core), true)
+  assert.deepEqual(core.calls.enumMerges, [core.stdEnums])
+  assert.deepEqual(core.calls.starters, [undefined])
+  assert.equal(await bootCore(core), false)
+})
+
+test('bootCore settles without yielding for bare and starter-only cores', async () => {
+  // Regression: a cleanup that referenced the boot promise from inside the
+  // async body threw a TDZ ReferenceError whenever the body settled in the same
+  // turn, and left the core permanently un-bootable.
+  const bare = {}
+  assert.equal(await bootCore(bare), true)
+  assert.equal(await bootCore(bare), false)
+
+  let starterRuns = 0
+  const starterOnly = { registerStarterOps () { starterRuns += 1 } }
+  assert.equal(await bootCore(starterOnly), true)
+  assert.equal(starterRuns, 1)
+  assert.equal(await bootCore(starterOnly), false)
+
+  // A synchronous mergeIntoEnums throw surfaces its own message and the retry
+  // still boots.
+  const throwing = createFakeCore()
+  throwing.mergeIntoEnums = () => {
+    throw new Error('sync enum merge failed')
+  }
+  await assert.rejects(bootCore(throwing), (error) => {
+    assert.ok(!(error instanceof ReferenceError), `expected the real error, saw ${error}`)
+    assert.match(error.message, /sync enum merge failed/)
+    return true
+  })
+  assert.deepEqual(throwing.calls.starters, [])
+
+  throwing.mergeIntoEnums = (enums) => {
+    throwing.calls.enumMerges.push(enums)
+  }
+  assert.equal(await bootCore(throwing), true)
+  assert.deepEqual(throwing.calls.enumMerges, [throwing.stdEnums])
+  assert.deepEqual(throwing.calls.starters, [undefined])
+  assert.equal(await bootCore(throwing), false)
+})
+
+test('finalizeEnums retries the same choices object after a failed merge', async () => {
+  const core = createFakeCore()
+  let failMerge = true
+  core.mergeIntoEnums = async (enums) => {
+    if (failMerge) throw new Error('finalize merge failed')
+    core.calls.enumMerges.push(enums)
+  }
+  const choices = { synth: { spark: { mode: { soft: { type: 'Number', value: 1 } } } } }
+
+  await assert.rejects(finalizeEnums(core, choices), /finalize merge failed/)
+  failMerge = false
+  assert.equal(await finalizeEnums(core, choices), true)
+  assert.deepEqual(core.calls.enumMerges, [choices])
+  // Only the successful merge counts; the retry is not merged twice.
+  assert.equal(await finalizeEnums(core, choices), false)
+  assert.deepEqual(core.calls.enumMerges, [choices])
+})
+
 test('finalizeEnums merges accumulated choices once per core and choice object', async () => {
   const core = createFakeCore()
   const choices = { synth: { spark: { mode: { soft: { type: 'Number', value: 1 } } } } }
@@ -199,4 +327,57 @@ test('finalizeEnums merges accumulated choices once per core and choice object',
   await finalizeEnums(core, {})
 
   assert.deepEqual(core.calls.enumMerges, [choices])
+})
+
+test('bootCore lets a hook that re-enters bootCore join the running boot instead of nesting it', async () => {
+  // Regression: the in-flight entry used to be published only after the async
+  // body started, so a hook that boots its own core synchronously restarted the
+  // boot from inside itself and re-ran the hooks until the stack overflowed.
+  const starterOnly = {}
+  let starterRuns = 0
+  let starterReentry
+  starterOnly.registerStarterOps = () => {
+    starterRuns += 1
+    starterReentry = bootCore(starterOnly)
+  }
+
+  const boot = bootCore(starterOnly)
+  assert.equal(await boot, true)
+  // One run only, and the re-entrant caller joined the boot already in effect.
+  assert.equal(starterRuns, 1)
+  assert.equal(starterReentry, boot)
+  assert.equal(await bootCore(starterOnly), false)
+
+  const merging = createFakeCore()
+  let mergeReentry
+  merging.mergeIntoEnums = (enums) => {
+    merging.calls.enumMerges.push(enums)
+    mergeReentry = bootCore(merging)
+  }
+
+  const mergeBoot = bootCore(merging)
+  assert.equal(await mergeBoot, true)
+  assert.equal(mergeReentry, mergeBoot)
+  assert.deepEqual(merging.calls.enumMerges, [merging.stdEnums])
+  assert.deepEqual(merging.calls.starters, [undefined])
+  assert.equal(await bootCore(merging), false)
+})
+
+test('bootCore keeps a throwing synchronous re-entrant hook retryable', async () => {
+  const core = createFakeCore()
+  let attempts = 0
+  core.mergeIntoEnums = (enums) => {
+    attempts += 1
+    core.calls.enumMerges.push(enums)
+    bootCore(core)
+    if (attempts === 1) throw new Error('re-entrant merge failed')
+  }
+
+  await assert.rejects(bootCore(core), /re-entrant merge failed/)
+  // The failed boot left no in-flight entry and nothing booted behind it.
+  assert.equal(await bootCore(core), true)
+  assert.equal(attempts, 2)
+  assert.deepEqual(core.calls.enumMerges, [core.stdEnums, core.stdEnums])
+  assert.deepEqual(core.calls.starters, [undefined])
+  assert.equal(await bootCore(core), false)
 })

@@ -1,6 +1,7 @@
 // The published core keeps its deprecated-effect diagnostics internal. Generic adapters retain a copy here,
 // while runtimes with validator-hook support receive equivalent effect compatibility below.
 const bootedCores = new WeakSet()
+const bootInFlightByCore = new WeakMap()
 const finalizedChoicesByCore = new WeakMap()
 const registeredEffectsByCore = new WeakMap()
 const validatorCompatibilityByCore = new WeakMap()
@@ -372,19 +373,50 @@ function addChoiceEnums(core, allChoices, namespace, func, parameter, choices) {
   }
 }
 
-export async function bootCore(core) {
+// Not `async`: an async wrapper adopts the shared boot but hands each caller a
+// distinct promise, so two concurrent callers could not observe one boot.
+export function bootCore(core) {
   requireCore(core)
-  if (bootedCores.has(core)) return false
+  if (bootedCores.has(core)) return Promise.resolve(false)
 
-  bootedCores.add(core)
-  try {
-    if (core.mergeIntoEnums && core.stdEnums) await core.mergeIntoEnums(core.stdEnums)
-    if (core.registerStarterOps) core.registerStarterOps()
-    return true
-  } catch (error) {
-    bootedCores.delete(core)
-    throw error
+  // A caller that asks while the first boot is still awaiting mergeIntoEnums
+  // must await that same boot. Reporting `false` ("already booted") would let
+  // it register effects against standard enums that are not merged yet.
+  const inFlight = bootInFlightByCore.get(core)
+  if (inFlight) return inFlight
+
+  // The promise handed to callers is created and published *before* the core's
+  // hooks run. A hook that re-enters bootCore for its own core synchronously
+  // (a starter-op registrar that boots the core it is being registered on) then
+  // joins this boot instead of starting a nested one, which would re-run the
+  // hooks forever. A boot that settles without ever yielding still publishes
+  // its promise first, so no caller can observe a poisoned entry.
+  let settle
+  const shared = new Promise((resolve, reject) => {
+    settle = { reject, resolve }
+  })
+  // Callers may await the shared boot much later; an ignored rejection must not
+  // surface as an unhandled rejection in the meantime.
+  shared.catch(() => {})
+  bootInFlightByCore.set(core, shared)
+
+  const finish = (settleBoot) => {
+    bootInFlightByCore.delete(core)
+    settleBoot()
   }
+
+  ;(async () => {
+    try {
+      if (core.mergeIntoEnums && core.stdEnums) await core.mergeIntoEnums(core.stdEnums)
+      if (core.registerStarterOps) core.registerStarterOps()
+      bootedCores.add(core)
+      finish(() => settle.resolve(true))
+    } catch (error) {
+      finish(() => settle.reject(error))
+    }
+  })()
+
+  return shared
 }
 
 export async function registerEffectInstance(
