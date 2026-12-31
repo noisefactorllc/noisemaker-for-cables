@@ -781,6 +781,165 @@ test('pending render, configure, context, and state continuations become inert a
   assert.equal(op.uiErrors.get('noisemaker'), null)
 })
 
+test('an unreadable controller state cannot escape install or a Render callback', async () => {
+  // A controller whose record is already gone throws from getState(). Reading
+  // it inside reportError() used to escape installProgramOp itself, leaving
+  // both context listeners attached and op.onDelete unassigned, and used to
+  // escape Render — synchronously and then again as an unhandled rejection
+  // from the promise chain — with the Error port left empty.
+  let unreadable = true
+  const controller = {
+    calls: [],
+    configure() { return Promise.resolve() },
+    dispose() { this.calls.push('dispose'); return Promise.resolve() },
+    getState() {
+      if (unreadable) throw new Error('controller state unavailable')
+      return { error: null, ready: false, texture: null }
+    },
+    render() { throw new Error('render threw') },
+    setInputTexture() { return Promise.resolve() },
+  }
+  const harness = installHarness({ controller })
+  const { canvas, op, scheduler } = harness
+  const unhandled = []
+  const onUnhandled = (error) => unhandled.push(error.message)
+  process.on('unhandledRejection', onUnhandled)
+
+  try {
+    // installProgramOp() completed: its deferred configuration and its delete
+    // hook exist even though every getState() read throws.
+    assert.equal(typeof op.onDelete, 'function')
+    assert.equal(canvas.listenerCount('webglcontextlost'), 1)
+    assert.equal(canvas.listenerCount('webglcontextrestored'), 1)
+
+    scheduler.flush()
+    await flushPromises()
+
+    assert.doesNotThrow(() => op.input('Render').fire())
+    await flushPromises()
+    await new Promise((resolveImmediate) => setImmediate(resolveImmediate))
+    assert.deepEqual(unhandled, [])
+
+    // The throwing render is still diagnosed, without an optimistic state patch
+    // (a later successful configure resolution may legitimately republish the
+    // empty record, so the diagnostic is read from the published event stream).
+    assert.ok(
+      op.events.some((event) => event.type === 'set' && event.name === 'Error' &&
+        event.value === 'render threw'),
+      'the throwing render must still reach the Error port',
+    )
+    assert.ok(
+      op.uiErrors.has('noisemaker'),
+      'the throwing render must still reach the UI error channel',
+    )
+    assert.equal(op.output('Texture').get(), null)
+    assert.equal(op.output('Ready').get(), false)
+
+    // Disposal still runs exactly once and still detaches both listeners.
+    op.onDelete()
+    await flushPromises()
+    assert.deepEqual(controller.calls.filter((call) => call === 'dispose'), ['dispose'])
+    assert.equal(canvas.listenerCount('webglcontextlost'), 0)
+    assert.equal(canvas.listenerCount('webglcontextrestored'), 0)
+
+    // And a readable state again publishes normally.
+    unreadable = false
+    op.events.length = 0
+  } finally {
+    process.off('unhandledRejection', onUnhandled)
+  }
+})
+
+test('an unreadable state during Canvas resize cannot strand the resize or skip the render', async () => {
+  // getState() throws between the size request and the render read. The
+  // canvas-size comparison used to throw straight out of Render (and out of
+  // the resize continuation), so the render never ran and no Next fired even
+  // though the resize had already been accepted by the host.
+  const initialSize = { height: 360, mode: 'canvas', width: 640 }
+  const controller = createControllerHarness({
+    activeSize: initialSize,
+    ready: true,
+    requestedSize: initialSize,
+  })
+  const healthy = controller.getState.bind(controller)
+  let unreadable = false
+  controller.getState = () => {
+    if (unreadable) throw new Error('controller state unavailable')
+    return healthy()
+  }
+  controller.setSize = (size) => {
+    controller.calls.push(['setSize', size])
+    controller.setState({ activeSize: size, requestedSize: size })
+    return Promise.resolve(controller.getState())
+  }
+  const harness = installHarness({ controller })
+  const { cgl, op, scheduler } = harness
+  const unhandled = []
+  const onUnhandled = (error) => unhandled.push(error.message)
+  process.on('unhandledRejection', onUnhandled)
+
+  try {
+    scheduler.flush()
+    await flushPromises()
+    controller.calls.length = 0
+    op.events.length = 0
+    cgl.canvasWidth = 800
+    cgl.canvasHeight = 450
+
+    // The request takes its snapshot synchronously; the state is unreadable
+    // from the moment the resize continuation and the render read it.
+    assert.equal(op.input('Render').fire(), undefined)
+    unreadable = true
+    await flushPromises()
+    await flushPromises()
+    await new Promise((resolveImmediate) => setImmediate(resolveImmediate))
+
+    assert.deepEqual(controller.calls, [[
+      'setSize',
+      { height: 450, mode: 'canvas', width: 800 },
+    ]])
+    assert.deepEqual(unhandled, [])
+    // The unreadable state is neutral, not a diagnostic: nothing is published.
+    assert.equal(op.output('Error').get(), '')
+  } finally {
+    unreadable = false
+    op.onDelete()
+    await flushPromises()
+    process.off('unhandledRejection', onUnhandled)
+  }
+})
+
+test('a context callback survives an unreadable controller state', async () => {
+  const controller = createControllerHarness()
+  let unreadable = false
+  const healthy = controller.getState.bind(controller)
+  controller.getState = () => {
+    if (unreadable) throw new Error('controller state unavailable')
+    return healthy()
+  }
+  controller.handleContextLost = () => {
+    controller.calls.push(['context-lost'])
+    throw new Error('context loss failed')
+  }
+  const harness = installHarness({ controller })
+  const { canvas, op, scheduler } = harness
+  scheduler.flush()
+  await flushPromises()
+
+  unreadable = true
+  assert.doesNotThrow(() => canvas.dispatch('webglcontextlost', { preventDefault() {} }))
+  await flushPromises()
+  assert.ok(
+    op.events.some((event) => event.type === 'set' && event.name === 'Error' &&
+      event.value === 'context loss failed'),
+    'the failing context handler must still reach the Error port',
+  )
+  assert.equal(op.output('Texture').get(), null)
+
+  op.onDelete()
+  await flushPromises()
+})
+
 test('native wrapper, namespace metadata, op metadata, and docs are distribution-complete', async () => {
   const [wrapper, namespaceSource, metadataSource, docs, buildSource, browserSource] =
     await Promise.all([

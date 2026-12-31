@@ -71,13 +71,28 @@ function own(result, key) {
   return result !== null && typeof result === 'object' && Object.hasOwn(result, key)
 }
 
+// A controller that has already torn down its record — a host-backed one after
+// a failed build, or one whose record lives behind a disposed handle — can
+// throw from getState(). Every read feeds a Cables callback or a port
+// publication, so a throw escaped installProgramOp (leaving the context
+// listeners attached and op.onDelete unassigned) and escaped Render both
+// synchronously and as an unhandled rejection, with the Error port empty. An
+// unreadable state now reads as an empty record so the caller stays neutral.
+function readState(controller) {
+  try {
+    return controller?.getState?.() ?? {}
+  } catch {
+    return {}
+  }
+}
+
 // Own keys only. An inherited `state`, `error`, or `rendered` — from a polluted
 // Object.prototype, or from a foreign object that chains to one — must never be
 // published as this program's state or counted as a completed render.
 function stateFromResult(result, controller) {
   if (own(result, 'state') && result.state) return result.state
   if (own(result, 'error') || own(result, 'ready') || own(result, 'texture')) return result
-  return controller?.getState?.() ?? {}
+  return readState(controller)
 }
 
 export function installProgramOp(op, env = {}) {
@@ -131,7 +146,14 @@ export function installProgramOp(op, env = {}) {
 
   const reportError = (error) => {
     if (disposed) return
-    const current = controller?.getState?.() ?? {}
+    // The error text itself must survive a read failure: with an unreadable
+    // state the optimistic patch is dropped instead of the diagnostic.
+    let current = {}
+    try {
+      current = readState(controller)
+    } catch {
+      current = {}
+    }
     try {
       publishState({ ...current, error })
     } catch {
@@ -202,7 +224,7 @@ export function installProgramOp(op, env = {}) {
     if (disposed || !controller || sizeIn.get() === 'Manual') return null
 
     const size = canvasSize()
-    const state = controller?.getState?.() ?? {}
+    const state = readState(controller)
     if (
       state.requestedSize?.mode !== 'canvas' ||
       !state.activeSize ||
@@ -234,7 +256,7 @@ export function installProgramOp(op, env = {}) {
   }
 
   const skippedRender = (reason) => {
-    const state = controller?.getState?.() ?? {}
+    const state = readState(controller)
     return {
       reason,
       rendered: false,
@@ -298,7 +320,7 @@ export function installProgramOp(op, env = {}) {
         return skippedRender('not-ready')
       }
 
-      if (!canvasStateMatches(controller.getState?.() ?? {}, size)) {
+      if (!canvasStateMatches(readState(controller), size)) {
         return skippedRender('resize-not-promoted')
       }
       if (renderId !== canvasResizeRenderId) return skippedRender('superseded')
@@ -327,7 +349,7 @@ export function installProgramOp(op, env = {}) {
       handlePromise(() => {
         const inputUpdate = controller.setInputTexture(inputTextureIn.get() ?? null)
         return Promise.resolve(inputUpdate).then(() => {
-          if (disposed || !controller) return controller?.getState?.() ?? {}
+          if (disposed || !controller) return readState(controller)
           return controller.configure({
             dsl: dslIn.get(),
             size: requestedSize(),
@@ -416,7 +438,7 @@ export function installProgramOp(op, env = {}) {
       midiState: midiStateIn.get() ?? null,
       onStateChange: publishState,
     })
-    publishState(controller.getState?.() ?? {})
+    publishState(readState(controller))
     scheduleConfiguration()
   } catch (error) {
     reportError(error)
