@@ -2108,3 +2108,135 @@ test('presented and default texture info report coded errors instead of stale re
     width: 1,
   })
 })
+
+test('CablesWebGL2Backend createMRTFBO records only the ids that resolved to an attached texture', () => {
+  const { deletedFramebuffers, gl } = createTrackingGL()
+  gl.drawBuffers = () => {}
+  const backend = new CablesWebGL2Backend({ gl }, {})
+
+  // executePass lists every resolved output id but only pushes a handle for the
+  // ids that resolve to a live texture record, so the trailing id here was never
+  // attached to the framebuffer. It carries no ownership of its own, which is
+  // what routes its release through the adapter's non-owning branch.
+  const handle = backend.registerExternalTexture('img_live', {
+    handle: 'ext-live', height: 8, width: 8,
+  })
+  const mrtId = 'mrt_pass0_img_live_img_late'
+  const mrtFbo = backend.createMRTFBO(mrtId, [handle], ['img_live', 'img_late'])
+  assert.ok(mrtFbo)
+  assert.equal(backend.mrtAttachesTexture(mrtId, 'img_live'), true)
+  assert.equal(backend.mrtAttachesTexture(mrtId, 'img_late'), false,
+    'an id that never resolved to a texture must not be reported as attached')
+  assert.deepEqual([...backend.mrtAttachments.get(mrtId)], ['img_live'])
+
+  // Re-entry with the same caller list returns the cached framebuffer; it must
+  // not reinstall the unresolvable id behind the adapter's back.
+  assert.equal(backend.createMRTFBO(mrtId, [handle], ['img_live', 'img_late']), mrtFbo)
+  assert.deepEqual([...backend.mrtAttachments.get(mrtId)], ['img_live'],
+    'a re-entry must not restore an id that was never attached')
+
+  // The unreferenced id appears later on its own. Releasing it must not be read
+  // as an attachment change on a framebuffer it was never attached to.
+  backend.registerExternalTexture('img_late', { handle: 'ext-late', height: 8, width: 8 })
+  assert.equal(backend.getTextureOwnership('img_late'), 'external')
+  backend.destroyTexture('img_late')
+  assert.equal(backend.fbos.has(mrtId), true,
+    'releasing an id that was never attached must keep the live MRT framebuffer')
+  assert.equal(deletedFramebuffers.includes(mrtFbo), false)
+
+  backend.destroyTexture('img_live')
+  assert.equal(backend.fbos.has(mrtId), false,
+    'releasing a real attachment must still delete the MRT framebuffer')
+  assert.deepEqual(deletedFramebuffers, [mrtFbo])
+
+  // A caller passing raw handles keeps its own list when no id resolves: the
+  // filter must not erase metadata it cannot verify.
+  const rawFbo = backend.createMRTFBO('mrt_pass1_raw', ['raw-handle'], ['raw_a', 'raw_b'])
+  assert.ok(rawFbo)
+  assert.deepEqual([...backend.mrtAttachments.get('mrt_pass1_raw')], ['raw_a', 'raw_b'])
+})
+
+test('CablesWebGL2Backend createMRTFBO keeps the raw-handle attachment record across repeated re-entry', () => {
+  const { deletedFramebuffers, gl } = createTrackingGL()
+  gl.drawBuffers = () => {}
+  const backend = new CablesWebGL2Backend({ gl }, {})
+
+  // Callers that pass raw handles and ids the adapter cannot resolve are the
+  // one case where the recorded set is the framebuffer's only attachment
+  // record. Re-entering the cached framebuffer with the same arguments must
+  // leave it intact: an emptied set answers false for every id, so the base
+  // _invalidateMRTFBOs would never retire the framebuffer.
+  const mrtId = 'mrt_pass1_raw'
+  const rawFbo = backend.createMRTFBO(mrtId, ['raw-handle'], ['raw_a', 'raw_b'])
+  assert.ok(rawFbo)
+  assert.equal(backend.createMRTFBO(mrtId, ['raw-handle'], ['raw_a', 'raw_b']), rawFbo)
+  assert.deepEqual([...backend.mrtAttachments.get(mrtId)], ['raw_a', 'raw_b'],
+    'a repeated raw-handle create must not erase the attachment record')
+  assert.equal(backend.mrtAttachesTexture(mrtId, 'raw_a'), true,
+    'the raw id must stay readable as attached after re-entry')
+  assert.equal(backend.createMRTFBO(mrtId, ['raw-handle'], ['raw_a', 'raw_b']), rawFbo)
+  assert.deepEqual([...backend.mrtAttachments.get(mrtId)], ['raw_a', 'raw_b'])
+
+  // A caller that re-lists only part of the raw ids prunes just those: the
+  // unresolvable id it mentions drops out, the rest survives. The record must
+  // never be pruned below zero, or the framebuffer becomes invisible.
+  assert.equal(backend.createMRTFBO(mrtId, ['raw-handle'], ['raw_a']), rawFbo)
+  assert.deepEqual([...backend.mrtAttachments.get(mrtId)], ['raw_b'],
+    'a partial re-entry prunes the named unresolvable id only')
+  assert.equal(backend.mrtAttachesTexture(mrtId, 'raw_a'), false)
+  assert.equal(backend.mrtAttachesTexture(mrtId, 'raw_b'), true)
+
+  // Re-entry with no ids at all must not touch the record either.
+  assert.equal(backend.createMRTFBO(mrtId, ['raw-handle'], null), rawFbo)
+  assert.deepEqual([...backend.mrtAttachments.get(mrtId)], ['raw_b'])
+  assert.equal(deletedFramebuffers.includes(rawFbo), false,
+    're-entering the cached framebuffer must not release it')
+
+  // A re-entry that names an id the record does not hold prunes nothing: the
+  // caller has no authority over ids it did not list.
+  const liveHandle = backend.registerExternalTexture('raw_live', {
+    handle: 'ext-raw', height: 8, width: 8,
+  })
+  assert.equal(backend.createMRTFBO(mrtId, [liveHandle], ['raw_live']), rawFbo)
+  assert.equal(backend.mrtAttachesTexture(mrtId, 'raw_b'), true,
+    'an id the caller never listed must survive a re-entry')
+  assert.equal(backend.fbos.has(mrtId), true)
+  assert.equal(deletedFramebuffers.includes(rawFbo), false)
+})
+
+test('CablesWebGL2Backend _removeNonOwningRecord retires the exact MRT metadata of the framebuffer it released', () => {
+  const { deletedFramebuffers, gl } = createTrackingGL()
+  gl.drawBuffers = () => {}
+  const backend = new CablesWebGL2Backend({ gl }, {})
+
+  // A non-owned record is released by the adapter itself, so the core
+  // destroyTexture that normally drops `mrtAttachments` for a deleted
+  // framebuffer never runs on this path.
+  const mrtId = 'mrt_pass0_img_step_1'
+  const firstHandle = backend.registerExternalTexture('img_step_1', {
+    handle: 'ext-first', height: 8, width: 8,
+  })
+  const firstFbo = backend.createMRTFBO(mrtId, [firstHandle], ['img_step_1'])
+  assert.equal(backend.mrtAttachesTexture(mrtId, 'img_step_1'), true)
+
+  backend.destroyTexture('img_step_1')
+  assert.equal(backend.fbos.has(mrtId), false)
+  assert.deepEqual(deletedFramebuffers, [firstFbo])
+  assert.equal(backend.mrtAttachments.has(mrtId), false,
+    'exact metadata must not outlive the framebuffer it describes')
+
+  // A later pass under the same key rebuilt from raw handles carries no exact
+  // ids, so only the adapter's tracked handles may decide its fate.
+  const secondHandle = backend.registerExternalTexture('img_step_2', {
+    handle: 'ext-second', height: 8, width: 8,
+  })
+  const secondFbo = backend.createMRTFBO(mrtId, [secondHandle])
+  assert.ok(secondFbo)
+  assert.notEqual(secondFbo, firstFbo)
+
+  backend.registerExternalTexture('img_step_1', { handle: 'ext-third', height: 8, width: 8 })
+  backend.destroyTexture('img_step_1')
+  assert.equal(backend.fbos.has(mrtId), true,
+    'a stale attachment list must not delete a live MRT framebuffer holding another texture')
+  assert.equal(deletedFramebuffers.includes(secondFbo), false)
+})

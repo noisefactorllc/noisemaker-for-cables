@@ -767,3 +767,107 @@ test('output-copy rejects unallocated, handled-less, and mismatched copies with 
     (error) => error.code === 'ERR_OUTPUT_COPY_DISPOSED',
     'a disposed copier must not perform work')
 })
+
+test('CablesWebGL2Backend.destroy that fails only in the adapter phase still retires the registry and retries once', async () => {
+  const { gl, hooks, deletedTextures } = createFaultyBackendGL()
+  const backend = new CablesWebGL2Backend({ gl })
+  await backend.init()
+  backend.createFullscreenVAO()
+  backend.createTexture('kept', { width: 2, height: 2, format: 'rgba8' })
+  const keptHandle = backend.textures.get('kept').handle
+  backend.present('kept')
+  const fsBuffer = backend._fullscreenBuffer
+  assert.ok(fsBuffer)
+  const baseline = deletedTextures.length
+
+  // The superclass destroy succeeds; only the adapter's own framebuffer cleanup
+  // fails. That branch must still retire every piece of adapter framing state,
+  // because nothing else will run it a second time.
+  hooks.deleteBuffer = (buffer) => {
+    if (buffer === fsBuffer) throw new Error('fs buffer boom')
+  }
+  assert.throws(
+    () => backend.destroy(),
+    (error) => error instanceof AggregateError &&
+      error.message === 'Cables backend cleanup failed' &&
+      error.errors.length === 1 &&
+      error.errors[0].message === 'fs buffer boom',
+  )
+
+  assert.equal(backend._destroyed, true,
+    'a partially failed destroy must be recorded so it is not re-run from scratch')
+  assert.equal(backend._retryGl, gl,
+    'the gl reference may only be kept as the retry handle for the failed cleanup')
+  assert.equal(backend.gl, null, 'no usable gl may outlive destroy')
+  assert.equal(backend.presentedTextureId, undefined,
+    'a failed destroy must not leave a presented id naming a released texture')
+  assert.equal(backend.textures.size, 0)
+  assert.equal(backend.textureOwnership.size, 0)
+  assert.equal(backend.textureKinds.size, 0)
+  assert.equal(deletedTextures.includes(keptHandle), true,
+    'the owned texture is released even though the adapter phase threw')
+  assert.equal(backend._fullscreenBuffer, fsBuffer,
+    'the buffer whose delete failed is still owed by the backend')
+
+  // The retry releases exactly the resource the first pass could not, and only
+  // then drops the retry handle.
+  hooks.deleteBuffer = () => {}
+  const beforeRetry = deletedTextures.length
+  backend.destroy()
+  assert.equal(backend._fullscreenBuffer, null, 'the retry must release the framing buffer')
+  assert.equal(backend._retryGl, null, 'a clean retry must clear the retry handle')
+  assert.equal(deletedTextures.length, beforeRetry,
+    'the retry must not release any texture a second time')
+
+  // A third call is a no-op rather than another cleanup pass.
+  backend.destroy()
+  assert.equal(backend._retryGl, null)
+  assert.equal(deletedTextures.length, beforeRetry,
+    'once the retry succeeds destroy() must stay idempotent')
+  assert.ok(deletedTextures.length - baseline >= 1)
+})
+
+test('CablesWebGL2Backend destroy releases base framebuffer metadata even when the adapter phase leaves it partially retired', async () => {
+  const { gl, deletedPrograms, deletedTextures, hooks } = createFaultyBackendGL()
+  const backend = new CablesWebGL2Backend({ gl })
+  await backend.init()
+  backend.createFullscreenVAO()
+  // The faulty harness omits drawBuffers; MRT creation needs it and this test is
+  // not about that call.
+  gl.drawBuffers = () => {}
+  const owned = backend.createTexture('ownedTex', { width: 4, height: 4, format: 'rgba8' })
+  const ownedHandle = owned.handle ?? owned
+  const prog = await backend.compileProgram('prog0', { source: 'void main() {}' })
+  const progHandle = prog.handle
+
+  // Record exact MRT metadata and the adapter's tracked handle set, then fail the
+  // one delete the superclass destroy cannot account for on its own.
+  const mrtId = 'mrt_pass0_ownedTex'
+  assert.ok(backend.createMRTFBO(mrtId, [ownedHandle], ['ownedTex']))
+  assert.equal(backend.mrtAttachesTexture(mrtId, 'ownedTex'), true)
+  assert.equal(backend._mrtAttachments.has(mrtId), true)
+
+  const fsBuffer = backend._fullscreenBuffer
+  hooks.deleteBuffer = (buf) => {
+    if (buf === fsBuffer) throw new Error('fullscreen buffer delete failed')
+  }
+
+  assert.throws(
+    () => backend.destroy(),
+    (error) => error instanceof AggregateError &&
+      error.errors.some((e) => e.message === 'fullscreen buffer delete failed'),
+  )
+
+  // Nothing may keep describing a framebuffer destroy has already released.
+  assert.equal(backend._destroyed, true)
+  assert.equal(backend.fbos.size, 0)
+  assert.equal(backend.mrtAttachments.size, 0,
+    'exact attachment metadata must not outlive destroy')
+  assert.equal(backend._mrtAttachments.size, 0,
+    'tracked handles must not outlive destroy')
+  assert.equal(backend.getTextureOwnership('ownedTex'), undefined)
+  assert.equal(backend.getTextureKind('ownedTex'), undefined)
+  assert.ok(deletedTextures.includes(ownedHandle))
+  assert.ok(deletedPrograms.includes(progHandle))
+  assert.equal(backend.gl, null)
+})

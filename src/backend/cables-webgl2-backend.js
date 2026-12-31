@@ -632,15 +632,47 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
       // leaves `mrtAttachesTexture` with only its '_'-delimited key heuristic,
       // so a pass named `img_step_1` collides with an unrelated texture id
       // `step_1` and the base class deletes the wrong MRT framebuffer.
-      const fbo = super.createMRTFBO(id, textures, attachmentIds)
+      //
+      // The caller's list is not the attached list: `executePass` pushes every
+      // resolved output id into `resolvedOutputIds` but only attaches the ones
+      // that resolve to a live texture record. Recording an id that was never
+      // attached makes `_invalidateMRTFBOs` read the later release of that
+      // unrelated texture as an attachment change and delete a live framebuffer.
+      let exactIds = attachmentIds
+      if (Array.isArray(attachmentIds) && attachmentIds.length > 0) {
+        const attachedIds = attachmentIds.filter((texId) => this.textures.has(texId))
+        // Keep the caller's list when nothing resolves, so a caller passing raw
+        // handles still gets the metadata it asked for.
+        if (attachedIds.length > 0) exactIds = attachedIds
+      }
+      // Snapshot before delegating: the base class records the ids only when the
+      // key has no metadata yet, so a pre-existing set means this call returns a
+      // cached framebuffer instead of a new one.
+      const recorded = this.mrtAttachments?.get(id) ?? null
+      const fbo = super.createMRTFBO(id, textures, exactIds)
       if (fbo) {
+        // A cached re-entry returns the framebuffer without re-attaching, so the
+        // caller's list is not the attachment list. Drop only the ids it names
+        // that no longer resolve to a texture record, those being provably
+        // absent, and never shrink the record to nothing: an emptied set answers
+        // false for every id, which is how a framebuffer built from raw handles
+        // would escape `_invalidateMRTFBOs`.
+        if (recorded && Array.isArray(attachmentIds)) {
+          const narrowed = new Set(recorded)
+          for (const texId of attachmentIds) {
+            if (!this.textures.has(texId)) narrowed.delete(texId)
+          }
+          if (narrowed.size > 0 && narrowed.size < recorded.size) {
+            this.mrtAttachments.set(id, narrowed)
+          }
+        }
         // Re-entry returns the cached framebuffer without touching its
         // attachments, so memorize only when absent: an empty re-entry list
         // must not replace the recorded handle set. Prefer the exact IDs,
         // resolving them to handles, so the tracked set matches what the base
         // metadata says is attached rather than the raw handle array.
-        const tracked = Array.isArray(attachmentIds) && attachmentIds.length > 0
-          ? attachmentIds.map((texId) => this.textures.get(texId)?.handle)
+        const tracked = Array.isArray(exactIds) && exactIds.length > 0
+          ? exactIds.map((texId) => this.textures.get(texId)?.handle)
           : Array.isArray(textures) ? textures : null
         if (!this._mrtAttachments.has(id) && tracked && tracked.length > 0 &&
             tracked.every((handle) => handle !== undefined)) {
@@ -659,6 +691,12 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
         this.gl.deleteFramebuffer(directFbo)
       }
       this.fbos.delete(id)
+      // The adapter releases these framebuffers itself instead of going through
+      // the core destroyTexture, which is what normally drops the core's exact
+      // attachment metadata. A survivor would outlive its framebuffer and take
+      // precedence over the `mrt_` key heuristic, so a rebuilt FBO under the
+      // same key would still report the old ids as attached.
+      this.mrtAttachments?.delete(id)
 
       for (const fboId of [...this.fbos.keys()]) {
         if (typeof fboId !== 'string' || !fboId.startsWith('mrt_')) continue
@@ -674,6 +712,7 @@ export function createCablesWebGL2BackendClass(BaseBackend) {
         }
         this.fbos.delete(fboId)
         this._mrtAttachments.delete(fboId)
+        this.mrtAttachments?.delete(fboId)
       }
       this.textures.delete(id)
     }
