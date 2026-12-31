@@ -329,6 +329,48 @@ test('finalizeEnums merges accumulated choices once per core and choice object',
   assert.deepEqual(core.calls.enumMerges, [choices])
 })
 
+test('finalizeEnums resolves an async re-entry of its own choices without recursing', async () => {
+  // Boundary: the re-entrant call arrives after the merge hook has already
+  // suspended, not on its synchronous stack. It must not re-run the merge and
+  // must not wait forever for the merge it is itself inside.
+  const core = createFakeCore()
+  const choices = { synth: { spark: { mode: { soft: { type: 'Number', value: 1 } } } } }
+  let reentry
+  core.mergeIntoEnums = async (enums) => {
+    core.calls.enumMerges.push(enums)
+    await Promise.resolve()
+    reentry = finalizeEnums(core, enums)
+    await reentry
+  }
+
+  assert.equal(await finalizeEnums(core, choices), true)
+  assert.equal(await reentry, false)
+  // Exactly one merge ran for the choices; the re-entry did not start another.
+  assert.deepEqual(core.calls.enumMerges, [choices])
+  assert.equal(await finalizeEnums(core, choices), false)
+  assert.deepEqual(core.calls.enumMerges, [choices])
+})
+
+test('finalizeEnums keeps a failed merge retryable after the hook has suspended', async () => {
+  // Boundary: the failure arrives after an await inside the merge hook, so the
+  // rejection has to clear the finalized marker from the resumed frame.
+  const core = createFakeCore()
+  const choices = { synth: { spark: { mode: { soft: { type: 'Number', value: 1 } } } } }
+  let failMerge = true
+  core.mergeIntoEnums = async (enums) => {
+    await Promise.resolve()
+    if (failMerge) throw new Error('deferred finalize failure')
+    core.calls.enumMerges.push(enums)
+  }
+
+  await assert.rejects(finalizeEnums(core, choices), /deferred finalize failure/)
+  assert.deepEqual(core.calls.enumMerges, [])
+  failMerge = false
+  assert.equal(await finalizeEnums(core, choices), true)
+  assert.deepEqual(core.calls.enumMerges, [choices])
+  assert.equal(await finalizeEnums(core, choices), false)
+})
+
 test('bootCore lets a hook that re-enters bootCore join the running boot instead of nesting it', async () => {
   // Regression: the in-flight entry used to be published only after the async
   // body started, so a hook that boots its own core synchronously restarted the

@@ -145,3 +145,62 @@ test('a boot failure rejects the batch and a retry registers the whole catalog o
   assert.equal(await registerBatch(core), 1)
   assert.equal(core.calls.effects.length, 4)
 })
+
+test('a rejected finalize releases the batch so a retry merges the choices once', async () => {
+  // Boundary: the failure lands in finalizeEnums, after every effect was
+  // registered. The shared promise has to be dropped, or the retry would
+  // replay a rejected batch forever; and the retried finalize must not be told
+  // `false` (already merged) by the core.
+  const core = createCore()
+  let failFinalize = true
+  core.mergeIntoEnums = async (enums) => {
+    if (enums === core.stdEnums) {
+      core.calls.enumMerges.push(enums)
+      return
+    }
+    if (failFinalize) throw new Error('finalize merge failed')
+    core.calls.enumMerges.push(enums)
+  }
+  const choices = {
+    synth: { first: { mode: { one: { type: 'Number', value: 1 } } } },
+  }
+  const effects = [
+    [
+      'synth/first',
+      {
+        func: 'first',
+        globals: { mode: { choices: { one: 1 }, default: 1, type: 'int' } },
+        passes: [],
+      },
+    ],
+  ]
+  const registerBatch = createEffectBatchRegistrar(effects, dependencies)
+
+  const failed = registerBatch(core)
+  await assert.rejects(failed, /finalize merge failed/)
+  const effectCallCount = core.calls.effects.length
+  assert.ok(effectCallCount > 0)
+
+  failFinalize = false
+  const retry = registerBatch(core)
+  assert.notEqual(retry, failed)
+  assert.equal(await retry, 1)
+  // The retry did not re-register the aliases of the effect that succeeded.
+  assert.equal(core.calls.effects.length, effectCallCount)
+  assert.equal(await registerBatch(core), 1)
+  assert.equal(core.calls.effects.length, effectCallCount)
+  assert.deepEqual(core.calls.enumMerges, [core.stdEnums, choices])
+})
+
+test('an invalid generated effect ID rejects the batch before any effect is registered', async () => {
+  const core = createCore()
+  const registerBatch = createEffectBatchRegistrar(
+    [['synth', { func: 'synth', globals: {}, passes: [] }]],
+    dependencies,
+  )
+
+  await assert.rejects(registerBatch(core), /Invalid generated effect ID at index 0/)
+  assert.deepEqual(core.calls.effects, [])
+  assert.deepEqual(core.calls.ops, [])
+  assert.equal(core.calls.enumMerges.length, 1)
+})
