@@ -523,6 +523,83 @@ test('mutation introspection identifies structural pipeline steps without making
   assert.equal(compatResult.error, `Step with index ${builtinStep.temp} not found`)
 })
 
+test('mutation lookup is own-property and type strict at its boundaries', async () => {
+  const core = await createReferenceCompiler()
+  const { compile, listSteps, replaceEffect, getCompatibleReplacements } = core
+
+  const compiled = compile('search synth, filter\nnoise(10).bloom(0.5).write(o0)')
+  const steps = listSteps(compiled)
+  const effectSteps = steps.filter((step) => step.kind === 'effect')
+  assert.equal(effectSteps.length, 2)
+  const [starterStep, effectStep] = effectSteps
+
+  // Object.prototype members are not effect identities. Reading a spec with
+  // `ops[name]` would hand back `Object.prototype.toString` and treat it as an
+  // effect instead of reporting that the name is unknown.
+  for (const name of ['toString', 'constructor', 'hasOwnProperty', '__proto__']) {
+    const replaced = replaceEffect(compiled, effectStep.stepIndex, name)
+    assert.equal(replaced.success, false, `${name} must not resolve as an effect`)
+    assert.equal(replaced.error, `Effect '${name}' not found`)
+  }
+
+  // The step index is compared strictly against the numeric `temp` field; a
+  // numeric string or a non-integer is a miss and must not be coerced into a
+  // neighbouring step, which would mutate a step the caller did not name.
+  for (const index of [String(effectStep.stepIndex), NaN, undefined, null, 1.5, -1, 1e9]) {
+    const replaced = replaceEffect(compiled, index, 'filter.bloom')
+    assert.equal(replaced.success, false, `index ${String(index)} must not match a step`)
+    assert.match(replaced.error, /^Step with index .* not found$/)
+    const compat = getCompatibleReplacements(compiled, index)
+    assert.equal(compat.success, false, `index ${String(index)} must not match a step`)
+    assert.match(compat.error, /^Step with index .* not found$/)
+  }
+
+  // A name that is not a non-empty string is refused before any registry
+  // lookup, and no rejected mutation may change the compiled pipeline.
+  for (const name of ['', '   ', null, undefined, 42, Symbol('noise')]) {
+    const replaced = replaceEffect(compiled, effectStep.stepIndex, name)
+    assert.equal(replaced.success, false, `${String(name)} must be rejected`)
+    assert.equal(replaced.error, 'Invalid replacement effect name: expected a non-empty string')
+  }
+  const afterRejections = listSteps(compiled)
+  assert.deepEqual(
+    afterRejections.map((step) => step.stepIndex),
+    steps.map((step) => step.stepIndex),
+  )
+  assert.deepEqual(
+    afterRejections.map((step) => step.effectName),
+    steps.map((step) => step.effectName),
+  )
+
+  // The success path of the same boundary: replacing a starter with a peer
+  // starter returns a new compiled program and leaves the caller's program
+  // untouched, so an accepted edit cannot silently alias-mutate a program the
+  // caller still holds.
+  const newName = starterStep.effectName === 'synth.noise' ? 'synth.perlin' : 'synth.noise'
+  const replaced = replaceEffect(compiled, starterStep.stepIndex, newName)
+  assert.equal(replaced.success, true, replaced.error)
+  assert.ok(replaced.program && replaced.program !== compiled, 'a new program must be returned')
+
+  const afterReplace = listSteps(replaced.program)
+  assert.equal(afterReplace.length, steps.length)
+  assert.equal(afterReplace[0].stepIndex, starterStep.stepIndex)
+  assert.equal(afterReplace[0].effectName, newName)
+  assert.equal(afterReplace[1].effectName, effectStep.effectName)
+  assert.equal(afterReplace[1].stepIndex, effectStep.stepIndex)
+  assert.deepEqual(afterReplace[1].args, effectStep.args, 'untouched steps keep their arguments')
+
+  const untouched = listSteps(compiled)
+  assert.deepEqual(
+    untouched.map((step) => [step.stepIndex, step.effectName]),
+    steps.map((step) => [step.stepIndex, step.effectName]),
+    'the input program must not be mutated by an accepted replacement',
+  )
+
+  const compat = getCompatibleReplacements(replaced.program, effectStep.stepIndex)
+  assert.equal(compat.success, true, compat.error)
+  assert.ok(compat.compatible.length > 0)
+})
+
 test('diagnostic locations preserve source columns', async () => {
   const core = await createReferenceCompiler()
   const { compile, lex, parse, validate } = core

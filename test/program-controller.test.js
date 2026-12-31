@@ -598,6 +598,79 @@ test('a backend rejected by Pipeline construction is destroyed guarded', async (
   assert.equal(destroyCalls, 1)
 })
 
+test('a thrown value with an unreadable prototype still publishes a categorized error', async () => {
+  // `error instanceof ControllerError` walks the prototype chain, and a revoked
+  // proxy raises during that walk. The build must still publish a state instead
+  // of rejecting setProgram with a TypeError from inside its own error path.
+  const { proxy, revoke } = Proxy.revocable({}, {})
+  revoke()
+  class RevokedPipeline {
+    constructor() {
+      throw proxy
+    }
+  }
+  const harness = createHarness({ PipelineClass: RevokedPipeline })
+
+  const state = await harness.controller.setProgram('revoked throw dsl')
+
+  assert.equal(state.ready, false)
+  assert.ok(state.error instanceof ControllerError)
+  assert.equal(state.error.phase, 'initialize')
+  assert.equal(state.error.cause, proxy)
+  assert.equal(harness.controller.getState().error, state.error)
+})
+
+test('a cause whose code getter throws is categorized without raising from the error path', async () => {
+  class HostilePipeline {
+    constructor() {
+      const error = new Error('hostile code')
+      Object.defineProperty(error, 'code', {
+        get() {
+          throw new Error('code trap')
+        },
+      })
+      throw error
+    }
+  }
+  const harness = createHarness({ PipelineClass: HostilePipeline })
+
+  const state = await harness.controller.setProgram('hostile code dsl')
+
+  assert.equal(state.ready, false)
+  assert.ok(state.error instanceof ControllerError)
+  assert.equal(state.error.phase, 'initialize')
+  assert.equal(state.error.cause.message, 'hostile code')
+})
+
+test('a capability cause with an unreadable capability field still reports the capability phase', async () => {
+  // Categorization copies `error.capability` into the ControllerError details.
+  // A hostile getter there would raise while the error is being categorized,
+  // replacing the capability refusal with a TypeError from the error path.
+  class CapabilityPipeline {
+    constructor() {
+      const error = new Error('uniform block too large')
+      error.code = 'ERR_UNIFORM_BLOCK_TOO_LARGE'
+      Object.defineProperty(error, 'capability', {
+        get() {
+          throw new Error('capability trap')
+        },
+      })
+      throw error
+    }
+  }
+  const harness = createHarness({ PipelineClass: CapabilityPipeline })
+
+  const state = await harness.controller.setProgram('capability trap dsl')
+
+  assert.equal(state.ready, false)
+  assert.ok(state.error instanceof ControllerError)
+  assert.equal(state.error.code, 'ERR_CAPABILITY')
+  assert.equal(state.error.phase, 'capability')
+  assert.equal(state.error.capabilityCode, 'ERR_UNIFORM_BLOCK_TOO_LARGE')
+  assert.equal(state.error.capability, undefined)
+  assert.match(state.error.message, /capability failed: uniform block too large/)
+})
+
 test('a failed edit retains the last-good pipeline and stable output texture', async () => {
   const harness = createHarness({ compileFailureDsl: 'invalid dsl' })
   await harness.controller.setProgram('valid dsl')

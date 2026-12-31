@@ -166,8 +166,21 @@ function diagnosticDetail(diagnostics) {
   return `: ${rendered}`
 }
 
+// `instanceof` walks the thrown value's prototype chain, and that walk can
+// raise: a revoked proxy or a throwing `getPrototypeOf` trap turns the first
+// line of the error path into a fresh TypeError, discarding the failure this
+// function was called to report. An unreadable chain simply is not a
+// ControllerError.
+export function isControllerError(value) {
+  try {
+    return value instanceof ControllerError
+  } catch {
+    return false
+  }
+}
+
 export function toControllerError(phase, error, details = {}) {
-  if (error instanceof ControllerError) return error
+  if (isControllerError(error)) return error
   // The phase names the pipeline step, so it has to stay a string: a symbol or
   // an object here would otherwise throw inside the formatter and replace the
   // real cause with a TypeError from the error path itself.

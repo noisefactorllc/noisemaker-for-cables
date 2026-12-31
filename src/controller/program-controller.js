@@ -2,7 +2,7 @@ import { bindExternalTexture } from '../backend/external-texture.js'
 import { createOutputCopier } from '../backend/output-copy.js'
 import { capabilityCodeFor, inspectCapabilities } from '../runtime/capabilities.js'
 import { prepareNoisemakerGLState, withGLState } from '../runtime/gl-state.js'
-import { ControllerError, toControllerError } from './errors.js'
+import { ControllerError, isControllerError, toControllerError } from './errors.js'
 
 const SKIPPED = Object.freeze({ executed: false })
 const CAPABILITY_CAUSE_CODES = new Set([
@@ -78,13 +78,37 @@ function capabilityError(capability, message, details = {}) {
   })
 }
 
+// `error.code` is a foreign value: a symbol, an object whose `toString`
+// throws, or a revoked proxy. Interpolating or stringifying it here would
+// raise from inside the error path and reject the build promise instead of
+// publishing a state, so the code is only consulted when it can be read as a
+// string. Anything else simply is not a capability identity.
+function capabilityCodeOf(error) {
+  try {
+    const code = error?.code
+    if (typeof code === 'string') return code
+    if (code === null || code === undefined || typeof code === 'symbol') return undefined
+    return String(code)
+  } catch {
+    return undefined
+  }
+}
+
+function safeProperty(source, key) {
+  try {
+    return source?.[key]
+  } catch {
+    return undefined
+  }
+}
+
 function controllerError(phase, error, details = {}) {
-  if (error instanceof ControllerError) return error
-  const code = error?.code
-  if (CAPABILITY_CAUSE_CODES.has(code) || String(code).startsWith('ERR_CAPABILITY_')) {
+  if (isControllerError(error)) return error
+  const code = capabilityCodeOf(error)
+  if (CAPABILITY_CAUSE_CODES.has(code) || code?.startsWith('ERR_CAPABILITY_')) {
     return toControllerError('capability', error, {
       ...details,
-      capability: error?.capability,
+      capability: safeProperty(error, 'capability'),
       capabilityCode: code,
     })
   }
