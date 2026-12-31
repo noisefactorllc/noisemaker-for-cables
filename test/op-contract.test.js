@@ -838,3 +838,70 @@ test('native wrapper, namespace metadata, op metadata, and docs are distribution
   assert.match(browserSource, /export \{[^}]*\binstallProgramOp\b[^}]*\}/)
   assert.match(browserSource, /export \{[^}]*\bcreateProgramController\b[^}]*\}/)
 })
+
+test('a polluted prototype cannot publish a texture, readiness, or diagnostic for this program', async () => {
+  const harness = installHarness()
+  const { controllerOptions, op } = harness
+  const ownTexture = { tex: 'own-output' }
+  const pollutedTexture = { tex: 'polluted-output' }
+
+  controllerOptions.onStateChange({ error: null, ready: false, texture: ownTexture })
+  assert.equal(op.output('Texture').get(), ownTexture)
+
+  Object.prototype.texture = pollutedTexture
+  Object.prototype.ready = true
+  Object.prototype.message = 'polluted diagnostic'
+  try {
+    // An inherited field must never stand in for a field this record owns.
+    controllerOptions.onStateChange({ error: null, ready: false, texture: null })
+    assert.equal(op.output('Texture').get(), null, 'inherited texture must not be published')
+    assert.equal(op.output('Ready').get(), false, 'inherited readiness must not be published')
+    assert.equal(op.output('Error').get(), '', 'inherited message must not be published')
+
+    // A partial record must read as absent, not as the prototype's values.
+    controllerOptions.onStateChange({})
+    assert.equal(op.output('Texture').get(), null)
+    assert.equal(op.output('Ready').get(), false)
+    assert.equal(op.output('Error').get(), '')
+
+    // Own fields still win, and an own error still reaches the UI error.
+    controllerOptions.onStateChange({
+      error: { message: 'own diagnostic' },
+      ready: true,
+      texture: ownTexture,
+    })
+    assert.equal(op.output('Texture').get(), ownTexture)
+    assert.equal(op.output('Ready').get(), true)
+    assert.equal(op.output('Error').get(), 'own diagnostic')
+    assert.equal(op.uiErrors.get('noisemaker'), 'own diagnostic')
+  } finally {
+    delete Object.prototype.texture
+    delete Object.prototype.ready
+    delete Object.prototype.message
+  }
+
+  op.onDelete()
+})
+
+test('a throwing state accessor cannot fail the publish callback or strand a stale output', async () => {
+  const harness = installHarness()
+  const { controllerOptions, op } = harness
+  const texture = { tex: 'stable-output' }
+
+  controllerOptions.onStateChange({ error: null, ready: true, texture })
+  assert.equal(op.output('Texture').get(), texture)
+
+  const hostile = {
+    get error() { throw new Error('boom-error') },
+    get ready() { throw new Error('boom-ready') },
+    get texture() { throw new Error('boom-texture') },
+  }
+  assert.doesNotThrow(() => controllerOptions.onStateChange(hostile))
+
+  assert.equal(op.output('Texture').get(), null, 'an unreadable texture publishes no texture')
+  assert.equal(op.output('Ready').get(), false, 'an unreadable readiness publishes not-ready')
+  assert.equal(op.output('Error').get(), '', 'an unreadable error publishes no diagnostic')
+  assert.equal(op.uiErrors.get('noisemaker'), null)
+
+  op.onDelete()
+})

@@ -17,6 +17,20 @@ function ownString(value, key) {
   return typeof field === 'string' ? field : ''
 }
 
+// Publication reads own fields only, for the same reason diagnostics do. A
+// polluted prototype — a patched Object.prototype.texture or .ready — would
+// otherwise be published as this program's output texture and readiness, and
+// an inherited field would also mask a real null on a partial state record.
+// A throwing accessor is treated as absent so it can never fail the callback.
+function ownField(value, key) {
+  if (value === null || typeof value !== 'object') return undefined
+  try {
+    return Object.hasOwn(value, key) ? value[key] : undefined
+  } catch {
+    return undefined
+  }
+}
+
 function errorMessage(error) {
   if (error === undefined || error === null || error === '') return ''
   if (typeof error === 'string') return error
@@ -104,11 +118,11 @@ export function installProgramOp(op, env = {}) {
 
   const publishState = (state = {}) => {
     if (disposed) return state
-    textureOut.setRef(state.texture ?? null)
+    textureOut.setRef(ownField(state, 'texture') ?? null)
     if (disposed) return state
-    readyOut.set(Boolean(state.ready))
+    readyOut.set(Boolean(ownField(state, 'ready')))
     if (disposed) return state
-    const message = errorMessage(state.error)
+    const message = errorMessage(ownField(state, 'error'))
     errorOut.set(message)
     if (disposed) return state
     op.setUiError?.('noisemaker', message || null)

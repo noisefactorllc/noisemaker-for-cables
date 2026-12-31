@@ -42,6 +42,9 @@ function createStatefulTestGL() {
   gl.canvas = canvas
   gl.drawingBufferWidth = 64
   gl.drawingBufferHeight = 64
+  // The vendored pipeline ends a frame with gl.flush(); the fake has no such
+  // method, so every render would fail with a TypeError instead of drawing.
+  gl.flush ??= () => {}
 
   // Extra WebGL2 constants used by WebGL2Backend and inspectCapabilities.
   const extras = {
@@ -410,4 +413,77 @@ test('same-key stateful elements preserve live textures alongside renamed siblin
   await h.controller.dispose()
   assert.equal(h.controller.moveState(keyA, keyB), false)
   assert.equal(h.guardCalls(), guardBeforeLost)
+})
+
+test('moveState is a copy: shape refusals stay unguarded, a refused rename still restores host FBOs, and a failed copy leaves the controller usable', async () => {
+  const h = createRealHarness()
+  await h.controller.configure({
+    dsl: 'search synth\nreactionDiffusion(_id: "a", zoom: x4).write(o0)\nrender(o0)',
+    size: { height: 64, mode: 'manual', width: 64 },
+  })
+  const keyA = h.controller.keyOf('a', 'global_rd_state')
+  await h.controller.setProgram(
+    'search synth\nreactionDiffusion(_id: "b", zoom: x4).write(o0)\nrender(o0)',
+  )
+  const keyB = h.controller.keyOf('b', 'global_rd_state')
+
+  // A copy keeps the source populated: the destination records survive a
+  // repeated move unchanged, which a destructive move could not do.
+  const destination = h.backends[1]
+  const before = h.blits.length
+  assert.equal(h.controller.moveState(keyA, keyB), true)
+  assert.equal(h.blits.length - before, 2, 'both halves of a global_ state are copied')
+  const dstRead = destination.textures.get(`${keyB}_read`)?.handle
+  const dstWrite = destination.textures.get(`${keyB}_write`)?.handle
+  assert.ok(dstRead && dstWrite, 'the destination key must hold live state')
+
+  const repeatBefore = h.blits.length
+  assert.equal(h.controller.moveState(keyA, keyB), true, 'a copy leaves the source readable')
+  assert.equal(h.blits.length - repeatBefore, 2)
+  assert.equal(destination.textures.get(`${keyB}_read`)?.handle, dstRead, 'a copy reuses the record')
+  assert.equal(destination.textures.get(`${keyB}_write`)?.handle, dstWrite)
+
+  // Refusals decided on shape alone never reach GL: the cheap checks come
+  // first, so a host cannot be made to pay for a guard with bad arguments.
+  const guarded = h.guardCalls()
+  assert.equal(h.controller.moveState(keyB, keyB), false)
+  assert.equal(h.controller.moveState(null, keyB), false)
+  assert.equal(h.controller.moveState(keyB, 42), false)
+  assert.equal(h.guardCalls(), guarded, 'a shape refusal must not touch GL state')
+
+  // A source that is rename-shaped but holds no state still enters the guard
+  // (`isRenameOf` matches on shape, and it runs outside it), so the invariant
+  // there is not "no guard": it is "no bytes copied" plus host state restored.
+  const hostDrawBefore = h.gl.getParameter(h.gl.DRAW_FRAMEBUFFER_BINDING)
+  const hostReadBefore = h.gl.getParameter(h.gl.READ_FRAMEBUFFER_BINDING)
+  const refusedBlits = h.blits.length
+  assert.equal(h.controller.moveState('global_rd_state_id_zz@synth.reactionDiffusion', keyB), false)
+  assert.equal(h.blits.length, refusedBlits, 'a refused rename must copy nothing')
+  assert.equal(destination.textures.get(`${keyB}_read`)?.handle, dstRead, 'a refused rename keeps the destination record')
+  assert.equal(destination.textures.get(`${keyB}_write`)?.handle, dstWrite)
+  assert.equal(h.gl.getParameter(h.gl.DRAW_FRAMEBUFFER_BINDING), hostDrawBefore)
+  assert.equal(h.gl.getParameter(h.gl.READ_FRAMEBUFFER_BINDING), hostReadBefore)
+
+  // A throwing copy propagates, but the guard tears down and restores the
+  // host's FBO bindings, so a failed move leaves no half-bound GL state.
+  const hostDraw = { id: 'host-draw' }
+  const hostRead = { id: 'host-read' }
+  h.gl.bindFramebuffer(h.gl.DRAW_FRAMEBUFFER, hostDraw)
+  h.gl.bindFramebuffer(h.gl.READ_FRAMEBUFFER, hostRead)
+  const originalCopy = destination.copyTexture
+  const copyFailure = new Error('copy-failed')
+  destination.copyTexture = () => { throw copyFailure }
+  try {
+    assert.throws(() => h.controller.moveState(keyA, keyB), (error) => error === copyFailure)
+    assert.equal(h.gl.getParameter(h.gl.DRAW_FRAMEBUFFER_BINDING), hostDraw)
+    assert.equal(h.gl.getParameter(h.gl.READ_FRAMEBUFFER_BINDING), hostRead)
+    assert.equal(h.controller.getState().lifecycle, 'active')
+  } finally {
+    destination.copyTexture = originalCopy
+  }
+  const rendered = await h.controller.render(1)
+  assert.equal(typeof rendered, 'object')
+  assert.equal(rendered.rendered, true, 'the controller still renders after a failed move')
+  assert.equal(rendered.error, null)
+  await h.controller.dispose()
 })
