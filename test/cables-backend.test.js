@@ -1835,3 +1835,276 @@ test('CablesWebGL2Backend _removeNonOwningRecord retains texture record until tr
   assert.equal(backend._pendingTextureCleanup.has('img_step_1'), false)
   assert.deepEqual(deletedFramebuffers, [mrtFbo])
 })
+
+function expectCodedError(run, ErrorType, code) {
+  assert.throws(run, (error) => {
+    assert.ok(error instanceof ErrorType, `expected ${ErrorType.name}, got ${error?.constructor?.name}`)
+    if (code !== undefined) assert.equal(error.code, code)
+    return true
+  })
+}
+
+test('output copier rejects non-positive and non-integer dimensions before any allocation or GL work', () => {
+  const { calls, gl } = createTrackingGL()
+  const allocations = []
+  const destroyed = []
+  const copier = createOutputCopier({
+    createTexture: (spec) => {
+      allocations.push(spec)
+      return { tex: `output-${allocations.length}` }
+    },
+    destroyTexture: (texture) => destroyed.push(texture),
+    gl,
+  })
+
+  for (const [width, height] of [[0, 4], [4, 0], [-1, 4], [4, -1], [4.5, 4], [4, 4.5], [NaN, 4], [4, Infinity]]) {
+    expectCodedError(() => copier.resize(width, height), RangeError)
+    assert.throws(() => copier.resize(width, height), /positive integers/)
+  }
+  assert.equal(copier.getTexture(), null, 'a rejected resize must not install a texture')
+  assert.deepEqual(allocations, [], 'a rejected resize must not allocate')
+  assert.deepEqual(destroyed, [])
+  assert.deepEqual(calls, [], 'a rejected resize must not touch GL')
+
+  const installed = copier.resize(4, 4)
+  assert.equal(copier.getTexture(), installed)
+  expectCodedError(() => copier.resize(0, 4), RangeError)
+  assert.equal(copier.getTexture(), installed, 'a rejected resize must keep the last-good texture')
+  assert.equal(allocations.length, 1, 'a rejected resize must not replace the installed texture')
+  assert.deepEqual(destroyed, [])
+})
+
+test('output copier validates its dependencies and reports the missing one by name', () => {
+  const { gl } = createTrackingGL()
+  const createTexture = () => ({ tex: 'output' })
+  const destroyTexture = () => {}
+
+  expectCodedError(() => createOutputCopier({ createTexture, destroyTexture }), TypeError)
+  assert.throws(() => createOutputCopier({ createTexture, destroyTexture }), /gl is required/)
+  expectCodedError(() => createOutputCopier({ destroyTexture, gl }), TypeError)
+  assert.throws(() => createOutputCopier({ destroyTexture, gl }), /createTexture must be a function/)
+  expectCodedError(() => createOutputCopier({ createTexture, gl }), TypeError)
+  assert.throws(() => createOutputCopier({ createTexture, gl }), /destroyTexture must be a function/)
+  expectCodedError(() => createOutputCopier({ createFallback: 'fallback', createTexture, destroyTexture, gl }), TypeError)
+  assert.throws(() => createOutputCopier({ createFallback: 'fallback', createTexture, destroyTexture, gl }),
+    /createFallback must be a function/)
+  expectCodedError(() => createOutputCopier({ canBlit: {}, createTexture, destroyTexture, gl }), TypeError)
+  assert.throws(() => createOutputCopier({ canBlit: {}, createTexture, destroyTexture, gl }),
+    /canBlit must be a function/)
+
+  const copier = createOutputCopier({ createTexture, destroyTexture, gl })
+  for (const name of ['resize', 'copy', 'dispose', 'getTexture']) {
+    assert.equal(typeof copier[name], 'function', `a valid copier must expose ${name}`)
+  }
+})
+
+test('output copier categorizes unallocated, handle-less, and mismatched copies before GL work', () => {
+  const { calls, gl } = createTrackingGL()
+  const fallbackCalls = []
+  const copier = createOutputCopier({
+    canBlit: () => false,
+    createFallback: () => ({
+      copy(...args) {
+        fallbackCalls.push(args)
+      },
+      dispose() {},
+    }),
+    createTexture: () => ({ tex: 'output-8x8' }),
+    destroyTexture() {},
+    gl,
+  })
+
+  expectCodedError(() => copier.copy({ handle: 'h', height: 4, width: 4 }),
+    OutputCopyError, 'ERR_OUTPUT_TEXTURE_UNALLOCATED')
+  assert.equal(copier.getTexture(), null)
+
+  const output = copier.resize(8, 8)
+  for (const source of [null, undefined, {}, { handle: null, height: 8, width: 8 },
+    { handle: undefined, height: 8, width: 8 }]) {
+    expectCodedError(() => copier.copy(source), OutputCopyError, 'ERR_OUTPUT_SOURCE_TEXTURE')
+  }
+
+  assert.throws(() => copier.copy({ handle: 'h', height: 9, width: 8 }), (error) => {
+    assert.ok(error instanceof OutputCopyError)
+    assert.equal(error.code, 'ERR_OUTPUT_SIZE_MISMATCH')
+    assert.equal(error.destinationWidth, 8)
+    assert.equal(error.destinationHeight, 8)
+    assert.equal(error.sourceWidth, 8)
+    assert.equal(error.sourceHeight, 9)
+    assert.match(error.message, /8x8/)
+    assert.match(error.message, /8x9/)
+    return true
+  })
+
+  assert.deepEqual(calls, [], 'rejected copies must not create, bind, or blit a framebuffer')
+  assert.deepEqual(fallbackCalls, [], 'rejected copies must not reach the fallback')
+
+  copier.copy({ format: 'rgba8', handle: 'source-8x8', height: 8, width: 8 })
+  assert.equal(fallbackCalls.length, 1, 'a well-formed copy must still reach the fallback')
+  assert.equal(fallbackCalls[0][0].handle, 'source-8x8')
+  assert.equal(fallbackCalls[0][1], output)
+  assert.deepEqual(fallbackCalls[0].slice(2), [8, 8])
+})
+
+test('output copier rejects a handle-less factory result and stops accepting work after disposal', () => {
+  const { gl } = createTrackingGL()
+  const destroyed = []
+
+  expectCodedError(() => createOutputCopier({
+    createTexture: () => null,
+    destroyTexture: (texture) => destroyed.push(texture),
+    gl,
+  }).resize(4, 4), OutputCopyError, 'ERR_OUTPUT_TEXTURE_HANDLE')
+
+  for (const handleLess of [{}, { tex: undefined }, { tex: null }]) {
+    const copier = createOutputCopier({
+      createTexture: () => handleLess,
+      destroyTexture: (texture) => destroyed.push(texture),
+      gl,
+    })
+    expectCodedError(() => copier.resize(4, 4), OutputCopyError, 'ERR_OUTPUT_TEXTURE_HANDLE')
+    assert.deepEqual(destroyed, [handleLess], 'a handle-less replacement must be released')
+    assert.equal(copier.getTexture(), null, 'a handle-less replacement must never be installed')
+    destroyed.length = 0
+  }
+
+  const allocations = []
+  const copier = createOutputCopier({
+    createTexture: () => {
+      allocations.push('output')
+      return { tex: 'output-disposed' }
+    },
+    destroyTexture: (texture) => destroyed.push(texture),
+    gl,
+  })
+  copier.resize(4, 4)
+  copier.dispose()
+
+  expectCodedError(() => copier.resize(8, 8), OutputCopyError, 'ERR_OUTPUT_COPY_DISPOSED')
+  expectCodedError(() => copier.resize(0, 0), OutputCopyError, 'ERR_OUTPUT_COPY_DISPOSED')
+  expectCodedError(() => copier.copy({ handle: 'h', height: 4, width: 4 }),
+    OutputCopyError, 'ERR_OUTPUT_COPY_DISPOSED')
+  assert.equal(allocations.length, 1, 'disposed copiers must not allocate')
+  assert.deepEqual(destroyed, [{ tex: 'output-disposed' }], 'disposed copiers must not release twice')
+
+  const retrying = createOutputCopier({
+    createTexture: () => ({ tex: 'doomed' }),
+    destroyTexture() {
+      throw new Error('retirement failed')
+    },
+    gl,
+  })
+  retrying.resize(4, 4)
+  assert.throws(() => retrying.dispose(), AggregateError)
+  assert.throws(() => retrying.copy({ handle: 'h', height: 4, width: 4 }),
+    (error) => error.code === 'ERR_OUTPUT_COPY_DISPOSED',
+    'a failed disposal must still refuse further copies')
+})
+
+test('registerExternalTexture rejects malformed ids, records, and ownership without mutating the registry', () => {
+  const { gl } = createTrackingGL()
+  const backend = new CablesWebGL2Backend({ gl }, {})
+  const valid = { format: 'rgba8', handle: 'host-handle', height: 3, width: 2 }
+
+  for (const id of ['', 7, null, undefined]) {
+    expectCodedError(() => backend.registerExternalTexture(id, valid), TypeError)
+    assert.throws(() => backend.registerExternalTexture(id, valid), /non-empty string/)
+  }
+  for (const record of [null, undefined, {}, { height: 3, width: 2 }, { handle: null, height: 3, width: 2 }]) {
+    expectCodedError(() => backend.registerExternalTexture('id', record), TypeError)
+    assert.throws(() => backend.registerExternalTexture('id', record), /record\.handle is required/)
+  }
+  for (const [width, height] of [[0, 3], [2, 0], [-2, 3], [2, -3], [NaN, 3], [2, Infinity], ['2', 3], [2, '3']]) {
+    expectCodedError(() => backend.registerExternalTexture('id', { handle: 'h', height, width }), RangeError)
+    assert.throws(() => backend.registerExternalTexture('id', { handle: 'h', height, width }),
+      /positive finite numbers/)
+  }
+  for (const ownership of ['bogus', 'OWNED', '', 0, false]) {
+    expectCodedError(() => backend.registerExternalTexture('id', valid, { ownership }), TypeError)
+    assert.throws(() => backend.registerExternalTexture('id', valid, { ownership }),
+      /ownership must be external or default/)
+  }
+
+  // `options.ownership ?? EXTERNAL` only defaults null/undefined; the explicit
+  // falsy values 0 and false above must still be rejected rather than coerced.
+  for (const options of [undefined, {}, { ownership: undefined }, { ownership: null }]) {
+    assert.equal(backend.registerExternalTexture('nulled', valid, options), 'host-handle')
+    assert.equal(backend.getTextureOwnership('nulled'), 'external')
+    backend.destroyTexture('nulled')
+  }
+  assert.throws(() => backend.registerExternalTexture('bad', valid, { ownership: 0 }),
+    /ownership must be external or default/)
+
+  assert.equal(backend.textures.size, 0, 'rejected registrations must not insert a record')
+  assert.equal(backend.fbos.size, 0, 'rejected registrations must not insert a framebuffer')
+  assert.equal(backend.textureOwnership.size, 0, 'rejected registrations must not insert ownership')
+  assert.equal(backend.textureKinds.size, 0, 'rejected registrations must not insert a kind')
+
+  assert.equal(backend.registerExternalTexture('kept', valid, { kind: 'media' }), 'host-handle')
+  const kept = { ...backend.textures.get('kept') }
+  assert.equal(backend.getTextureOwnership('kept'), 'external')
+  assert.equal(backend.getTextureKind('kept'), 'media')
+
+  assert.throws(() => backend.registerExternalTexture('kept', { handle: 'next', height: 4, width: 4 },
+    { ownership: 'bogus' }), /ownership must be external or default/)
+  assert.throws(() => backend.registerExternalTexture('kept', { handle: 'next', height: 0, width: 4 }),
+    /positive finite numbers/)
+  assert.deepEqual(backend.textures.get('kept'), kept, 'a rejected replacement must keep the existing record')
+  assert.equal(backend.getTextureOwnership('kept'), 'external')
+  assert.equal(backend.getTextureKind('kept'), 'media')
+
+  backend.destroyTexture('missing-texture')
+  assert.equal(backend.getTextureOwnership('missing-texture'), undefined)
+  assert.equal(backend.getTextureKind('missing-texture'), undefined)
+  assert.equal(backend.textures.size, 1)
+})
+
+test('presented and default texture info report coded errors instead of stale records', () => {
+  const { gl } = createTrackingGL()
+  const backend = new CablesWebGL2Backend({ gl }, {})
+
+  assert.throws(() => backend.getPresentedTextureInfo(), (error) => {
+    assert.ok(error instanceof BackendTextureError)
+    assert.equal(error.code, 'ERR_MISSING_PRESENTED_TEXTURE_ID')
+    assert.equal(error.textureId, undefined)
+    return true
+  })
+
+  backend.present('')
+  expectCodedError(() => backend.getPresentedTextureInfo(),
+    BackendTextureError, 'ERR_MISSING_PRESENTED_TEXTURE')
+
+  backend.present('ghost')
+  assert.throws(() => backend.getPresentedTextureInfo(), (error) => {
+    assert.ok(error instanceof BackendTextureError)
+    assert.equal(error.code, 'ERR_MISSING_PRESENTED_TEXTURE')
+    assert.equal(error.textureId, 'ghost')
+    assert.match(error.message, /ghost/)
+    return true
+  })
+
+  assert.throws(() => backend.getDefaultTextureInfo(), (error) => {
+    assert.ok(error instanceof BackendTextureError)
+    assert.equal(error.code, 'ERR_MISSING_DEFAULT_TEXTURE')
+    return true
+  })
+
+  const handle = backend.registerExternalTexture('live', { handle: 'live-handle', height: 3, width: 2 })
+  backend.present('live')
+  const info = backend.getPresentedTextureInfo()
+  assert.equal(info.id, 'live')
+  assert.equal(info.handle, handle)
+  assert.equal(info.ownership, 'external')
+  assert.equal(info.fbo, undefined, 'a texture without an adapter framebuffer must report none')
+
+  backend.defaultTexture = 'transparent-default'
+  const fallbackInfo = backend.getDefaultTextureInfo()
+  assert.deepEqual(fallbackInfo, {
+    format: 'rgba8',
+    glFormat: null,
+    handle: 'transparent-default',
+    height: 1,
+    ownership: 'default',
+    width: 1,
+  })
+})
