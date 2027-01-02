@@ -160,3 +160,49 @@ test('a fractional perlin octaves argument still lands on a registered integer',
   assert.ok(octaves <= definition.octaves.max, `${octaves} above the max`)
   assert.equal(fractional[0].uniforms.scale, catalog.scale)
 })
+
+// Rounding, not truncation, is what the pinned intake does: 2.5 is above the
+// .5 boundary and 1.5 is exactly on it, so a Math.floor intake would report
+// 2 and 1 here. Both stay integers, and the untouched slot keeps the default.
+const roundedUp = perlinPasses(
+  await compileProgram('search synth\nperlin(octaves:2.5).write(o0)\nrender(o0)'),
+)
+const roundedHalf = perlinPasses(
+  await compileProgram('search synth\nperlin(octaves:1.5).write(o0)\nrender(o0)'),
+)
+
+test('fractional perlin octaves round rather than truncate, both at and above the half', () => {
+  assert.equal(roundedUp[0].uniforms.octaves, 3)
+  assert.equal(roundedHalf[0].uniforms.octaves, 2)
+  assert.equal(Number.isInteger(roundedUp[0].uniforms.octaves), true)
+  assert.equal(Number.isInteger(roundedHalf[0].uniforms.octaves), true)
+  assert.equal(roundedUp[0].uniforms.scale, catalog.scale)
+  assert.equal(roundedHalf[0].uniforms.scale, catalog.scale)
+})
+
+// scale is a float parameter, so an in-range fractional argument must survive
+// verbatim instead of being rounded like octaves. 0.5 and 6.5 sit between the
+// registered bounds and are distinct from both the default and each other.
+const fractionalScale = perlinPasses(
+  await compileProgram('search synth\nperlin(scale:0.5, octaves:6.5).write(o0)\nrender(o0)'),
+)
+
+test('an in-range fractional perlin scale is not rounded, while octaves still is', () => {
+  assert.equal(fractionalScale[0].uniforms.scale, 0.5)
+  assert.notEqual(fractionalScale[0].uniforms.scale, catalog.scale)
+  assert.equal(fractionalScale[0].uniforms.octaves, 6)
+  assert.ok(fractionalScale[0].uniforms.scale >= definition.scale.min)
+  assert.ok(fractionalScale[0].uniforms.scale <= definition.scale.max)
+})
+
+// Out-of-range values clamp; they are not rejected and not reset to the
+// default. Checked below min, above max, and far outside the bound so a clamp
+// that only reads the first digit cannot pass.
+const farOutside = perlinPasses(
+  await compileProgram('search synth\nperlin(scale:-16777215, octaves:-16777215).write(o0)\nrender(o0)'),
+)
+
+test('far out-of-range perlin arguments clamp to the registered bounds instead of erroring', () => {
+  assert.deepEqual(pair(farOutside[0]), [definition.scale.min, definition.octaves.min])
+  assert.notDeepEqual(pair(farOutside[0]), [catalog.scale, catalog.octaves])
+})

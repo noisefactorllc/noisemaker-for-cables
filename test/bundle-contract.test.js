@@ -91,6 +91,17 @@ function executableSource(source) {
   return output
 }
 
+// A registration tuple is only correct when its ID is paired with the import
+// variable that binds that effect's own module. Swapping two variables keeps
+// the import list and the ID list individually valid, so nothing above this
+// line can see it. Resolving the variable's module and comparing its effectId
+// to the tuple ID is the check that can.
+function mismatchedRegistrations(tuples, modulesByVariable) {
+  return tuples
+    .filter(([id, variable]) => modulesByVariable.get(variable)?.effectId !== id)
+    .map(([id, variable]) => `${id} <- ${variable}`)
+}
+
 test('generated effect entry statically imports every locked effect exactly once in ID order', async () => {
   const lock = JSON.parse(await readProjectFile('vendor.lock.json'))
   const source = await readProjectFile('src/generated/register-all-effects.js')
@@ -116,6 +127,44 @@ test('generated effect entry statically imports every locked effect exactly once
   assert.doesNotMatch(source, /\bimport\s*\(/)
   assert.doesNotMatch(source, /\bfetch\s*\(/)
   assert.doesNotMatch(source, /shaders\.noisedeck\.app/)
+
+  // Paths and variables can still disagree even when both lists above are in
+  // order: the ID comes from the tuple, the module from the import variable.
+  const variablesByPath = new Map(
+    [...source.matchAll(/^import (effect\d+) from '\.\.\/\.\.\/vendor-cache\/(effects\/[^']+\.js)'$/gm)]
+      .map((match) => [match[2], match[1]]),
+  )
+  const tuples = [...source.matchAll(/^\s+\['([^']+)', (effect\d+)\],$/gm)]
+    .map((match) => [match[1], match[2]])
+  assert.equal(tuples.length, lockedIds.length)
+
+  const modulesByVariable = new Map()
+  for (const lockedPath of lockedPaths) {
+    const variable = variablesByPath.get(lockedPath)
+    assert.ok(variable, `no import binds ${lockedPath}`)
+    const module = await import(`../vendor-cache/${lockedPath}`)
+    assert.equal(module.effectId, lockedPath.slice('effects/'.length, -'.js'.length))
+    modulesByVariable.set(variable, module)
+  }
+  // Every tuple's variable must resolve to the module whose effectId is its ID.
+  assert.deepEqual(mismatchedRegistrations(tuples, modulesByVariable), [])
+  for (const [id, variable] of tuples) {
+    assert.equal(modulesByVariable.get(variable)?.effectId, id, `${id} <- ${variable}`)
+  }
+
+  // In-memory proof the check has teeth: swap the first two registration
+  // variables (both IDs stay in place and both imports stay valid) and confirm
+  // exactly those two pairs are reported, while the real tuples stay clean.
+  const swapped = tuples.map((tuple) => [...tuple])
+  ;[swapped[0][1], swapped[1][1]] = [swapped[1][1], swapped[0][1]]
+  const reported = mismatchedRegistrations(swapped, modulesByVariable)
+  assert.equal(reported.length, 2)
+  assert.deepEqual(reported.sort(), [`${tuples[0][0]} <- ${tuples[1][1]}`, `${tuples[1][0]} <- ${tuples[0][1]}`].sort())
+  assert.deepEqual(
+    swapped.map(([id]) => id),
+    tuples.map(([id]) => id),
+  )
+  assert.deepEqual(mismatchedRegistrations(tuples, modulesByVariable), [])
 })
 
 test('engine facade loads the pinned catalog and compiles with the reference Polymorphic compiler', async () => {
